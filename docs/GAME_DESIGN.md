@@ -1,0 +1,139 @@
+# Document de conception — jeu de cartes 3D façon Inscryption (ton goofy)
+
+Toutes les règles ci-dessous ont été validées par Mathis. Les points listés en section 10 sont **encore ouverts** : ne pas les inventer, poser la question.
+
+## 1. Vision
+
+Jeu de cartes solo en 3D. Ton goofy au début (cartes de petits personnages de TCG, blagues), ambiance de plus en plus pesante au fil des zones, comme dans Inscryption. Le décor est un garage et ses pièces, de plus en plus étranges.
+
+Histoire : un vieux monsieur a perdu un enfant et a essayé de le mettre dans une carte. Il enferme des êtres dans des cartes. Le joueur est un passant inconnu. L'hermine est l'animal de l'enfant, elle le cherche.
+
+## 2. Règles de base
+
+### Plateau
+- 4 couloirs (lanes) face à face : joueur d'un côté, ennemi de l'autre.
+- Une carte attaque la carte en face dans son couloir ; sans carte en face, ses dégâts vont dans la balance.
+
+### Balance et victoire
+- La balance mesure l'avantage. **Victoire à +7 d'écart**, vérifiée **à la fin du tour**.
+- Argent gagné = écart final − 7 (ex. écart 13 → 6 bonbons). Cible de conception : 2 à 5 par combat.
+
+### Deck et main
+- Un seul deck, pas de pioche « écureuil ».
+- Deck de départ : **15 cartes**, il grossit quand on récupère des cartes.
+- Main de **5 cartes**.
+- On peut **défausser sa main** et repiocher 5 cartes en **sacrifiant une carte du terrain** (impossible au tour 1).
+- Si la pioche est vide, la défausse est mélangée et devient la pioche.
+
+### Tour
+- **Nombre de cartes posées par tour illimité**, tant qu'on peut payer le coût.
+- Une carte posée **attaque à la fin du tour où elle est posée**.
+- Certaines cartes (récupérées) coûtent des **sacrifices** de cartes du terrain. Pas toutes.
+
+### Autel de sacrifice (hors combat)
+- On retire une carte du deck pour **greffer son sigil** sur une autre carte.
+
+### Monnaie
+Bonbons → dents (zones 3-4) → doigts (zone 5) → yeux (zone 6). La monnaie devient plus sombre.
+
+## 3. Cartes
+
+### Cartes de base (goofy, petits personnages de TCG)
+| Carte | Attaque/PV | Sigil |
+|---|---|---|
+| Chevalier à la casserole | 1/3 | Bouclier humain |
+| Petit mage | 2/1 | — |
+| Archer maladroit | 2/1 | Crabe |
+| Voleur | 1/2 | Planqué |
+| Soigneur stagiaire | 0/3 | Infirmier |
+| Gobelin | 1/1 | — |
+
+(Les stats sont indicatives, à équilibrer par les tests.)
+
+### Cartes récupérées
+- Plus puissantes au fil des zones, pour forcer le remplacement des cartes de base.
+- Certaines ont un coût en sacrifices.
+- Deux familles : agressives, et **alliées** (gentilles, minoritaires).
+
+## 4. Sigils
+
+| Sigil | Effet |
+|---|---|
+| Fils à papa | À sa mort, invoque une version plus faible de la carte |
+| Crabe | Se déplace d'un couloir vers la droite quand elle attaque |
+| Planqué | Ne tape pas et ne prend pas de dégâts pendant un tour |
+| Rancunier | Renvoie les dégâts subis |
+| Chef de bande | Donne un bonus de dégâts à ses voisines |
+| Infirmier | Soigne les alliés |
+| Bouclier humain | Contre Planqué : force l'ennemi à l'attaquer |
+| Fantôme | À définir précisément avec Mathis avant de coder |
+| Radin | À définir |
+| Fouineur | Attaque la carte Planqué/Bouclier : après avoir attaqué il est visible et attaquable au tour suivant |
+| Lent | Attend un tour avant d'attaquer |
+| Givrant | Gèle une carte (alliée ou ennemie) |
+| Rapiécée | Revient / se répare (à préciser) |
+| Tourbillon | À définir |
+| Berceuse | À définir |
+| Incontrôlable | Attaque le couloir en face ou un couloir voisin, au hasard. Réservé aux cartes agressives les plus fortes (première : Mécano furieux) |
+
+**La mécanique « Cage » a été refusée. Ne pas l'implémenter.**
+Pour les sigils marqués « à définir », demande la définition à Mathis avant de les coder.
+
+## 5. Structure d'une zone (zones 2 à 6)
+
+- **7 combats puis un mini-boss.**
+- Entre deux combats : **choix entre 2 événements** (coffre, boutique, autel, amélioration). Au moins **un autel et une amélioration garantis avant le boss**.
+- Indicateur de progression : **7 lumières** (pas de plan de la zone).
+- **Un allié par zone**, libéré après le combat 4, unique.
+- **Une seule spécificité de gameplay par zone**, jamais cumulée.
+- Adversaires normaux : cartes de la zone + cartes **corrompues** des zones précédentes.
+- Dosage des corrompues : ~60 % zone précédente, ~25 % deux zones avant, ≤10 % plus anciennes. Zone 7 : égal entre toutes les zones.
+- **Mini-boss** = élément du décor qui pousse la règle de la zone à l'extrême (pas une carte, sauf le vieux monsieur en zone 1).
+- Après chaque mini-boss : le joueur choisit **1 carte ennemie sur 3**. Les 2 autres reviennent corrompues dans la zone suivante.
+
+## 6. Défaite (intégrée au jeu, jamais une fin)
+
+- **Zone 1** : aucune pénalité, même combat relancé avec une réplique.
+- **À partir de la zone 2** :
+  - le joueur est renvoyé au début de la zone ;
+  - les cartes gagnées dans cette zone retournent dans l'ombre, et les sigils greffés dessus sont perdus ;
+  - les améliorations sont conservées et **une carte est améliorée** au choix ;
+  - perte d'argent proportionnelle (30 à 50 %, à définir) ;
+  - si moins de 10 cartes (seuil à confirmer), il reprend des cartes goofy de départ ;
+  - animation explicative + hermine explique à la première occurrence ;
+  - après plusieurs défaites, l'hermine peut proposer un **raccourci** (en gardant des bonus : coffres, autels, sans combat).
+- **Zone 7** : défaite pendant le boss = retour directement avant le boss.
+
+## 7. Zones
+
+1. **Stand** devant le garage. Gameplay normal. 3-4 combats puis mini-boss : le vieux monsieur (on découvre les cartes étranges, on récupère l'hermine). Pas de pénalité de défaite.
+2. **Entrée du garage.** Établi encombré : un obstacle avec des PV occupe une case. Allié : **Sergent Boulon** (peluche). Boss : **la voiture** ; à chaque tour, s'il y a moins de 2 obstacles et une case libre, elle en pose un ; elle utilise les cartes des adversaires précédents (chat voisin, mécano, transformés en cartes).
+3. **Serre.** Terre fertile : +1 PV par tour aux cartes, plafond à +3, sur plus de cases. Allié : **nain/naine de jardin** qui **trahit** plus tard. Boss : **plante géante** (décor, pas une carte). Ennemis : hérisson, oiseau, taupe. Indice : un nom visible au pied de la plante, jamais commenté.
+4. **Chambre froide.** Givre : une carte gelée par tour. Allié : personnage de glace avec Givrant. Boss : **bonhomme de neige** imposant, 2 cartes gelées par tour. Ennemis : poulet, homard, œuf (aliments).
+5. **Grenier.** Écho. Au début de la zone, **trahison de la naine de jardin** (un petit combat bonus + moment émotionnel ; vu une seule fois même en cas de défaite à ce moment). Allié : **poupée de chiffon** avec Rapiécée. Boss : **grand miroir**, double écho. Ennemis : soldat de plomb, toupie, portrait (+ objets de famille). Indices : photo du garage, reflet dans le miroir.
+6. **Salle des souvenirs.** Disque tournant toutes les 3 tours. Allié : **boîte à musique** avec Berceuse. Boss : **platine géante**, toutes les 2 tours. Ennemis : cheval à bascule, livre d'images, lanterne magique. Après le boss : **scène du sacrifice du Sergent**, à moment fixe : après 4 tours, la projection du vieux monsieur retire les cartes du joueur, le Sergent se sacrifie et les libère. (Seulement si le Sergent est encore dans le deck.)
+7. **Vide blanc** (hors de la maison). Point sur l'histoire. 2 combats contre toutes les cartes laissées derrière. Boss : le **vieux monsieur**, qui fait tourner les règles des zones toutes les 3 tours. Puis il sort une dernière carte : **l'enfant**.
+
+## 8. Personnages
+
+- **Hermine** : carte alliée parlante, fait avancer l'histoire. **Jamais perdue ni sacrifiable** (garde le narrateur). Doute de plus en plus de la naine de jardin.
+- **Sergent Boulon** (peluche, zone 2) : le plus attachant et drôle possible. Le joueur **tape lui-même son prénom** (à la demande du Sergent qui l'a oublié). Défaut « Sergent Boulon », puis « Sergent [prénom] Boulon » ; textes en deux versions (avec/sans prénom) ; **limite de caractères**. Pas de voix : onomatopées/grognements.
+- **Nain/naine de jardin** : on la libère sans la garder dans certains cas ; peut trahir si on la garde jusqu'à un certain stade.
+- **Vieux monsieur** : boss final et mini-boss de zone 1.
+- **Enfant** : carte finale.
+
+## 9. Fins (choisies par le gameplay)
+
+- **Détruire la carte de l'enfant** (continuer d'attaquer) : l'enfant est libéré, l'hermine part avec lui, dialogue final avec le vieux monsieur.
+- **Cesser d'attaquer ~3 tours** : le vieux monsieur devient une carte pour rejoindre l'enfant, l'hermine reste avec eux.
+
+Les easter eggs (nom au pied de la plante, photo du garage, reflet dans le miroir) sont montrés mais jamais commentés.
+
+## 10. Points encore ouverts (demander avant de coder)
+
+- Cartes récupérées en zone 1.
+- Taux exact de perte d'argent et seuil de cartes.
+- Nom de l'enfant, nom du jeu, noms des personnages secondaires.
+- Détails des combats bonus (naine corrompue, apparition du vieux monsieur, PV de la carte de l'enfant, deck du boss final).
+- Scènes d'histoire à écrire, équilibrage, musique, dialogues.
+- Définitions précises de plusieurs sigils (voir section 4).

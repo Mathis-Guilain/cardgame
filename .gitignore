@@ -1,0 +1,4 @@
+﻿# Cache de Godot 4 (regenere automatiquement)
+.godot/
+*.tmp
+
