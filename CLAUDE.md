@@ -25,7 +25,7 @@ Mathis, étudiant en informatique (Polytech Grenoble). **Débutant sur Godot.**
 3. **Le moteur de règles est indépendant de l'affichage 3D.** Il doit pouvoir tourner et être testé sans aucune scène graphique.
 4. **Les cartes et les sigils sont des données** (Resources Godot `.tres`), pas du code en dur. Ajouter une carte ne doit pas demander de modifier le moteur.
 5. **Chaque sigil est un module indépendant** (un script par sigil), enregistré dans un registre. On doit pouvoir en ajouter un sans toucher aux autres.
-6. **Tests d'abord pour les règles.** Écris des tests sur le moteur (équilibre de la balance, attaque, sacrifice, pioche, sigils). Utilise GUT si Mathis est d'accord, sinon de simples scripts de test lancés en ligne de commande avec `godot --headless`.
+6. **Tests d'abord pour les règles.** Écris des tests sur le moteur (équilibre de la balance, attaque, sacrifice, pioche, sigils). Choix de Mathis : **pas de GUT**, de simples scripts de test maison lancés en ligne de commande avec `godot --headless`.
 7. **Ne casse pas ce qui marche.** Avant de finir, lance les tests et dis ce qui passe ou non.
 8. **Pas de dépendance externe** sans demander (addons, plugins).
 9. Fais des **commits git** petits et clairs (si le projet est un dépôt git), après chaque étape validée par Mathis.

@@ -13,22 +13,36 @@ Histoire : un vieux monsieur a perdu un enfant et a essayé de le mettre dans un
 ### Plateau
 - 4 couloirs (lanes) face à face : joueur d'un côté, ennemi de l'autre.
 - Une carte attaque la carte en face dans son couloir ; sans carte en face, ses dégâts vont dans la balance.
+- Si une attaque tue la carte en face, les **dégâts en trop vont dans la balance**.
+- On **ne peut pas poser** une carte sur un couloir déjà occupé.
 
 ### Balance et victoire
 - La balance mesure l'avantage. **Victoire à +7 d'écart**, vérifiée **à la fin du tour**.
+- **Défaite symétrique** : l'ennemi gagne à −7.
 - Argent gagné = écart final − 7 (ex. écart 13 → 6 bonbons). Cible de conception : 2 à 5 par combat.
 
 ### Deck et main
-- Un seul deck, pas de pioche « écureuil ».
+- Deux piles : le **deck** du joueur et une **pile d'Ordures** (cartes faites pour être sacrifiées, l'équivalent des écureuils d'Inscryption). La pile d'Ordures est **illimitée**.
 - Deck de départ : **15 cartes**, il grossit quand on récupère des cartes.
-- Main de **5 cartes**.
+- Main de départ : **5 cartes du deck**. Ensuite la main **n'a pas de limite**.
+- Pioche : **1 carte par tour**, au choix dans le deck ou dans la pile d'Ordures. Certains sigils peuvent faire piocher des cartes en plus.
+  - À confirmer : pioche-t-on aussi au tour 1, en plus de la main de départ ?
 - On peut **défausser sa main** et repiocher 5 cartes en **sacrifiant une carte du terrain** (impossible au tour 1).
 - Si la pioche est vide, la défausse est mélangée et devient la pioche.
+- Pendant un combat, les cartes **mortes ou sacrifiées vont dans la défausse**. Après le combat, le deck revient **intact**.
 
 ### Tour
+- Déroulé d'un tour :
+  1. Le joueur pose ses cartes (l'ennemi peut déjà avoir des cartes posées si son fonctionnement impose un setup spécial).
+  2. Les cartes du joueur attaquent, **de gauche à droite**.
+  3. Vérification de la balance.
+  4. L'ennemi pose ses cartes.
+  5. Les cartes de l'ennemi attaquent, **de gauche à droite**.
+  6. Vérification de la balance. Puis on recommence.
+- L'ennemi n'a pas de deck : il joue une **suite de cartes écrite à l'avance**.
 - **Nombre de cartes posées par tour illimité**, tant qu'on peut payer le coût.
 - Une carte posée **attaque à la fin du tour où elle est posée**.
-- Certaines cartes (récupérées) coûtent des **sacrifices** de cartes du terrain. Pas toutes.
+- Certaines cartes coûtent des **sacrifices** de cartes du terrain, y compris des cartes de base. Pas toutes.
 
 ### Autel de sacrifice (hors combat)
 - On retire une carte du deck pour **greffer son sigil** sur une autre carte.
@@ -39,16 +53,23 @@ Bonbons → dents (zones 3-4) → doigts (zone 5) → yeux (zone 6). La monnaie 
 ## 3. Cartes
 
 ### Cartes de base (goofy, petits personnages de TCG)
-| Carte | Attaque/PV | Sigil |
-|---|---|---|
-| Chevalier à la casserole | 1/3 | Bouclier humain |
-| Petit mage | 2/1 | — |
-| Archer maladroit | 2/1 | Crabe |
-| Voleur | 1/2 | Planqué |
-| Soigneur stagiaire | 0/3 | Infirmier |
-| Gobelin | 1/1 | — |
+| Carte | Attaque/PV | Coût (sacrifices) | Sigil |
+|---|---|---|---|
+| Chevalier à la casserole | 1/3 | 0 | Bouclier humain |
+| Petit mage | 2/1 | 1 | — |
+| Archer maladroit | 2/1 | à définir | Crabe |
+| Voleur | 1/2 | à définir | Planqué |
+| Soigneur stagiaire | 0/3 | à définir | Infirmier |
+| Gobelin | 1/1 | à définir | — |
 
 (Les stats sont indicatives, à équilibrer par les tests.)
+
+### Carte de sacrifice
+| Carte | Attaque/PV | Coût | Sigil |
+|---|---|---|---|
+| Ordure | 0/1 | 0 | — |
+
+Se pioche dans la pile d'Ordures (illimitée), ne fait pas partie du deck.
 
 ### Cartes récupérées
 - Plus puissantes au fil des zones, pour forcer le remplacement des cartes de base.
