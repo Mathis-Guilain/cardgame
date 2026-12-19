@@ -16,7 +16,9 @@ func _initialize() -> void:
 
 	for file_name: String in _test_files():
 		var script: GDScript = load(TESTS_DIR.path_join(file_name)) as GDScript
-		if script == null:
+		# Un script avec une erreur de syntaxe se « charge » quand même, mais ne
+		# peut pas être instancié : on le compte comme un échec.
+		if script == null or not script.can_instantiate():
 			print("ÉCHEC  impossible de charger %s" % file_name)
 			failed += 1
 			continue

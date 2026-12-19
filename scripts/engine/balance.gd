@@ -1,0 +1,52 @@
+class_name Balance
+extends RefCounted
+## La balance : jauge d'avantage entre le joueur et l'ennemi.
+##
+## `value` > 0 : le joueur mène. `value` < 0 : l'ennemi mène.
+## Victoire du joueur à +7, victoire de l'ennemi à −7 (GAME_DESIGN.md, section 2).
+## La vérification n'est pas automatique : le déroulé du tour appelle
+## check_outcome() aux moments prévus par les règles.
+
+## Émis à chaque changement de la balance.
+signal changed(new_value: int)
+
+enum Outcome { NONE, PLAYER_WON, ENEMY_WON }
+
+## Écart nécessaire pour gagner.
+const WIN_GAP: int = 7
+
+var value: int = 0
+
+
+## Dégâts directs infligés par le joueur : la balance penche vers lui.
+func add_player_damage(amount: int) -> void:
+	_shift(amount)
+
+
+## Dégâts directs infligés par l'ennemi : la balance penche vers lui.
+func add_enemy_damage(amount: int) -> void:
+	_shift(-amount)
+
+
+## Dit si quelqu'un a gagné, d'après la valeur actuelle.
+func check_outcome() -> Outcome:
+	if value >= WIN_GAP:
+		return Outcome.PLAYER_WON
+	if value <= -WIN_GAP:
+		return Outcome.ENEMY_WON
+	return Outcome.NONE
+
+
+## Argent gagné par le joueur : écart final − 7 (0 s'il n'a pas gagné).
+## Ex. écart 13 → 6.
+func money_earned() -> int:
+	if check_outcome() != Outcome.PLAYER_WON:
+		return 0
+	return value - WIN_GAP
+
+
+func _shift(delta: int) -> void:
+	if delta == 0:
+		return
+	value += delta
+	changed.emit(value)
