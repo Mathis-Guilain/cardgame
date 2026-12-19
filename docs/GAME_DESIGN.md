@@ -64,12 +64,24 @@ Bonbons → dents (zones 3-4) → doigts (zone 5) → yeux (zone 6). La monnaie 
 
 (Les stats et les coûts sont indicatifs, à équilibrer par les tests. Coûts choisis par Claude à la demande de Mathis : les cartes à 2 d'attaque ou avec un sigil défensif fort coûtent 1, les autres 0.)
 
+### Deck de départ (15 cartes)
+| Carte | Exemplaires | Coût |
+|---|---|---|
+| Gobelin | 3 | 0 |
+| Chevalier à la casserole | 3 | 0 |
+| Soigneur stagiaire | 2 | 0 |
+| Petit mage | 3 | 1 |
+| Archer maladroit | 2 | 1 |
+| Voleur | 2 | 1 |
+
+Composition choisie par Claude à la demande de Mathis : 8 cartes gratuites pour pouvoir jouer dès le tour 1 et servir de sacrifices, 7 cartes à 1 sacrifice qui apportent les dégâts (2 d'attaque). Le Petit mage, sans sigil, est l'attaquant principal ; les cartes à sigil sont en 2 ou 3 exemplaires pour que chaque mécanique apparaisse souvent sans dominer. À ajuster après les premiers combats.
+
 ### Carte de sacrifice
 | Carte | Attaque/PV | Coût | Sigil |
 |---|---|---|---|
 | Ordure | 0/1 | 0 | — |
 
-Se pioche dans la pile d'Ordures (illimitée), ne fait pas partie du deck.
+Se pioche dans la pile d'Ordures (illimitée), ne fait pas partie du deck. Une Ordure morte, sacrifiée ou défaussée **disparaît** (elle ne va pas dans la défausse, sinon elle finirait dans le deck).
 
 ### Cartes récupérées
 - Plus puissantes au fil des zones, pour forcer le remplacement des cartes de base.

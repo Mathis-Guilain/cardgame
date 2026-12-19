@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DeckData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/deck_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="2_card_script"]
+[ext_resource type="Resource" path="res://data/cards/goblin.tres" id="3_goblin"]
+[ext_resource type="Resource" path="res://data/cards/pan_knight.tres" id="3_pan_knight"]
+[ext_resource type="Resource" path="res://data/cards/trainee_healer.tres" id="3_trainee_healer"]
+[ext_resource type="Resource" path="res://data/cards/little_mage.tres" id="3_little_mage"]
+[ext_resource type="Resource" path="res://data/cards/clumsy_archer.tres" id="3_clumsy_archer"]
+[ext_resource type="Resource" path="res://data/cards/thief.tres" id="3_thief"]
+
+[resource]
+script = ExtResource("1_script")
+cards = Array[ExtResource("2_card_script")]([ExtResource("3_goblin"), ExtResource("3_goblin"), ExtResource("3_goblin"), ExtResource("3_pan_knight"), ExtResource("3_pan_knight"), ExtResource("3_pan_knight"), ExtResource("3_trainee_healer"), ExtResource("3_trainee_healer"), ExtResource("3_little_mage"), ExtResource("3_little_mage"), ExtResource("3_little_mage"), ExtResource("3_clumsy_archer"), ExtResource("3_clumsy_archer"), ExtResource("3_thief"), ExtResource("3_thief")])
