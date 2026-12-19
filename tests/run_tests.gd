@@ -1,0 +1,51 @@
+extends SceneTree
+## Lanceur de tests maison, sans fenêtre.
+##
+## Usage (depuis le dossier du projet) :
+##   godot --headless --script res://tests/run_tests.gd
+##
+## Il exécute toutes les fonctions `test_*` des fichiers tests/test_*.gd,
+## affiche le résultat, puis quitte avec le code 0 si tout passe, 1 sinon.
+
+const TESTS_DIR: String = "res://tests"
+
+
+func _initialize() -> void:
+	var passed: int = 0
+	var failed: int = 0
+
+	for file_name: String in _test_files():
+		var script: GDScript = load(TESTS_DIR.path_join(file_name)) as GDScript
+		if script == null:
+			print("ÉCHEC  impossible de charger %s" % file_name)
+			failed += 1
+			continue
+
+		for method: Dictionary in script.get_script_method_list():
+			var method_name: String = method["name"]
+			if not method_name.begins_with("test_"):
+				continue
+			var test: TestCase = script.new() as TestCase
+			test.call(method_name)
+			if test.failures.is_empty():
+				print("ok     %s > %s" % [file_name, method_name])
+				passed += 1
+			else:
+				print("ÉCHEC  %s > %s" % [file_name, method_name])
+				for failure: String in test.failures:
+					print("         - %s" % failure)
+				failed += 1
+
+	print("")
+	print("%d test(s) réussi(s), %d en échec." % [passed, failed])
+	quit(0 if failed == 0 else 1)
+
+
+## Liste triée des fichiers tests/test_*.gd.
+func _test_files() -> Array[String]:
+	var files: Array[String] = []
+	for file_name: String in DirAccess.get_files_at(TESTS_DIR):
+		if file_name.begins_with("test_") and file_name.ends_with(".gd") and file_name != "test_case.gd":
+			files.append(file_name)
+	files.sort()
+	return files

@@ -26,7 +26,7 @@ Histoire : un vieux monsieur a perdu un enfant et a essayé de le mettre dans un
 - Deck de départ : **15 cartes**, il grossit quand on récupère des cartes.
 - Main de départ : **5 cartes du deck**. Ensuite la main **n'a pas de limite**.
 - Pioche : **1 carte par tour**, au choix dans le deck ou dans la pile d'Ordures. Certains sigils peuvent faire piocher des cartes en plus.
-  - À confirmer : pioche-t-on aussi au tour 1, en plus de la main de départ ?
+  - On pioche **aussi au tour 1**, en plus de la main de départ.
 - On peut **défausser sa main** et repiocher 5 cartes en **sacrifiant une carte du terrain** (impossible au tour 1).
 - Si la pioche est vide, la défausse est mélangée et devient la pioche.
 - Pendant un combat, les cartes **mortes ou sacrifiées vont dans la défausse**. Après le combat, le deck revient **intact**.
@@ -57,12 +57,12 @@ Bonbons → dents (zones 3-4) → doigts (zone 5) → yeux (zone 6). La monnaie 
 |---|---|---|---|
 | Chevalier à la casserole | 1/3 | 0 | Bouclier humain |
 | Petit mage | 2/1 | 1 | — |
-| Archer maladroit | 2/1 | à définir | Crabe |
-| Voleur | 1/2 | à définir | Planqué |
-| Soigneur stagiaire | 0/3 | à définir | Infirmier |
-| Gobelin | 1/1 | à définir | — |
+| Archer maladroit | 2/1 | 1 | Crabe |
+| Voleur | 1/2 | 1 | Planqué |
+| Soigneur stagiaire | 0/3 | 0 | Infirmier |
+| Gobelin | 1/1 | 0 | — |
 
-(Les stats sont indicatives, à équilibrer par les tests.)
+(Les stats et les coûts sont indicatifs, à équilibrer par les tests. Coûts choisis par Claude à la demande de Mathis : les cartes à 2 d'attaque ou avec un sigil défensif fort coûtent 1, les autres 0.)
 
 ### Carte de sacrifice
 | Carte | Attaque/PV | Coût | Sigil |

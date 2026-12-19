@@ -1,0 +1,13 @@
+; Fichier de configuration du projet Godot.
+; Ouvre ce fichier avec Godot (Importer) pour charger le projet.
+
+config_version=5
+
+[application]
+
+config/name="JeuCartes"
+config/features=PackedStringArray("4.8")
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
