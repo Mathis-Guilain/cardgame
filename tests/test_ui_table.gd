@@ -168,8 +168,10 @@ func test_first_strange_card_darkens_the_room() -> void:
 	check(table.run.is_boss_fight(), "combat contre le vieux monsieur")
 	var light_before: float = table._lamp.light_energy
 	var turns: int = 0
+	# Le joueur ne pose rien : le combat dure assez longtemps (résultat qui ne dépend pas du hasard).
 	while not table._strange_seen and table.combat.phase != Combat.Phase.ENDED and turns < 4:
-		play_one_turn(table)
+		table._on_draw_pressed()
+		table._on_end_turn_pressed()
 		turns += 1
 	check(table._strange_seen, "la première carte étrange est arrivée")
 	check(table._lamp.light_energy < light_before, "la lumière a baissé")
@@ -184,4 +186,55 @@ func test_first_strange_card_darkens_the_room() -> void:
 	check(found or table.combat.phase == Combat.Phase.ENDED, "la carte étrange est sur la table")
 	table._new_combat()
 	check_eq(table._lamp.light_energy, 3.0, "lumière normale au combat suivant")
+	table.queue_free()
+
+
+func test_test_zone_events_shop_and_lights() -> void:
+	var table := open_table()
+	var cards: Array[CardData] = table.STARTER_DECK.cards.duplicate()
+	table._new_run(table.ZONE_TEST, cards, 30)
+	var lit: Array[int] = []
+	for bulb: MeshInstance3D in table._lights:
+		if bulb.visible:
+			lit.append(1)
+	check_eq(lit.size(), 7, "7 lumières sur la table")
+	force_end(table, true)
+	var events: EventChoicePanel = table._event_panel
+	check(events.visible, "choix d'événement après la victoire")
+	table._on_event_chosen(ZoneRun.EventType.SHOP)
+	var shop: ShopPanel = table._shop
+	check(shop.visible, "la boutique s'ouvre")
+	var card: CardData = table.run.shop_offer[0]
+	shop.buy(card)
+	check(table.run.deck.has(card), "achat : la carte est dans le deck")
+	shop.select_to_remove(table.run.deck[0])
+	var size_before: int = table.run.deck.size()
+	shop._on_remove_pressed()
+	check_eq(table.run.deck.size(), size_before - 1, "retrait d'une carte")
+	shop._on_golden_pressed()
+	check(table.run.deck.has(load("res://data/cards/golden_trash.tres") as CardData), "Ordure dorée achetée")
+	var first_light := table._lights[0].mesh.surface_get_material(0) as StandardMaterial3D
+	check(first_light.emission_energy_multiplier > 0.0, "la première lumière est allumée")
+	shop.left.emit()
+	check(not shop.visible, "la boutique se ferme")
+	check_eq(table.run.encounter_index, 1, "combat suivant")
+	check_eq(table.combat.phase, Combat.Phase.DRAW, "le combat commence")
+	table.queue_free()
+
+
+func test_zone_done_leads_to_test_zone_keeping_deck() -> void:
+	var table := open_table()
+	table.run.money = 5
+	for i: int in 3:
+		force_end(table, true)
+		table._merchant.left.emit()
+	force_end(table, true)
+	while table._dialogue.visible:
+		table._dialogue.advance()
+	var deck: Array[CardData] = table.run.deck.duplicate()
+	var money: int = table.run.money
+	table._on_next_zone_pressed()
+	check(table.run.zone == table.ZONE_TEST, "zone de test")
+	check_eq(table.run.deck, deck, "le deck (avec l'hermine) est gardé")
+	check_eq(table.run.money, money, "l'argent est gardé (provisoire)")
 	table.queue_free()

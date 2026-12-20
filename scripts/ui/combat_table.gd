@@ -14,7 +14,11 @@ extends Node3D
 
 const STARTER_DECK: DeckData = preload("res://data/decks/starter_deck.tres")
 const TRASH_CARD: CardData = preload("res://data/cards/trash.tres")
-const ZONE: ZoneData = preload("res://data/zones/zone_1.tres")
+const ZONE_1: ZoneData = preload("res://data/zones/zone_1.tres")
+## Zone de test (structure des zones 2 à 6, étape 5), en attendant la zone 2.
+const ZONE_TEST: ZoneData = preload("res://data/zones/zone_test.tres")
+const LIGHT_ON := Color(1.0, 0.8, 0.35)
+const LIGHT_OFF := Color(0.12, 0.1, 0.09)
 
 const P: int = Board.Side.PLAYER
 const E: int = Board.Side.ENEMY
@@ -33,6 +37,8 @@ const SCALE_POS := Vector3(-2.55, 0.0, 0.2)
 const SCALE_MAX_ANGLE: float = 22.0
 
 const JOURNAL_LINES: int = 6
+## Profondeur des 7 lumières de progression, au fond de la table.
+const LIGHTS_Z: float = -1.55
 
 const SLOT_NORMAL := Color(0.25, 0.2, 0.16)
 const SLOT_ENEMY := Color(0.28, 0.17, 0.15)
@@ -79,6 +85,10 @@ var _opponent_label: Label
 var _money_label: Label
 var _merchant: MerchantPanel
 var _zone_done_panel: PanelContainer
+var _zone_done_label: Label
+var _event_panel: EventChoicePanel
+var _shop: ShopPanel
+var _lights: Array[MeshInstance3D] = []
 var _dialogue: DialoguePanel
 ## Carte de l'hermine posée sur la table pendant la scène de fin de zone.
 var _ermine_node: Card3D
@@ -98,10 +108,15 @@ func _ready() -> void:
 	_build_world()
 	_build_hud()
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var demo: bool = args.has("--demo") or args.has("--demo-merchant") or args.has("--demo-boss") or args.has("--demo-outro")
+	var demo: bool = args.has("--demo") or args.has("--demo-merchant") or args.has("--demo-boss") or args.has("--demo-outro") or args.has("--demo-shop")
 	if demo:
 		instant = true
-	_new_run()
+	if args.has("--zone-test") or args.has("--demo-shop"):
+		var cards: Array[CardData] = STARTER_DECK.cards.duplicate()
+		cards.append(ZONE_1.reward_card)
+		_new_run(ZONE_TEST, cards, 10)
+	else:
+		_new_run()
 	if args.has("--demo"):
 		_play_demo_turns(2)
 	elif args.has("--demo-merchant"):
@@ -110,6 +125,14 @@ func _ready() -> void:
 		combat._check_end()
 		_run_queue()
 		_on_continue_pressed()
+		instant = false
+	elif args.has("--demo-shop"):
+		# Capture d'écran : zone de test, premier combat gagné, puis la boutique.
+		combat.board.balance.add_player_damage(Balance.WIN_GAP)
+		combat._check_end()
+		_run_queue()
+		_on_continue_pressed()
+		_on_event_chosen(ZoneRun.EventType.SHOP)
 		instant = false
 	elif args.has("--demo-outro"):
 		# Capture d'écran : on gagne toute la zone d'office pour voir la scène de l'hermine.
@@ -149,10 +172,19 @@ func _process(_delta: float) -> void:
 # --- Combat --------------------------------------------------------------------
 
 ## Recommence la zone depuis le début, avec le deck de départ.
-func _new_run() -> void:
-	run = ZoneRun.new(ZONE, STARTER_DECK)
+## `zone` : la zone à jouer. `cards` / `money` : ce que le joueur garde de la zone
+## précédente (vide = deck de départ). Garder l'argent est provisoire (question ouverte).
+func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int = 0) -> void:
+	var deck: DeckData = STARTER_DECK
+	if not cards.is_empty():
+		deck = DeckData.new()
+		deck.cards = cards.duplicate()
+	run = ZoneRun.new(zone, deck)
+	run.money = money
 	_zone_done_panel.visible = false
 	_merchant.visible = false
+	_event_panel.visible = false
+	_shop.visible = false
 	_dialogue.visible = false
 	if _ermine_node != null:
 		_ermine_node.queue_free()
@@ -196,7 +228,7 @@ func _on_continue_pressed() -> void:
 		return
 	var won: bool = combat.outcome == Balance.Outcome.PLAYER_WON
 	if won:
-		journal.add("+%d bonbon(s)" % (run.zone.win_bonus + combat.money_earned()))
+		journal.add("+%d %s" % [run.zone.win_bonus + combat.money_earned(), run.zone.currency_name])
 	run.finish_combat(combat)
 	_defeat_line = ""
 	match run.stage:
@@ -207,6 +239,10 @@ func _on_continue_pressed() -> void:
 		ZoneRun.Stage.MERCHANT:
 			_end_label.visible = false
 			_merchant.open(run)
+			_refresh_hud()
+		ZoneRun.Stage.EVENT_CHOICE:
+			_end_label.visible = false
+			_event_panel.open(run)
 			_refresh_hud()
 		ZoneRun.Stage.ZONE_DONE:
 			_end_label.visible = false
@@ -241,8 +277,36 @@ func _on_outro_finished() -> void:
 	if _ermine_node != null:
 		_ermine_node.leave_to(DECK_POS)
 		_ermine_node = null
+	_show_zone_done()
+
+
+func _show_zone_done() -> void:
+	var lines: Array[String] = ["%s : terminée !" % run.zone.display_name]
+	if run.zone.reward_card != null:
+		lines.append("%s rejoint ton deck." % run.zone.reward_card.display_name)
+	_zone_done_label.text = "\n".join(lines)
 	_zone_done_panel.visible = true
 	_refresh_hud()
+
+
+func _on_event_chosen(event_type: int) -> void:
+	if not run.choose_event(event_type):
+		return
+	_event_panel.visible = false
+	if run.stage == ZoneRun.Stage.SHOP:
+		_shop.open(run)
+	_refresh_hud()
+
+
+func _on_shop_left() -> void:
+	_shop.visible = false
+	run.leave_event()
+	_new_combat()
+
+
+## Après la zone 1 : continue dans la zone de test en gardant le deck et l'argent.
+func _on_next_zone_pressed() -> void:
+	_new_run(ZONE_TEST, run.deck, run.money)
 
 
 func _on_merchant_left() -> void:
@@ -594,13 +658,14 @@ func _refresh_hud() -> void:
 	var ended: bool = combat.phase == Combat.Phase.ENDED
 	_turn_label.text = "Tour %d" % combat.turn
 	_opponent_label.text = _encounter_title()
-	_money_label.text = "Bonbons : %d" % run.money
+	_money_label.text = "%s : %d" % [run.zone.currency_name.capitalize(), run.money]
 	_hint_label.text = "…" if _busy else _hint()
 	_draw_button.disabled = _busy or not input.can_draw()
 	_end_turn_button.disabled = _busy or not input.can_end_turn()
 	_discard_button.disabled = _busy or not input.can_discard_hand()
 	_cancel_button.disabled = _busy or input.mode == PlayInput.Mode.NONE
 	_continue_button.visible = ended and not _busy and run.stage == ZoneRun.Stage.COMBAT and not _merchant.visible
+	_refresh_lights()
 	for button: Button in [_draw_button, _end_turn_button, _discard_button, _cancel_button]:
 		button.visible = not ended
 	_show_journal()
@@ -611,12 +676,16 @@ func _hint() -> String:
 		return "Chez le marchand : échange une carte, ou pars vers le combat suivant."
 	if _dialogue.visible:
 		return "Clique sur la boîte de dialogue pour continuer."
+	if _event_panel.visible:
+		return "Choisis un événement."
+	if _shop.visible:
+		return "Boutique : achète des cartes ou utilise un service, puis pars vers le combat suivant."
 	if _zone_done_panel.visible:
 		return "Zone terminée !"
 	if combat.phase != Combat.Phase.ENDED:
 		return input.hint()
 	if combat.outcome == Balance.Outcome.PLAYER_WON:
-		return "Victoire ! Tu gagnes %d bonbon(s). Clique « Continuer »." % (run.zone.win_bonus + combat.money_earned())
+		return "Victoire ! Tu gagnes %d %s. Clique « Continuer »." % [run.zone.win_bonus + combat.money_earned(), run.zone.currency_name]
 	return "Défaite… Pas grave : clique « Continuer » pour rejouer ce combat."
 
 
@@ -649,6 +718,32 @@ func _set_room_light(dark: bool) -> void:
 	_lamp.light_energy = 1.3 if dark else 3.0
 	_lamp.light_color = Color(0.75, 0.7, 0.95) if dark else Color(1.0, 0.85, 0.65)
 	_environment.ambient_light_energy = 0.25 if dark else 0.6
+
+
+## 7 lumières au fond de la table (zones 2 à 6) : une par combat gagné.
+func _refresh_lights() -> void:
+	var count: int = run.zone.encounters.size() if run.zone.between_combats == ZoneData.BetweenCombats.EVENTS else 0
+	while _lights.size() < count:
+		var material := StandardMaterial3D.new()
+		material.emission_enabled = true
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.09
+		sphere.height = 0.18
+		sphere.material = material
+		var bulb := MeshInstance3D.new()
+		bulb.mesh = sphere
+		add_child(bulb)
+		_lights.append(bulb)
+	var won: int = run.combats_won()
+	for i: int in _lights.size():
+		var bulb: MeshInstance3D = _lights[i]
+		bulb.visible = i < count
+		bulb.position = Vector3((i - (count - 1) / 2.0) * 0.45, 0.09, LIGHTS_Z)
+		var material := bulb.mesh.surface_get_material(0) as StandardMaterial3D
+		var lit: bool = i < won
+		material.albedo_color = LIGHT_ON if lit else LIGHT_OFF
+		material.emission = LIGHT_ON if lit else Color.BLACK
+		material.emission_energy_multiplier = 2.5 if lit else 0.0
 
 
 ## Le panneau du journal est petit : on n'affiche que les dernières lignes.
@@ -928,15 +1023,29 @@ func _build_hud() -> void:
 	var done_box := VBoxContainer.new()
 	done_box.add_theme_constant_override("separation", 12)
 	_zone_done_panel.add_child(done_box)
-	var done_label := Label.new()
-	done_label.text = "Zone 1 terminée !\nL'hermine rejoint ton deck.\n\n(La suite arrive dans une prochaine étape.)"
-	done_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	done_label.add_theme_font_size_override("font_size", 22)
-	done_box.add_child(done_label)
+	_zone_done_label = Label.new()
+	_zone_done_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_zone_done_label.add_theme_font_size_override("font_size", 22)
+	done_box.add_child(_zone_done_label)
+	var next_zone := Button.new()
+	next_zone.text = "Continuer vers la zone de test (étape 5)"
+	next_zone.pressed.connect(_on_next_zone_pressed)
+	done_box.add_child(next_zone)
 	var again := Button.new()
-	again.text = "Recommencer la zone"
-	again.pressed.connect(_new_run)
+	again.text = "Recommencer depuis la zone 1"
+	again.pressed.connect(func() -> void: _new_run())
 	done_box.add_child(again)
+
+	_event_panel = EventChoicePanel.new()
+	_event_panel.visible = false
+	_event_panel.chosen.connect(_on_event_chosen)
+	root.add_child(_event_panel)
+
+	_shop = ShopPanel.new()
+	_shop.visible = false
+	_shop.changed.connect(_refresh_hud)
+	_shop.left.connect(_on_shop_left)
+	root.add_child(_shop)
 
 	_dialogue = DialoguePanel.new()
 	_dialogue.visible = false
