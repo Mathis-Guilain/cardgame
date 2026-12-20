@@ -42,7 +42,7 @@ func test_win_opens_event_choice_with_shop() -> void:
 	win_current(run)
 	check_eq(run.stage, ZoneRun.Stage.EVENT_CHOICE, "choix d'événement après la victoire")
 	check(run.event_choices.has(ZoneRun.EventType.SHOP), "la boutique est proposée")
-	check(not run.choose_event(ZoneRun.EventType.CHEST), "un événement non proposé est refusé")
+	check(not run.choose_event(ZoneRun.EventType.ALTAR), "un événement non proposé est refusé")
 	check(run.choose_event(ZoneRun.EventType.SHOP), "on entre dans la boutique")
 	check_eq(run.stage, ZoneRun.Stage.SHOP, "dans la boutique")
 	check_eq(run.shop_offer.size(), 3, "3 cartes en vente")
@@ -130,3 +130,42 @@ func test_full_test_zone_reaches_boss() -> void:
 	check_eq(run.combats_won(), 7, "7 lumières")
 	win_current(run)
 	check_eq(run.stage, ZoneRun.Stage.ZONE_DONE, "zone terminée")
+
+
+# --- Coffre (étape 5.3) --------------------------------------------------------
+
+func reach_chest(run: ZoneRun) -> void:
+	win_current(run)
+	run.choose_event(ZoneRun.EventType.CHEST)
+
+
+func test_event_choice_offers_shop_and_chest() -> void:
+	var run := new_run()
+	win_current(run)
+	check_eq(run.event_choices.size(), 2, "2 événements proposés")
+	check(run.event_choices.has(ZoneRun.EventType.SHOP) and run.event_choices.has(ZoneRun.EventType.CHEST), "boutique et coffre")
+
+
+func test_chest_gives_one_free_card_among_three() -> void:
+	var run := new_run()
+	reach_chest(run)
+	check_eq(run.stage, ZoneRun.Stage.CHEST, "on ouvre le coffre")
+	check_eq(run.chest_offer.size(), 3, "3 cartes")
+	var card: CardData = run.chest_offer[1]
+	var deck_size: int = run.deck.size()
+	check(run.take_chest_card(card), "carte gardée")
+	check_eq(run.money, 3, "gratuit : seul le gain du combat compte")
+	check_eq(run.deck.size(), deck_size + 1, "une carte de plus")
+	check(run.deck.has(card), "c'est la bonne")
+	check(not run.take_chest_card(run.chest_offer[0]), "une seule carte")
+
+
+func test_chest_must_be_chosen_before_leaving() -> void:
+	var run := new_run()
+	reach_chest(run)
+	run.leave_event()
+	check_eq(run.stage, ZoneRun.Stage.CHEST, "on ne part pas sans choisir")
+	run.take_chest_card(run.chest_offer[0])
+	run.leave_event()
+	check_eq(run.stage, ZoneRun.Stage.COMBAT, "combat suivant")
+	check_eq(run.encounter_index, 1, "deuxième combat")

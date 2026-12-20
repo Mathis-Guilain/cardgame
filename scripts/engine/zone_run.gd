@@ -16,13 +16,13 @@ extends RefCounted
 signal stage_changed(stage: int)
 signal money_changed(money: int)
 
-enum Stage { COMBAT, MERCHANT, ZONE_DONE, EVENT_CHOICE, SHOP }
+enum Stage { COMBAT, MERCHANT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST }
 
 ## Événements possibles entre deux combats (zones 2 à 6).
 enum EventType { SHOP, CHEST, ALTAR, UPGRADE }
 
 ## Événements déjà codés. Les autres arriveront dans la suite de l'étape 5.
-const IMPLEMENTED_EVENTS: Array[int] = [EventType.SHOP]
+const IMPLEMENTED_EVENTS: Array[int] = [EventType.SHOP, EventType.CHEST]
 
 ## Nombre d'événements proposés au choix.
 const EVENT_CHOICE_SIZE: int = 2
@@ -55,6 +55,10 @@ var shop_offer: Array[CardData] = []
 ## Services déjà utilisés pendant cette visite (une fois chacun, provisoire).
 var removed_this_visit: bool = false
 var golden_trash_bought_this_visit: bool = false
+
+## Coffre : les 3 cartes proposées, et celle que le joueur a gardée (null avant son choix).
+var chest_offer: Array[CardData] = []
+var chest_taken: CardData = null
 
 
 func _init(zone_data: ZoneData, starting_deck: DeckData, random: RandomNumberGenerator = null) -> void:
@@ -115,6 +119,9 @@ func choose_event(event_type: int) -> bool:
 	match event_type:
 		EventType.SHOP:
 			_open_shop()
+			return true
+		EventType.CHEST:
+			_open_chest()
 			return true
 	return false
 
@@ -188,12 +195,37 @@ func _open_shop() -> void:
 	_set_stage(Stage.SHOP)
 
 
-## Quitte l'événement en cours (marchand ou boutique) : passe au combat suivant.
+# --- Coffre --------------------------------------------------------------------
+
+## Garde une des cartes du coffre (gratuite, une seule).
+func take_chest_card(card: CardData) -> bool:
+	if stage != Stage.CHEST or chest_taken != null or not chest_offer.has(card):
+		return false
+	chest_taken = card
+	deck.append(card)
+	return true
+
+
+func _open_chest() -> void:
+	var pool: Array[CardData] = zone.merchant_cards.duplicate()
+	chest_offer.clear()
+	chest_taken = null
+	while not pool.is_empty() and chest_offer.size() < zone.merchant_offer_size:
+		chest_offer.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+	_set_stage(Stage.CHEST)
+
+
+## Quitte l'événement en cours (marchand, boutique, coffre) : passe au combat suivant.
+## Le coffre ne se quitte qu'après avoir gardé une carte.
 func leave_event() -> void:
-	if stage != Stage.MERCHANT and stage != Stage.SHOP:
+	if stage != Stage.MERCHANT and stage != Stage.SHOP and stage != Stage.CHEST:
+		return
+	if stage == Stage.CHEST and chest_taken == null and not chest_offer.is_empty():
 		return
 	merchant_offer.clear()
 	shop_offer.clear()
+	chest_offer.clear()
+	chest_taken = null
 	event_choices.clear()
 	encounter_index += 1
 	_set_stage(Stage.COMBAT)

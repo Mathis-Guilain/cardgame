@@ -13,7 +13,7 @@ const NAMES := {
 }
 const DESCRIPTIONS := {
 	ZoneRun.EventType.SHOP: "Acheter des cartes, retirer une carte de ton deck ou acheter une Ordure dorée.",
-	ZoneRun.EventType.CHEST: "Bientôt.",
+	ZoneRun.EventType.CHEST: "Un coffre t'attend : garde gratuitement 1 carte parmi 3.",
 	ZoneRun.EventType.ALTAR: "Bientôt.",
 	ZoneRun.EventType.UPGRADE: "Bientôt.",
 }

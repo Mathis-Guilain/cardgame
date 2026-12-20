@@ -272,3 +272,21 @@ func test_zone_test_shortcut_starts_without_ermine() -> void:
 	check(table.run.zone == table.ZONE_TEST, "zone de test lancée")
 	check(not table.run.deck.has(load("res://data/cards/ermine.tres") as CardData), "pas d'hermine avant le vieux monsieur")
 	table.queue_free()
+
+
+func test_chest_on_table() -> void:
+	var table := open_table()
+	var no_cards: Array[CardData] = []
+	table._new_run(table.ZONE_TEST, no_cards, 0)
+	force_end(table, true)
+	table._on_event_chosen(ZoneRun.EventType.CHEST)
+	check(table._chest.visible, "le coffre apparaît")
+	check_eq(table._chest_cards.size(), 3, "3 cartes sortent du coffre")
+	var chosen: Card3D = table._chest_cards[2]
+	var data: CardData = chosen.card.data
+	table._on_chest_card_clicked(chosen)
+	check(table.run.deck.has(data), "la carte choisie est dans le deck")
+	check(not table._chest.visible, "le coffre disparaît")
+	check_eq(table.run.encounter_index, 1, "combat suivant")
+	check_eq(table.combat.phase, Combat.Phase.DRAW, "le combat commence")
+	table.queue_free()

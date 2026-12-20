@@ -39,6 +39,10 @@ const SCALE_MAX_ANGLE: float = 22.0
 const JOURNAL_LINES: int = 6
 ## Profondeur des 7 lumières de progression, au fond de la table.
 const LIGHTS_Z: float = -1.55
+## Coffre : posé au milieu de la table ; ses cartes sortent vers le joueur.
+const CHEST_POS := Vector3(0, 0, -0.5)
+const CHEST_CARD_Z: float = 0.75
+const CHEST_CARD_SPACING: float = 1.0
 
 const SLOT_NORMAL := Color(0.25, 0.2, 0.16)
 const SLOT_ENEMY := Color(0.28, 0.17, 0.15)
@@ -93,6 +97,10 @@ var _zone_done_label: Label
 var _event_panel: EventChoicePanel
 var _shop: ShopPanel
 var _lights: Array[MeshInstance3D] = []
+var _chest: Node3D
+var _chest_lid: Node3D
+## Cartes sorties du coffre, en attente du choix du joueur.
+var _chest_cards: Array[Card3D] = []
 var _dialogue: DialoguePanel
 ## Carte de l'hermine posée sur la table pendant la scène de fin de zone.
 var _ermine_node: Card3D
@@ -112,10 +120,10 @@ func _ready() -> void:
 	_build_world()
 	_build_hud()
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var demo: bool = args.has("--demo") or args.has("--demo-merchant") or args.has("--demo-boss") or args.has("--demo-outro") or args.has("--demo-shop")
+	var demo: bool = args.has("--demo") or args.has("--demo-merchant") or args.has("--demo-boss") or args.has("--demo-outro") or args.has("--demo-shop") or args.has("--demo-chest")
 	if demo:
 		instant = true
-	if args.has("--zone-test") or args.has("--demo-shop"):
+	if args.has("--zone-test") or args.has("--demo-shop") or args.has("--demo-chest"):
 		# Deck de départ, sans l'hermine : elle ne se gagne qu'après le vieux monsieur.
 		_new_run(ZONE_TEST, [], 10)
 	else:
@@ -137,6 +145,14 @@ func _ready() -> void:
 		_on_continue_pressed()
 		_on_event_chosen(ZoneRun.EventType.SHOP)
 		instant = false
+	elif args.has("--demo-chest"):
+		# Capture d'écran : zone de test, premier combat gagné, puis le coffre (animé).
+		combat.board.balance.add_player_damage(Balance.WIN_GAP)
+		combat._check_end()
+		_run_queue()
+		_on_continue_pressed()
+		instant = false
+		_on_event_chosen(ZoneRun.EventType.CHEST)
 	elif args.has("--demo-outro"):
 		# Capture d'écran : on gagne toute la zone d'office pour voir la scène de l'hermine.
 		while not run.is_boss_fight():
@@ -188,6 +204,7 @@ func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int =
 	_merchant.visible = false
 	_event_panel.visible = false
 	_shop.visible = false
+	_close_chest()
 	_dialogue.visible = false
 	if _ermine_node != null:
 		_ermine_node.queue_free()
@@ -298,7 +315,85 @@ func _on_event_chosen(event_type: int) -> void:
 	_event_panel.visible = false
 	if run.stage == ZoneRun.Stage.SHOP:
 		_shop.open(run)
+	elif run.stage == ZoneRun.Stage.CHEST:
+		_open_chest_scene()
 	_refresh_hud()
+
+
+# --- Coffre --------------------------------------------------------------------
+
+## Le coffre apparaît, s'ouvre, et ses cartes sortent vers le joueur.
+func _open_chest_scene() -> void:
+	for node: Card3D in _nodes.values():
+		node.visible = false
+	_chest.visible = true
+	_chest_lid.rotation.x = 0.0
+	var count: int = run.chest_offer.size()
+	for i: int in count:
+		var data: CardData = run.chest_offer[i]
+		var node := Card3D.new()
+		node.instant = instant
+		node.position = CHEST_POS + Vector3(0, 0.3, 0)
+		add_child(node)
+		node.show_card(CardInstance.new(data), P, false, data.attack)
+		node.clicked.connect(_on_chest_card_clicked)
+		node.hovered.connect(_on_card_hovered)
+		_chest_cards.append(node)
+	if instant:
+		_chest_lid.rotation.x = deg_to_rad(-105.0)
+		for i: int in count:
+			_chest_cards[i].position = _chest_card_pos(i, count)
+		return
+	_chest.scale = Vector3(0.05, 0.05, 0.05)
+	for node: Card3D in _chest_cards:
+		node.scale = Vector3(0.3, 0.3, 0.3)
+		node.visible = false
+	var tween: Tween = create_tween()
+	tween.tween_property(_chest, "scale", Vector3.ONE, Tempo.of(0.4)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_chest_lid, "rotation:x", deg_to_rad(-105.0), Tempo.of(0.5)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for i: int in count:
+		var node: Card3D = _chest_cards[i]
+		tween.tween_callback(func() -> void: node.visible = true)
+		tween.tween_property(node, "position", _chest_card_pos(i, count), Tempo.of(0.35)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_property(node, "scale", Vector3.ONE, Tempo.of(0.35))
+
+
+func _chest_card_pos(index: int, count: int) -> Vector3:
+	return Vector3((index - (count - 1) / 2.0) * CHEST_CARD_SPACING, 0.5, CHEST_CARD_Z)
+
+
+## Le joueur garde une carte : elle part dans son deck, les autres retournent au coffre.
+func _on_chest_card_clicked(node: Card3D) -> void:
+	if _busy or run.stage != ZoneRun.Stage.CHEST or not run.take_chest_card(node.card.data):
+		return
+	_busy = true
+	_tooltip.visible = false
+	_refresh_hud()
+	journal.add("Tu gardes : %s" % node.card.data.display_name)
+	node.set_highlight(COLOR_SELECTED)
+	node.leave_to(DECK_POS)
+	for other: Card3D in _chest_cards:
+		if other != node:
+			other.leave_to(CHEST_POS + Vector3(0, 0.3, 0))
+	_chest_cards.clear()
+	if not instant:
+		await get_tree().create_timer(Tempo.of(0.6)).timeout
+		var tween: Tween = create_tween()
+		tween.tween_property(_chest_lid, "rotation:x", 0.0, Tempo.of(0.3))
+		tween.tween_property(_chest, "scale", Vector3(0.05, 0.05, 0.05), Tempo.of(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		await tween.finished
+	_close_chest()
+	_busy = false
+	run.leave_event()
+	_new_combat()
+
+
+func _close_chest() -> void:
+	for node: Card3D in _chest_cards:
+		node.queue_free()
+	_chest_cards.clear()
+	_chest.visible = false
+	_chest.scale = Vector3.ONE
 
 
 func _on_shop_left() -> void:
@@ -722,6 +817,8 @@ func _hint() -> String:
 		return "Clique sur la boîte de dialogue pour continuer."
 	if _event_panel.visible:
 		return "Choisis un événement."
+	if run.stage == ZoneRun.Stage.CHEST and not _chest_cards.is_empty():
+		return "Le coffre est ouvert : clique la carte que tu gardes (survole-les pour voir leurs sigils)."
 	if _shop.visible:
 		return "Boutique : achète des cartes ou utilise un service, puis pars vers le combat suivant."
 	if _zone_done_panel.visible:
@@ -862,6 +959,7 @@ func _build_world() -> void:
 	(_pile_labels["trash"] as Label3D).text = "Ordures\n∞"
 	_make_pile("discard", DISCARD_POS, Color(0.5, 0.45, 0.4))
 	_build_scale()
+	_build_chest()
 
 
 func _make_slot(side: int, lane: int) -> MeshInstance3D:
@@ -947,6 +1045,29 @@ func _build_scale() -> void:
 	_scale_delta_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_scale_delta_label.visible = false
 	base.add_child(_scale_delta_label)
+
+
+## Coffre en bois avec un couvercle articulé à l'arrière (caché hors des événements).
+func _build_chest() -> void:
+	_chest = Node3D.new()
+	_chest.position = CHEST_POS
+	_chest.visible = false
+	add_child(_chest)
+	var body := _box(Vector3(1.0, 0.45, 0.6), Color(0.45, 0.27, 0.12))
+	body.position = Vector3(0, 0.225, 0)
+	_chest.add_child(body)
+	var band := _box(Vector3(1.04, 0.06, 0.64), Color(0.85, 0.68, 0.25))
+	band.position = Vector3(0, 0.36, 0)
+	_chest.add_child(band)
+	_chest_lid = Node3D.new()
+	_chest_lid.position = Vector3(0, 0.45, -0.3)
+	_chest.add_child(_chest_lid)
+	var lid := _box(Vector3(1.0, 0.14, 0.6), Color(0.5, 0.3, 0.13))
+	lid.position = Vector3(0, 0.07, 0.3)
+	_chest_lid.add_child(lid)
+	var lock := _box(Vector3(0.12, 0.12, 0.04), Color(0.9, 0.75, 0.3))
+	lock.position = Vector3(0, 0.02, 0.61)
+	_chest_lid.add_child(lock)
 
 
 func _box(size: Vector3, color: Color) -> MeshInstance3D:

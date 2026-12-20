@@ -148,6 +148,12 @@ Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition
 - **Pas de revente** (différence avec le marchand de la zone 1, qui échange).
 - Pour tester avant la zone 2 : une **zone de test** utilise la structure des zones 2 à 6 avec les cartes de la zone 1.
 
+### Coffre (propositions de Claude validées par Mathis, étape 5)
+- Événement des zones 2 à 6.
+- Il propose **3 cartes de la zone** tirées au hasard (les mêmes cartes que la boutique) ; le joueur en **garde 1, gratuitement**.
+- **Aucun risque** : un coffre est toujours une récompense (pas de piège, jamais vide).
+- Affichage : un coffre en 3D apparaît sur la table et s'ouvre, les 3 cartes en sortent, le joueur clique celle qu'il garde, les deux autres retournent dans le coffre.
+
 ## 6. Défaite (intégrée au jeu, jamais une fin)
 
 - **Zone 1** : aucune pénalité, même combat relancé avec une réplique.
