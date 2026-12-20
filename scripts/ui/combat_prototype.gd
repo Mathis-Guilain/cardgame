@@ -18,7 +18,6 @@ const ENEMY_PLAN: EnemyPlan = preload("res://data/enemies/training_enemy.tres")
 
 const P: int = Board.Side.PLAYER
 const E: int = Board.Side.ENEMY
-const LOG_LINES: int = 14
 
 const COLOR_NORMAL := Color(1, 1, 1)
 const COLOR_SELECTED := Color(1.0, 0.85, 0.3)
@@ -26,14 +25,9 @@ const COLOR_SACRIFICE := Color(1.0, 0.45, 0.45)
 const COLOR_CAN_SACRIFICE := Color(1.0, 0.75, 0.6)
 const COLOR_TARGET := Color(0.55, 1.0, 0.55)
 
-enum Mode { NONE, CHOOSE_SACRIFICES, CHOOSE_LANE, DISCARD_HAND }
-
 var combat: Combat
-
-var _mode: int = Mode.NONE
-var _selected_card: CardInstance = null
-var _sacrifice_lanes: Array[int] = []
-var _log: Array[String] = []
+var input: PlayInput
+var journal: CombatLog
 
 var _turn_label: Label
 var _balance_label: Label
@@ -56,127 +50,50 @@ func _ready() -> void:
 	_new_combat()
 
 
-# --- Démarrage -----------------------------------------------------------------
-
 func _new_combat() -> void:
 	combat = Combat.new(STARTER_DECK, TRASH_CARD, null, ENEMY_PLAN)
-	_log.clear()
-	_connect_log_signals()
+	input = PlayInput.new(combat)
+	journal = CombatLog.new(combat)
 	combat.start()
-	_reset_selection()
 	_refresh()
 
 
-func _connect_log_signals() -> void:
-	var board: Board = combat.board
-	combat.turn_started.connect(func(turn: int) -> void: _add_log("— Tour %d —" % turn))
-	combat.combat_ended.connect(_on_combat_ended)
-	board.card_placed.connect(func(side: int, lane: int, card: CardInstance) -> void:
-		_add_log("%s pose %s (couloir %d)" % [_side_name(side), card.data.display_name, lane + 1]))
-	board.card_attacked.connect(func(_side: int, _lane: int, attacker: CardInstance, target: CardInstance, damage: int) -> void:
-		_add_log("%s frappe %s : −%d PV" % [attacker.data.display_name, target.data.display_name, damage]))
-	board.direct_damage.connect(func(side: int, lane: int, amount: int) -> void:
-		var attacker: CardInstance = board.get_card(side, lane)
-		var attacker_name: String = attacker.data.display_name if attacker != null else "?"
-		_add_log("%s : %d dans la balance (%s)" % [attacker_name, amount, _side_name(side)]))
-	board.attack_redirected.connect(func(_side: int, _from: int, shield_lane: int) -> void:
-		_add_log("Bouclier humain ! L'attaque part vers le couloir %d" % (shield_lane + 1)))
-	board.card_died.connect(func(_side: int, _lane: int, card: CardInstance) -> void:
-		_add_log("%s meurt" % card.data.display_name))
-	board.card_healed.connect(func(_side: int, _lane: int, card: CardInstance, amount: int) -> void:
-		_add_log("%s est soigné(e) : +%d PV" % [card.data.display_name, amount]))
-	board.card_frozen.connect(func(_side: int, _lane: int, card: CardInstance) -> void:
-		_add_log("%s est gelé(e)" % card.data.display_name))
-	board.card_moved.connect(func(_side: int, _from: int, to_lane: int, card: CardInstance) -> void:
-		_add_log("%s se déplace au couloir %d" % [card.data.display_name, to_lane + 1]))
-	board.card_revived.connect(func(_side: int, _lane: int, card: CardInstance) -> void:
-		_add_log("%s se recoud et revient !" % card.data.display_name))
-
-
-# --- Actions du joueur ---------------------------------------------------------
+# --- Actions du joueur (tout passe par PlayInput) ------------------------------
 
 func _on_draw_pressed() -> void:
 	var names: Array[String] = []
-	for card: CardInstance in combat.draw_turn():
+	for card: CardInstance in input.draw():
 		names.append(card.data.display_name)
 	if not names.is_empty():
-		_add_log("Tu pioches : %s" % " + ".join(names))
+		journal.add("Tu pioches : %s" % " + ".join(names))
 	_refresh()
 
 
 func _on_hand_card_pressed(card: CardInstance) -> void:
-	if combat.phase != Combat.Phase.PLAY:
-		_hint("Pioche d'abord une carte.")
-		return
-	if _selected_card == card:
-		_reset_selection()
-		_refresh()
-		return
-	_reset_selection()
-	_selected_card = card
-	var cost: int = card.data.sacrifice_cost
-	if cost == 0:
-		_mode = Mode.CHOOSE_LANE
-	elif combat.board.cards_of(P).size() < cost:
-		_reset_selection()
-		_hint("%s coûte %d sacrifice(s) : pas assez de cartes sur le terrain." % [card.data.display_name, cost])
-		return
-	else:
-		_mode = Mode.CHOOSE_SACRIFICES
+	input.press_hand_card(card)
 	_refresh()
 
 
 func _on_player_lane_pressed(lane: int) -> void:
-	match _mode:
-		Mode.CHOOSE_SACRIFICES:
-			if combat.board.get_card(P, lane) == null:
-				return
-			if _sacrifice_lanes.has(lane):
-				_sacrifice_lanes.erase(lane)
-			else:
-				_sacrifice_lanes.append(lane)
-			if _sacrifice_lanes.size() == _selected_card.data.sacrifice_cost:
-				_mode = Mode.CHOOSE_LANE
-		Mode.CHOOSE_LANE:
-			if not combat.play_card(_selected_card, lane, _sacrifice_lanes):
-				_hint("Impossible de poser cette carte ici.")
-				return
-			_reset_selection()
-		Mode.DISCARD_HAND:
-			if combat.discard_hand_for_sacrifice(lane):
-				_add_log("Main défaussée, 5 nouvelles cartes !")
-				_reset_selection()
+	var was_discarding: bool = input.mode == PlayInput.Mode.DISCARD_HAND
+	if input.press_player_lane(lane) and was_discarding:
+		journal.add("Main défaussée, 5 nouvelles cartes !")
 	_refresh()
 
 
 func _on_discard_hand_pressed() -> void:
-	_reset_selection()
-	_mode = Mode.DISCARD_HAND
+	input.start_discard_hand()
 	_refresh()
 
 
 func _on_end_turn_pressed() -> void:
-	_reset_selection()
-	combat.end_turn()
+	input.end_turn()
 	_refresh()
 
 
 func _on_cancel_pressed() -> void:
-	_reset_selection()
+	input.cancel()
 	_refresh()
-
-
-func _on_combat_ended(outcome: int) -> void:
-	if outcome == Balance.Outcome.PLAYER_WON:
-		_add_log("VICTOIRE ! +%d bonbon(s)" % combat.money_earned())
-	else:
-		_add_log("Défaite… Rejoue le combat !")
-
-
-func _reset_selection() -> void:
-	_mode = Mode.NONE
-	_selected_card = null
-	_sacrifice_lanes.clear()
 
 
 # --- Affichage -----------------------------------------------------------------
@@ -195,30 +112,29 @@ func _refresh() -> void:
 	for lane: int in Board.LANE_COUNT:
 		_fill_lane_button(_enemy_lanes[lane], E, lane)
 		_fill_lane_button(_player_lanes[lane], P, lane)
-		_player_lanes[lane].modulate = _player_lane_color(lane)
+		_player_lanes[lane].modulate = _lane_color(input.lane_state(lane))
 
 	for child: Node in _hand_box.get_children():
+		_hand_box.remove_child(child)
 		child.queue_free()
 	for card: CardInstance in combat.player_cards.hand:
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(150, 110)
 		button.text = _hand_card_text(card)
-		button.tooltip_text = _card_tooltip(card)
-		button.modulate = COLOR_SELECTED if card == _selected_card else COLOR_NORMAL
+		button.tooltip_text = CardText.tooltip(card)
+		button.modulate = COLOR_SELECTED if card == input.selected_card else COLOR_NORMAL
 		button.disabled = ended
 		button.pressed.connect(_on_hand_card_pressed.bind(card))
 		_hand_box.add_child(button)
 
-	var drawing: bool = combat.phase == Combat.Phase.DRAW
-	var playing: bool = combat.phase == Combat.Phase.PLAY
-	_draw_button.disabled = not drawing
-	_end_turn_button.disabled = not playing
-	_discard_hand_button.disabled = not playing or combat.turn <= 1 or board.cards_of(P).is_empty()
-	_cancel_button.disabled = _mode == Mode.NONE
+	_draw_button.disabled = not input.can_draw()
+	_end_turn_button.disabled = not input.can_end_turn()
+	_discard_hand_button.disabled = not input.can_discard_hand()
+	_cancel_button.disabled = input.mode == PlayInput.Mode.NONE
 	_restart_button.visible = ended
 
-	_hint_label.text = _current_hint()
-	_log_label.text = "\n".join(_log)
+	_hint_label.text = input.hint()
+	_log_label.text = journal.text()
 
 
 func _fill_lane_button(button: Button, side: int, lane: int) -> void:
@@ -227,105 +143,37 @@ func _fill_lane_button(button: Button, side: int, lane: int) -> void:
 		button.text = "Couloir %d\n\n— vide —" % (lane + 1)
 		button.tooltip_text = ""
 		return
-	button.tooltip_text = _card_tooltip(card)
+	button.tooltip_text = CardText.tooltip(card)
 	var lines: Array[String] = [card.data.display_name]
 	lines.append("ATK %d   PV %d/%d" % [combat.board.attack_of(side, lane), card.health, card.max_health])
-	var sigils: String = _sigil_names(card.data)
+	var sigils: String = CardText.sigil_names(card.data)
 	if sigils != "":
 		lines.append(sigils)
-	var states: Array[String] = []
-	if card.hidden:
-		states.append("[Planqué]")
-	if card.frozen_phases > 0:
-		states.append("[Gelé]")
-	if card.is_weak_copy:
-		states.append("[Version faible]")
-	if not states.is_empty():
-		lines.append(" ".join(states))
+	var states: String = CardText.states(card)
+	if states != "":
+		lines.append(states)
 	button.text = "\n".join(lines)
 
 
-func _player_lane_color(lane: int) -> Color:
-	var card: CardInstance = combat.board.get_card(P, lane)
-	match _mode:
-		Mode.CHOOSE_SACRIFICES:
-			if _sacrifice_lanes.has(lane):
-				return COLOR_SACRIFICE
-			if card != null:
-				return COLOR_CAN_SACRIFICE
-		Mode.CHOOSE_LANE:
-			if _sacrifice_lanes.has(lane):
-				return COLOR_SACRIFICE.lerp(COLOR_TARGET, 0.5)
-			if combat.can_play_card(_selected_card, lane, _sacrifice_lanes):
-				return COLOR_TARGET
-		Mode.DISCARD_HAND:
-			if card != null:
-				return COLOR_CAN_SACRIFICE
+func _lane_color(state: int) -> Color:
+	match state:
+		PlayInput.LaneState.CAN_SACRIFICE:
+			return COLOR_CAN_SACRIFICE
+		PlayInput.LaneState.SACRIFICE:
+			return COLOR_SACRIFICE
+		PlayInput.LaneState.TARGET:
+			return COLOR_TARGET
+		PlayInput.LaneState.SACRIFICE_TARGET:
+			return COLOR_SACRIFICE.lerp(COLOR_TARGET, 0.5)
 	return COLOR_NORMAL
 
 
 func _hand_card_text(card: CardInstance) -> String:
-	var lines: Array[String] = [card.data.display_name, "ATK %d   PV %d" % [card.attack, card.health]]
-	var cost: int = card.data.sacrifice_cost
-	lines.append("Gratuit" if cost == 0 else "Coût : %d sacrifice%s" % [cost, "s" if cost > 1 else ""])
-	var sigils: String = _sigil_names(card.data)
+	var lines: Array[String] = [card.data.display_name, "ATK %d   PV %d" % [card.attack, card.health], CardText.cost(card.data)]
+	var sigils: String = CardText.sigil_names(card.data)
 	if sigils != "":
 		lines.append(sigils)
 	return "\n".join(lines)
-
-
-## Texte affiché au survol : chaque sigil avec son explication, et les états.
-func _card_tooltip(card: CardInstance) -> String:
-	var lines: Array[String] = [card.data.display_name]
-	if card.data.sigils.is_empty():
-		lines.append("Aucun sigil.")
-	for sigil_data: SigilData in card.data.sigils:
-		if sigil_data != null:
-			lines.append("• %s : %s" % [sigil_data.display_name, sigil_data.description])
-	if card.hidden:
-		lines.append("[Planqué] ne tape pas et ne prend pas de dégâts ce tour-ci.")
-	if card.frozen_phases > 0:
-		lines.append("[Gelé] ne fera rien à son prochain tour.")
-	if card.is_weak_copy:
-		lines.append("[Version faible] invoquée par Fils à papa.")
-	return "\n".join(lines)
-
-
-func _sigil_names(data: CardData) -> String:
-	var names: Array[String] = []
-	for sigil_data: SigilData in data.sigils:
-		if sigil_data != null:
-			names.append(sigil_data.display_name)
-	return ", ".join(names)
-
-
-func _current_hint() -> String:
-	if combat.phase == Combat.Phase.ENDED:
-		if combat.outcome == Balance.Outcome.PLAYER_WON:
-			return "Victoire ! Tu gagnes %d bonbon(s). Clique « Rejouer » pour recommencer." % combat.money_earned()
-		return "Défaite… Clique « Rejouer » pour retenter le combat."
-	match _mode:
-		Mode.CHOOSE_SACRIFICES:
-			return "Clique %d carte(s) de ton terrain à sacrifier pour %s (%d/%d)." % [
-				_selected_card.data.sacrifice_cost, _selected_card.data.display_name,
-				_sacrifice_lanes.size(), _selected_card.data.sacrifice_cost]
-		Mode.CHOOSE_LANE:
-			return "Clique un couloir vert pour poser %s." % _selected_card.data.display_name
-		Mode.DISCARD_HAND:
-			return "Clique la carte de ton terrain à sacrifier pour défausser ta main et repiocher 5 cartes."
-	if combat.phase == Combat.Phase.DRAW:
-		return "Pioche : 1 carte de ton deck + 1 Ordure (0/1, faite pour être sacrifiée)."
-	return "Clique une carte de ta main pour la poser, puis « Fin du tour »."
-
-
-func _hint(text: String) -> void:
-	_hint_label.text = text
-
-
-func _add_log(line: String) -> void:
-	_log.append(line)
-	while _log.size() > LOG_LINES:
-		_log.pop_front()
 
 
 func _phase_name() -> String:
@@ -337,10 +185,6 @@ func _phase_name() -> String:
 		Combat.Phase.ENDED:
 			return "combat terminé"
 	return ""
-
-
-func _side_name(side: int) -> String:
-	return "Toi" if side == P else "Ennemi"
 
 
 # --- Construction de l'interface ----------------------------------------------

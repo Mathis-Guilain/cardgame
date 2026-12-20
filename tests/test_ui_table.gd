@@ -1,0 +1,98 @@
+extends TestCase
+## Tests de la table 3D (étape 3), en mode instantané (sans animations).
+
+const SCENE: String = "res://scenes/combat_table.tscn"
+const P: int = Board.Side.PLAYER
+const E: int = Board.Side.ENEMY
+
+
+func open_table() -> Node3D:
+	var table: Node3D = (load(SCENE) as PackedScene).instantiate() as Node3D
+	table.instant = true
+	(Engine.get_main_loop() as SceneTree).root.add_child(table)
+	return table
+
+
+## Chaque carte de la main et du plateau a exactement un Card3D, et rien d'autre.
+func check_nodes_match(table: Node3D, when: String) -> void:
+	var combat: Combat = table.combat
+	var expected: Array[CardInstance] = combat.player_cards.hand.duplicate()
+	for side: int in [P, E]:
+		expected.append_array(combat.board.cards_of(side))
+	check_eq(table._nodes.size(), expected.size(), "%s : une carte 3D par carte visible" % when)
+	for card: CardInstance in expected:
+		check(table._nodes.has(card), "%s : %s a sa carte 3D" % [when, card.data.display_name])
+
+
+func play_one_turn(table: Node3D) -> void:
+	table._on_draw_pressed()
+	var combat: Combat = table.combat
+	for card: CardInstance in combat.player_cards.hand.duplicate():
+		if combat.phase != Combat.Phase.PLAY:
+			return
+		table._on_card_clicked(table._nodes[card])
+		if table.input.mode == PlayInput.Mode.CHOOSE_SACRIFICES:
+			for lane: int in Board.LANE_COUNT:
+				if table.input.mode == PlayInput.Mode.CHOOSE_SACRIFICES and combat.board.get_card(P, lane) != null:
+					table._on_slot_clicked(lane)
+		if table.input.mode == PlayInput.Mode.CHOOSE_LANE:
+			for lane: int in Board.LANE_COUNT:
+				if table.input.mode == PlayInput.Mode.CHOOSE_LANE and table.input.lane_state(lane) != PlayInput.LaneState.NORMAL:
+					table._on_slot_clicked(lane)
+		table.input.cancel()
+	table._on_end_turn_pressed()
+
+
+func test_table_starts_with_hand_and_enemy_setup() -> void:
+	var table := open_table()
+	check_eq(table.combat.phase, Combat.Phase.DRAW, "phase de pioche")
+	check_nodes_match(table, "au départ")
+	var gobelin: Card3D = table._nodes[table.combat.board.get_card(E, 1)]
+	check(gobelin.position.distance_to(table._slot_pos(E, 1)) < 0.01, "le Gobelin ennemi est dans son couloir")
+	table.queue_free()
+
+
+func test_full_combat_on_table_ends() -> void:
+	var table := open_table()
+	var turns: int = 0
+	while table.combat.phase != Combat.Phase.ENDED and turns < 40:
+		play_one_turn(table)
+		check_nodes_match(table, "tour %d" % (turns + 1))
+		turns += 1
+	check_eq(table.combat.phase, Combat.Phase.ENDED, "le combat se termine (en %d tours)" % turns)
+	check(table._restart_button.visible, "le bouton Rejouer apparaît")
+	check(table._end_label.visible, "le message de fin s'affiche")
+	table._new_combat()
+	check_eq(table.combat.turn, 1, "Rejouer : retour au tour 1")
+	check_nodes_match(table, "après Rejouer")
+	table.queue_free()
+
+
+func test_selected_card_is_raised_and_target_lanes_glow() -> void:
+	var table := open_table()
+	table._on_draw_pressed()
+	var free_card: CardInstance = null
+	for card: CardInstance in table.combat.player_cards.hand:
+		if card.data.sacrifice_cost == 0:
+			free_card = card
+	check(free_card != null, "une carte gratuite en main")
+	var node: Card3D = table._nodes[free_card]
+	var before: float = node.position.y
+	table._on_card_clicked(node)
+	check(node.position.y > before, "la carte choisie se soulève")
+	check_eq(table.input.lane_state(0), PlayInput.LaneState.TARGET, "le couloir 1 est une cible")
+	var slot_color: Color = (table._player_slots[0].mesh.surface_get_material(0) as StandardMaterial3D).albedo_color
+	check(slot_color == table.HIGHLIGHT[PlayInput.LaneState.TARGET], "le couloir cible est coloré")
+	table._on_slot_clicked(0)
+	check(table.combat.board.get_card(P, 0) == free_card, "la carte est posée")
+	check(node.position.distance_to(table._slot_pos(P, 0)) < 0.01, "la carte 3D est dans le couloir")
+	table.queue_free()
+
+
+func test_balance_tilts_with_value() -> void:
+	var table := open_table()
+	table._show_balance(3)
+	check(table._scale_beam.rotation.z < 0.0, "+3 : le fléau penche côté joueur")
+	table._show_balance(-3)
+	check(table._scale_beam.rotation.z > 0.0, "−3 : le fléau penche côté ennemi")
+	table.queue_free()

@@ -20,13 +20,13 @@ func play_one_turn(ui: Control) -> void:
 		if combat.phase != Combat.Phase.PLAY:
 			return
 		ui._on_hand_card_pressed(card)
-		if ui._mode == ui.Mode.CHOOSE_SACRIFICES:
+		if ui.input.mode == PlayInput.Mode.CHOOSE_SACRIFICES:
 			for lane: int in Board.LANE_COUNT:
-				if ui._mode == ui.Mode.CHOOSE_SACRIFICES and combat.board.get_card(P, lane) != null:
+				if ui.input.mode == PlayInput.Mode.CHOOSE_SACRIFICES and combat.board.get_card(P, lane) != null:
 					ui._on_player_lane_pressed(lane)
-		if ui._mode == ui.Mode.CHOOSE_LANE:
+		if ui.input.mode == PlayInput.Mode.CHOOSE_LANE:
 			for lane: int in Board.LANE_COUNT:
-				if ui._mode == ui.Mode.CHOOSE_LANE and combat.can_play_card(card, lane, ui._sacrifice_lanes):
+				if ui.input.mode == PlayInput.Mode.CHOOSE_LANE and combat.can_play_card(card, lane, ui.input.sacrifice_lanes):
 					ui._on_player_lane_pressed(lane)
 		ui._on_cancel_pressed()
 	ui._on_end_turn_pressed()
@@ -78,7 +78,7 @@ func test_cards_show_sigil_tooltips() -> void:
 	var hand_buttons: Array[Node] = ui._hand_box.get_children()
 	for i: int in ui.combat.player_cards.hand.size():
 		var card: CardInstance = ui.combat.player_cards.hand[i]
-		var tooltip: String = ui._card_tooltip(card)
+		var tooltip: String = CardText.tooltip(card)
 		check(tooltip.begins_with(card.data.display_name), "l'infobulle commence par le nom")
 		for sigil_data: SigilData in card.data.sigils:
 			check(tooltip.contains(sigil_data.description), "%s : description du sigil affichée" % card.data.display_name)

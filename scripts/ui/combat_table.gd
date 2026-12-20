@@ -1,0 +1,665 @@
+extends Node3D
+## Table de combat en 3D (étape 3). Affichage seulement : aucune règle ici.
+##
+## Tout est construit en code (la scène ne contient qu'un nœud) :
+## la table, la lumière, la caméra, les couloirs, les piles, la balance,
+## et une surcouche 2D (boutons, aide, journal, infobulles).
+##
+## Le moteur calcule un tour entier d'un coup et émet ses signaux. La table les
+## range dans une FILE D'ANIMATIONS puis les joue une par une ; pendant ce temps,
+## les clics sont ignorés. À la fin, `_sync()` aligne l'affichage sur l'état réel.
+
+const STARTER_DECK: DeckData = preload("res://data/decks/starter_deck.tres")
+const TRASH_CARD: CardData = preload("res://data/cards/trash.tres")
+const ENEMY_PLAN: EnemyPlan = preload("res://data/enemies/training_enemy.tres")
+
+const P: int = Board.Side.PLAYER
+const E: int = Board.Side.ENEMY
+
+# Disposition de la table (en mètres).
+const LANE_SPACING: float = 0.9
+const PLAYER_ROW_Z: float = 0.6
+const ENEMY_ROW_Z: float = -0.6
+const HAND_Z: float = 2.0
+const HAND_MAX_WIDTH: float = 5.2
+const DECK_POS := Vector3(2.9, 0.0, 1.25)
+const TRASH_POS := Vector3(2.9, 0.0, 0.2)
+const DISCARD_POS := Vector3(2.9, 0.0, -0.85)
+const ENEMY_SPAWN := Vector3(0.0, 1.2, -2.6)
+const SCALE_POS := Vector3(-2.55, 0.0, 0.2)
+const SCALE_MAX_ANGLE: float = 22.0
+
+const JOURNAL_LINES: int = 6
+
+const SLOT_NORMAL := Color(0.25, 0.2, 0.16)
+const SLOT_ENEMY := Color(0.28, 0.17, 0.15)
+const HIGHLIGHT := {
+	PlayInput.LaneState.CAN_SACRIFICE: Color(1.0, 0.6, 0.3),
+	PlayInput.LaneState.SACRIFICE: Color(1.0, 0.2, 0.2),
+	PlayInput.LaneState.TARGET: Color(0.3, 1.0, 0.35),
+	PlayInput.LaneState.SACRIFICE_TARGET: Color(0.9, 0.9, 0.2),
+}
+const COLOR_SELECTED := Color(1.0, 0.85, 0.3)
+
+## Vrai : pas d'animation (tests). Les étapes de la file s'enchaînent sans attendre.
+var instant: bool = false
+
+var combat: Combat
+var input: PlayInput
+var journal: CombatLog
+
+## CardInstance → Card3D, pour toutes les cartes visibles (main et plateau).
+var _nodes: Dictionary = {}
+var _queue: Array[Callable] = []
+var _busy: bool = false
+
+var _player_slots: Array[MeshInstance3D] = []
+var _enemy_slots: Array[MeshInstance3D] = []
+var _scale_beam: Node3D
+var _scale_pans: Array[Node3D] = []
+var _scale_label: Label3D
+var _pile_labels: Dictionary = {}
+
+var _turn_label: Label
+var _hint_label: Label
+var _journal_label: Label
+var _end_label: Label
+var _tooltip: PanelContainer
+var _tooltip_label: Label
+var _draw_button: Button
+var _end_turn_button: Button
+var _discard_button: Button
+var _cancel_button: Button
+var _restart_button: Button
+
+
+func _ready() -> void:
+	get_viewport().physics_object_picking = true
+	_build_world()
+	_build_hud()
+	var demo: bool = OS.get_cmdline_user_args().has("--demo")
+	if demo:
+		instant = true
+	_new_combat()
+	if demo:
+		_play_demo_turns(2)
+
+
+func _process(_delta: float) -> void:
+	if _tooltip.visible:
+		_tooltip.position = get_viewport().get_mouse_position() + Vector2(18, 18)
+
+
+# --- Combat --------------------------------------------------------------------
+
+func _new_combat() -> void:
+	for node: Card3D in _nodes.values():
+		node.queue_free()
+	_nodes.clear()
+	_queue.clear()
+	_end_label.visible = false
+	combat = Combat.new(STARTER_DECK, TRASH_CARD, null, ENEMY_PLAN)
+	input = PlayInput.new(combat)
+	journal = CombatLog.new(combat)
+	journal.changed.connect(_show_journal)
+	_connect_engine_signals()
+	combat.start()
+	_run_queue()
+
+
+func _connect_engine_signals() -> void:
+	var board: Board = combat.board
+	board.card_placed.connect(_on_card_placed)
+	board.card_removed.connect(_on_card_removed)
+	board.card_moved.connect(_on_card_moved)
+	board.card_attacked.connect(_on_card_attacked)
+	board.direct_damage.connect(_on_direct_damage)
+	board.card_died.connect(_on_card_died)
+	board.card_healed.connect(_on_card_healed)
+	board.card_frozen.connect(_on_card_frozen)
+	board.balance.changed.connect(_on_balance_changed)
+	combat.combat_ended.connect(_on_combat_ended)
+
+
+# --- Actions du joueur ---------------------------------------------------------
+
+func _on_draw_pressed() -> void:
+	if _busy:
+		return
+	var names: Array[String] = []
+	for card: CardInstance in input.draw():
+		names.append(card.data.display_name)
+	if not names.is_empty():
+		journal.add("Tu pioches : %s" % " + ".join(names))
+	_run_queue()
+
+
+func _on_end_turn_pressed() -> void:
+	if _busy:
+		return
+	input.end_turn()
+	_run_queue()
+
+
+func _on_discard_pressed() -> void:
+	if _busy:
+		return
+	input.start_discard_hand()
+	_sync()
+
+
+func _on_cancel_pressed() -> void:
+	input.cancel()
+	_sync()
+
+
+func _on_card_clicked(node: Card3D) -> void:
+	if _busy or combat.phase == Combat.Phase.ENDED:
+		return
+	if combat.player_cards.hand.has(node.card):
+		input.press_hand_card(node.card)
+		_sync()
+		return
+	if node.side == P:
+		var lane: int = combat.board.lane_of(P, node.card)
+		if lane != -1:
+			_on_slot_clicked(lane)
+
+
+func _on_slot_clicked(lane: int) -> void:
+	if _busy or combat.phase == Combat.Phase.ENDED:
+		return
+	var was_discarding: bool = input.mode == PlayInput.Mode.DISCARD_HAND
+	if input.press_player_lane(lane) and was_discarding:
+		journal.add("Main défaussée, 5 nouvelles cartes !")
+	_run_queue()
+
+
+func _on_card_hovered(node: Card3D, is_over: bool) -> void:
+	_tooltip.visible = is_over and node.card != null and is_instance_valid(node)
+	if _tooltip.visible:
+		_tooltip_label.text = CardText.tooltip(node.card)
+		_tooltip.reset_size()
+
+
+# --- Signaux du moteur → file d'animations -------------------------------------
+# On note l'état AU MOMENT du signal (PV, attaque), car l'animation est jouée plus tard.
+
+func _on_card_placed(side: int, lane: int, card: CardInstance) -> void:
+	var attack: int = combat.board.attack_of(side, lane)
+	var health: int = card.health
+	var spawn: Vector3 = ENEMY_SPAWN if side == E else DISCARD_POS
+	_queue.append(func() -> float:
+		var node: Card3D = _node_for(card, side, spawn)
+		node.show_card(card, side, combat.player_cards.is_trash(card), attack, health)
+		node.set_highlight(Color.TRANSPARENT)
+		node.move_to(_slot_pos(side, lane))
+		return 0.4)
+
+
+func _on_card_removed(_side: int, _lane: int, card: CardInstance) -> void:
+	_queue.append(func() -> float:
+		var node: Card3D = _nodes.get(card)
+		if node == null:
+			return 0.0
+		_nodes.erase(card)
+		node.leave_to(DISCARD_POS)
+		return 0.35)
+
+
+func _on_card_moved(side: int, _from_lane: int, to_lane: int, card: CardInstance) -> void:
+	_queue.append(func() -> float:
+		var node: Card3D = _nodes.get(card)
+		if node == null:
+			return 0.0
+		node.move_to(_slot_pos(side, to_lane))
+		return 0.35)
+
+
+func _on_card_attacked(side: int, _lane: int, attacker: CardInstance, target: CardInstance, _damage: int) -> void:
+	var target_side: int = Board.opponent(side)
+	var target_lane: int = combat.board.lane_of(target_side, target)
+	var target_attack: int = combat.board.attack_of(target_side, target_lane)
+	var target_health: int = target.health
+	_queue.append(func() -> float:
+		var attacker_node: Card3D = _nodes.get(attacker)
+		if attacker_node != null:
+			attacker_node.lunge(_forward(side))
+		var target_node: Card3D = _nodes.get(target)
+		if target_node != null:
+			target_node.show_card(target, target_side, combat.player_cards.is_trash(target), target_attack, target_health)
+			target_node.shake()
+		return 0.45)
+
+
+func _on_direct_damage(side: int, lane: int, _amount: int) -> void:
+	var attacker: CardInstance = combat.board.get_card(side, lane)
+	_queue.append(func() -> float:
+		var node: Card3D = _nodes.get(attacker)
+		if node != null:
+			node.lunge(_forward(side))
+		return 0.35)
+
+
+func _on_card_died(_side: int, _lane: int, card: CardInstance) -> void:
+	_queue.append(func() -> float:
+		var node: Card3D = _nodes.get(card)
+		if node == null:
+			return 0.0
+		_nodes.erase(card)
+		node.die()
+		return 0.4)
+
+
+func _on_card_healed(side: int, lane: int, card: CardInstance, _amount: int) -> void:
+	var attack: int = combat.board.attack_of(side, lane)
+	var health: int = card.health
+	_queue.append(func() -> float:
+		var node: Card3D = _nodes.get(card)
+		if node == null:
+			return 0.0
+		node.show_card(card, side, combat.player_cards.is_trash(card), attack, health)
+		node.shake(Color(0.5, 1.0, 0.5))
+		return 0.3)
+
+
+func _on_card_frozen(_side: int, _lane: int, card: CardInstance) -> void:
+	_queue.append(func() -> float:
+		var node: Card3D = _nodes.get(card)
+		if node == null:
+			return 0.0
+		node.shake(Color(0.55, 0.8, 1.0))
+		return 0.3)
+
+
+func _on_balance_changed(value: int) -> void:
+	_queue.append(func() -> float:
+		_show_balance(value)
+		return 0.25)
+
+
+func _on_combat_ended(outcome: int) -> void:
+	_queue.append(func() -> float:
+		_end_label.text = "VICTOIRE !" if outcome == Balance.Outcome.PLAYER_WON else "DÉFAITE…"
+		_end_label.visible = true
+		return 0.0)
+
+
+## Joue la file d'animations, puis aligne l'affichage sur l'état réel du combat.
+func _run_queue() -> void:
+	if _busy:
+		return
+	_busy = true
+	_refresh_hud()
+	while not _queue.is_empty():
+		var step: Callable = _queue.pop_front()
+		var wait: float = step.call()
+		if not instant and wait > 0.0:
+			await get_tree().create_timer(wait).timeout
+	_busy = false
+	_sync()
+
+
+# --- Alignement de l'affichage sur l'état du combat ----------------------------
+
+func _sync() -> void:
+	var board: Board = combat.board
+	var visible_cards: Array[CardInstance] = []
+
+	for side: int in [P, E]:
+		for lane: int in Board.LANE_COUNT:
+			var card: CardInstance = board.get_card(side, lane)
+			if card == null:
+				continue
+			visible_cards.append(card)
+			var node: Card3D = _node_for(card, side, _slot_pos(side, lane))
+			node.show_card(card, side, combat.player_cards.is_trash(card), board.attack_of(side, lane))
+			_move_if_needed(node, _slot_pos(side, lane))
+			var state: int = input.lane_state(lane) if side == P else PlayInput.LaneState.NORMAL
+			node.set_highlight(HIGHLIGHT.get(state, Color.TRANSPARENT))
+
+	var hand: Array[CardInstance] = combat.player_cards.hand
+	for i: int in hand.size():
+		var card: CardInstance = hand[i]
+		visible_cards.append(card)
+		var is_trash: bool = combat.player_cards.is_trash(card)
+		var node: Card3D = _node_for(card, P, TRASH_POS if is_trash else DECK_POS)
+		node.show_card(card, P, is_trash, card.attack)
+		var selected: bool = card == input.selected_card
+		node.set_highlight(COLOR_SELECTED if selected else Color.TRANSPARENT)
+		_move_if_needed(node, _hand_pos(i, hand.size(), selected))
+
+	for card: CardInstance in _nodes.keys():
+		if not visible_cards.has(card):
+			var node: Card3D = _nodes[card]
+			_nodes.erase(card)
+			node.leave_to(DISCARD_POS)
+
+	for lane: int in Board.LANE_COUNT:
+		var state: int = input.lane_state(lane)
+		var color: Color = HIGHLIGHT.get(state, SLOT_NORMAL)
+		(_player_slots[lane].mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = color
+
+	_show_balance(board.balance.value)
+	(_pile_labels["deck"] as Label3D).text = "Deck\n%d" % combat.player_cards.draw_pile.size()
+	(_pile_labels["discard"] as Label3D).text = "Défausse\n%d" % combat.player_cards.discard_pile.size()
+	_refresh_hud()
+
+
+func _node_for(card: CardInstance, side: int, spawn: Vector3) -> Card3D:
+	if _nodes.has(card):
+		return _nodes[card]
+	var node := Card3D.new()
+	node.instant = instant
+	node.position = spawn
+	node.clicked.connect(_on_card_clicked)
+	node.hovered.connect(_on_card_hovered)
+	add_child(node)
+	node.show_card(card, side, combat.player_cards.is_trash(card), card.attack)
+	_nodes[card] = node
+	return node
+
+
+func _move_if_needed(node: Card3D, target: Vector3) -> void:
+	if node.position.distance_to(target) > 0.01:
+		node.move_to(target)
+
+
+func _slot_pos(side: int, lane: int) -> Vector3:
+	return Vector3(_lane_x(lane), 0.0, PLAYER_ROW_Z if side == P else ENEMY_ROW_Z)
+
+
+func _lane_x(lane: int) -> float:
+	return (lane - (Board.LANE_COUNT - 1) / 2.0) * LANE_SPACING
+
+
+func _hand_pos(index: int, count: int, selected: bool) -> Vector3:
+	var spacing: float = minf(Card3D.WIDTH + 0.08, HAND_MAX_WIDTH / maxf(count, 1))
+	var x: float = (index - (count - 1) / 2.0) * spacing
+	var pos := Vector3(x, 0.01 + index * 0.004, HAND_Z)
+	if selected:
+		pos += Vector3(0, 0.12, -0.25)
+	return pos
+
+
+## Direction d'une attaque : vers l'ennemi pour le joueur, et inversement.
+func _forward(side: int) -> Vector3:
+	return Vector3(0, 0, -1) if side == P else Vector3(0, 0, 1)
+
+
+func _show_balance(value: int) -> void:
+	var clamped: float = clampf(value, -Balance.WIN_GAP, Balance.WIN_GAP)
+	var angle: float = deg_to_rad(clamped / Balance.WIN_GAP * SCALE_MAX_ANGLE)
+	if instant:
+		_scale_beam.rotation.z = -angle
+	else:
+		create_tween().tween_property(_scale_beam, "rotation:z", -angle, 0.25)
+	# Les plateaux restent à l'horizontale.
+	for pan: Node3D in _scale_pans:
+		pan.rotation.z = angle if instant else pan.rotation.z
+		if not instant:
+			create_tween().tween_property(pan, "rotation:z", angle, 0.25)
+	_scale_label.text = "%+d" % value
+
+
+func _refresh_hud() -> void:
+	var ended: bool = combat.phase == Combat.Phase.ENDED
+	_turn_label.text = "Tour %d" % combat.turn
+	_hint_label.text = "…" if _busy else input.hint()
+	_draw_button.disabled = _busy or not input.can_draw()
+	_end_turn_button.disabled = _busy or not input.can_end_turn()
+	_discard_button.disabled = _busy or not input.can_discard_hand()
+	_cancel_button.disabled = _busy or input.mode == PlayInput.Mode.NONE
+	_restart_button.visible = ended and not _busy
+	_show_journal()
+
+
+## Le panneau du journal est petit : on n'affiche que les dernières lignes.
+func _show_journal() -> void:
+	_journal_label.text = "\n".join(journal.lines.slice(-JOURNAL_LINES))
+
+
+## Démonstration (option « -- --demo ») : joue quelques tours tout seul, sans animation.
+func _play_demo_turns(turns: int) -> void:
+	for i: int in turns:
+		_on_draw_pressed()
+		for card: CardInstance in combat.player_cards.hand.duplicate():
+			if card.data.sacrifice_cost == 0:
+				for lane: int in Board.LANE_COUNT:
+					if combat.can_play_card(card, lane):
+						input.press_hand_card(card)
+						_on_slot_clicked(lane)
+						break
+		_on_end_turn_pressed()
+	_on_draw_pressed()
+	instant = false
+	for node: Card3D in _nodes.values():
+		node.instant = false
+
+
+# --- Construction du monde 3D --------------------------------------------------
+
+func _build_world() -> void:
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.05, 0.04, 0.04)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.45, 0.4, 0.38)
+	environment.ambient_light_energy = 0.6
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var world_environment := WorldEnvironment.new()
+	world_environment.environment = environment
+	add_child(world_environment)
+
+	# Une lampe chaude au-dessus de la table, et une lumière douce d'ambiance.
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(0, 3.2, 0.6)
+	lamp.light_color = Color(1.0, 0.85, 0.65)
+	lamp.light_energy = 3.0
+	lamp.omni_range = 9.0
+	lamp.shadow_enabled = true
+	add_child(lamp)
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-60, 20, 0)
+	fill.light_energy = 0.35
+	add_child(fill)
+
+	var camera := Camera3D.new()
+	camera.fov = 50.0
+	add_child(camera)
+	camera.position = Vector3(0, 5.0, 3.5)
+	camera.look_at(Vector3(0, 0, 0.75))
+	camera.current = true
+
+	var table := _box(Vector3(8.2, 0.2, 5.6), Color(0.33, 0.21, 0.13))
+	table.position = Vector3(0, -0.1, 0.3)
+	add_child(table)
+
+	for lane: int in Board.LANE_COUNT:
+		_player_slots.append(_make_slot(P, lane))
+		_enemy_slots.append(_make_slot(E, lane))
+
+	_make_pile("deck", DECK_POS, Color(0.93, 0.88, 0.76))
+	_make_pile("trash", TRASH_POS, Card3D.COLOR_TRASH)
+	(_pile_labels["trash"] as Label3D).text = "Ordures\n∞"
+	_make_pile("discard", DISCARD_POS, Color(0.5, 0.45, 0.4))
+	_build_scale()
+
+
+func _make_slot(side: int, lane: int) -> MeshInstance3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = SLOT_NORMAL if side == P else SLOT_ENEMY
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(Card3D.WIDTH + 0.14, Card3D.LENGTH + 0.14)
+	plane.material = material
+	var slot := MeshInstance3D.new()
+	slot.mesh = plane
+	slot.position = _slot_pos(side, lane) + Vector3(0, 0.001, 0)
+	add_child(slot)
+	if side == P:
+		var area := Area3D.new()
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(Card3D.WIDTH + 0.14, 0.02, Card3D.LENGTH + 0.14)
+		shape.shape = box
+		area.add_child(shape)
+		area.input_event.connect(func(_cam: Node, event: InputEvent, _p: Vector3, _n: Vector3, _i: int) -> void:
+			var mouse := event as InputEventMouseButton
+			if mouse != null and mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
+				_on_slot_clicked(lane))
+		slot.add_child(area)
+	return slot
+
+
+func _make_pile(key: String, at: Vector3, color: Color) -> void:
+	var pile := _box(Vector3(Card3D.WIDTH, 0.12, Card3D.LENGTH), color)
+	pile.position = at + Vector3(0, 0.06, 0)
+	add_child(pile)
+	var label := Label3D.new()
+	label.position = at + Vector3(0, 0.125, 0)
+	label.rotation_degrees = Vector3(-90, 0, 0)
+	label.pixel_size = 0.004
+	label.font_size = 36
+	label.modulate = Color(0.12, 0.1, 0.08)
+	label.outline_size = 0
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(label)
+	_pile_labels[key] = label
+
+
+## Balance : un poteau, un fléau qui penche, deux plateaux (Ennemi à gauche, Toi à droite).
+## Le plateau du camp qui mène descend.
+func _build_scale() -> void:
+	var base := Node3D.new()
+	base.position = SCALE_POS
+	add_child(base)
+	var post := _box(Vector3(0.08, 1.3, 0.08), Color(0.6, 0.5, 0.25))
+	post.position = Vector3(0, 0.65, 0)
+	base.add_child(post)
+	_scale_beam = Node3D.new()
+	_scale_beam.position = Vector3(0, 1.3, 0)
+	base.add_child(_scale_beam)
+	var beam := _box(Vector3(1.5, 0.05, 0.05), Color(0.7, 0.6, 0.3))
+	_scale_beam.add_child(beam)
+	for i: int in 2:
+		var pan := Node3D.new()
+		pan.position = Vector3(-0.7 if i == 0 else 0.7, 0, 0)
+		_scale_beam.add_child(pan)
+		var plate := _box(Vector3(0.45, 0.03, 0.45), Color(0.7, 0.6, 0.3))
+		plate.position = Vector3(0, -0.45, 0)
+		pan.add_child(plate)
+		var label := Label3D.new()
+		label.text = "Ennemi" if i == 0 else "Toi"
+		label.position = Vector3(0, -0.3, 0)
+		label.pixel_size = 0.004
+		label.font_size = 32
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		pan.add_child(label)
+		_scale_pans.append(pan)
+	_scale_label = Label3D.new()
+	_scale_label.position = Vector3(0, 1.65, 0)
+	_scale_label.pixel_size = 0.006
+	_scale_label.font_size = 48
+	_scale_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	base.add_child(_scale_label)
+
+
+func _box(size: Vector3, color: Color) -> MeshInstance3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.8
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = material
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	return instance
+
+
+# --- Surcouche 2D --------------------------------------------------------------
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(root)
+
+	var top := VBoxContainer.new()
+	top.position = Vector2(20, 14)
+	top.custom_minimum_size = Vector2(900, 0)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(top)
+	_turn_label = Label.new()
+	_turn_label.add_theme_font_size_override("font_size", 24)
+	top.add_child(_turn_label)
+	_hint_label = Label.new()
+	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint_label.add_theme_color_override("font_color", COLOR_SELECTED)
+	top.add_child(_hint_label)
+
+	var journal_panel := _panel()
+	journal_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	journal_panel.offset_top = -230
+	journal_panel.offset_bottom = -14
+	journal_panel.offset_left = 14
+	journal_panel.offset_right = 284
+	journal_panel.clip_contents = true
+	root.add_child(journal_panel)
+	_journal_label = Label.new()
+	_journal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_journal_label.add_theme_font_size_override("font_size", 13)
+	journal_panel.add_child(_journal_label)
+
+	var buttons := VBoxContainer.new()
+	buttons.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	buttons.offset_left = -250
+	buttons.offset_right = -14
+	buttons.offset_top = 14
+	buttons.add_theme_constant_override("separation", 6)
+	root.add_child(buttons)
+	_draw_button = _button(buttons, "Piocher (1 carte + 1 Ordure)", _on_draw_pressed)
+	_end_turn_button = _button(buttons, "Fin du tour", _on_end_turn_pressed)
+	_discard_button = _button(buttons, "Défausser ma main (sacrifice)", _on_discard_pressed)
+	_cancel_button = _button(buttons, "Annuler", _on_cancel_pressed)
+	_restart_button = _button(buttons, "Rejouer", _new_combat)
+
+	_end_label = Label.new()
+	_end_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_end_label.add_theme_font_size_override("font_size", 64)
+	_end_label.add_theme_color_override("font_color", COLOR_SELECTED)
+	_end_label.add_theme_constant_override("outline_size", 12)
+	_end_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_end_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_end_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_end_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_end_label.visible = false
+	root.add_child(_end_label)
+
+	_tooltip = _panel()
+	_tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tooltip.visible = false
+	root.add_child(_tooltip)
+	_tooltip_label = Label.new()
+	_tooltip_label.custom_minimum_size = Vector2(280, 0)
+	_tooltip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tooltip.add_child(_tooltip_label)
+
+
+func _panel() -> PanelContainer:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0, 0, 0, 0.6)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(10)
+	panel.add_theme_stylebox_override("panel", style)
+	return panel
+
+
+func _button(parent: Container, text: String, callback: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.pressed.connect(callback)
+	parent.add_child(button)
+	return button

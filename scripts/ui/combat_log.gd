@@ -1,0 +1,69 @@
+class_name CombatLog
+extends RefCounted
+## Journal du combat : écoute les signaux du moteur et en fait des phrases.
+## Partagé par toutes les interfaces.
+
+signal changed()
+
+const MAX_LINES: int = 14
+
+var lines: Array[String] = []
+
+
+## Référence « faible » au combat : le journal ne doit pas l'empêcher d'être libéré
+## (les signaux du combat gardent déjà le journal en vie, sinon on ferait une boucle).
+var _combat_ref: WeakRef
+
+
+func _init(combat: Combat) -> void:
+	_combat_ref = weakref(combat)
+	var board: Board = combat.board
+	combat.turn_started.connect(func(turn: int) -> void: add("— Tour %d —" % turn))
+	combat.combat_ended.connect(_on_combat_ended)
+	board.card_placed.connect(func(side: int, lane: int, card: CardInstance) -> void:
+		add("%s pose %s (couloir %d)" % [side_name(side), card.data.display_name, lane + 1]))
+	board.card_attacked.connect(func(_side: int, _lane: int, attacker: CardInstance, target: CardInstance, damage: int) -> void:
+		add("%s frappe %s : −%d PV" % [attacker.data.display_name, target.data.display_name, damage]))
+	board.direct_damage.connect(_on_direct_damage)
+	board.attack_redirected.connect(func(_side: int, _from: int, shield_lane: int) -> void:
+		add("Bouclier humain ! L'attaque part vers le couloir %d" % (shield_lane + 1)))
+	board.card_died.connect(func(_side: int, _lane: int, card: CardInstance) -> void:
+		add("%s meurt" % card.data.display_name))
+	board.card_healed.connect(func(_side: int, _lane: int, card: CardInstance, amount: int) -> void:
+		add("%s est soigné(e) : +%d PV" % [card.data.display_name, amount]))
+	board.card_frozen.connect(func(_side: int, _lane: int, card: CardInstance) -> void:
+		add("%s est gelé(e)" % card.data.display_name))
+	board.card_moved.connect(func(_side: int, _from: int, to_lane: int, card: CardInstance) -> void:
+		add("%s se déplace au couloir %d" % [card.data.display_name, to_lane + 1]))
+	board.card_revived.connect(func(_side: int, _lane: int, card: CardInstance) -> void:
+		add("%s se recoud et revient !" % card.data.display_name))
+
+
+func _on_combat_ended(outcome: int) -> void:
+	var combat: Combat = _combat_ref.get_ref() as Combat
+	if outcome == Balance.Outcome.PLAYER_WON and combat != null:
+		add("VICTOIRE ! +%d bonbon(s)" % combat.money_earned())
+	else:
+		add("Défaite… Rejoue le combat !")
+
+
+func _on_direct_damage(side: int, lane: int, amount: int) -> void:
+	var combat: Combat = _combat_ref.get_ref() as Combat
+	var attacker: CardInstance = combat.board.get_card(side, lane) if combat != null else null
+	var attacker_name: String = attacker.data.display_name if attacker != null else "?"
+	add("%s : %d dans la balance (%s)" % [attacker_name, amount, side_name(side)])
+
+
+func add(line: String) -> void:
+	lines.append(line)
+	while lines.size() > MAX_LINES:
+		lines.pop_front()
+	changed.emit()
+
+
+func text() -> String:
+	return "\n".join(lines)
+
+
+static func side_name(side: int) -> String:
+	return "Toi" if side == Board.Side.PLAYER else "Ennemi"
