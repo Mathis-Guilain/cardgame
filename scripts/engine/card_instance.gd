@@ -73,6 +73,13 @@ func can_attack() -> bool:
 	return true
 
 
+func attacks_through() -> bool:
+	for sigil: Sigil in sigils:
+		if sigil.attacks_through():
+			return true
+	return false
+
+
 func ignores_hidden() -> bool:
 	for sigil: Sigil in sigils:
 		if sigil.ignores_hidden():

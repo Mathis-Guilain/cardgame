@@ -45,6 +45,7 @@ func _init(deck: DeckData, trash_card: CardData, rng: RandomNumberGenerator = nu
 	board.rng = combat_rng
 	_enemy_plan = enemy_plan if enemy_plan != null else EnemyPlan.new()
 	board.card_died.connect(_on_card_died)
+	board.card_revived.connect(_on_card_revived)
 
 
 ## Lance le combat : main de départ, setup de l'ennemi, début du tour 1.
@@ -133,9 +134,22 @@ func end_turn() -> bool:
 	if _check_end():
 		return true
 	turn += 1
+	board.revive_pending()
 	turn_started.emit(turn)
 	_set_phase(Phase.DRAW)
 	return true
+
+
+## Monnaie gagnée par le joueur : écart final − 7, plus les bonus de sigils (Radin)
+## des cartes encore sur son terrain. 0 s'il n'a pas gagné.
+func money_earned() -> int:
+	if outcome != Balance.Outcome.PLAYER_WON:
+		return 0
+	var total: int = board.balance.money_earned()
+	for card: CardInstance in board.cards_of(P):
+		for sigil: Sigil in card.sigils:
+			total += sigil.bonus_money()
+	return total
 
 
 ## Pose les cartes ennemies prévues jusqu'au tour `for_turn` inclus.
@@ -164,6 +178,12 @@ func _check_end() -> bool:
 func _set_phase(new_phase: int) -> void:
 	phase = new_phase
 	phase_changed.emit(phase)
+
+
+## Une carte du joueur qui revient en jeu (Rapiécée) quitte la défausse.
+func _on_card_revived(side: int, _lane: int, card: CardInstance) -> void:
+	if side == P:
+		player_cards.discard_pile.erase(card)
 
 
 func _on_card_died(side: int, _lane: int, card: CardInstance) -> void:

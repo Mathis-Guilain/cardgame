@@ -342,3 +342,277 @@ func test_head_nurse_heals_every_ally() -> void:
 	for ally: CardInstance in allies:
 		check_eq(ally.health, 4, "chaque alliée +1, même loin")
 	check_eq(chief.health, 3, "il ne se soigne pas lui-même")
+
+
+# --- Fantôme -------------------------------------------------------------------
+
+func test_ghost_attacks_through_opposite_card() -> void:
+	var board := Board.new()
+	var blocker := make_card(0, 5)
+	board.place_card(P, 0, make_card(2, 1, ["ghost"]))
+	board.place_card(E, 0, blocker)
+	board.resolve_attacks(P)
+	check_eq(blocker.health, 5, "la carte en face ne prend rien")
+	check_eq(board.balance.value, 2, "les 2 dégâts vont dans la balance")
+
+
+func test_ghost_does_not_trigger_spiteful() -> void:
+	var board := Board.new()
+	var ghost := make_card(2, 3, ["ghost"])
+	board.place_card(P, 0, ghost)
+	board.place_card(E, 0, make_card(0, 5, ["spiteful"]))
+	board.resolve_attacks(P)
+	check_eq(ghost.health, 3, "rien à renvoyer : le Fantôme n'a touché personne")
+
+
+func test_ghost_gets_gang_leader_bonus() -> void:
+	var board := Board.new()
+	board.place_card(P, 0, make_card(1, 1, ["ghost"]))
+	board.place_card(P, 1, make_card(0, 1, ["gang_leader"]))
+	board.place_card(E, 0, make_card(0, 9))
+	board.resolve_attacks(P)
+	check_eq(board.balance.value, 2, "1 + 1 du Chef, à travers la carte")
+
+
+func test_ghost_is_still_attackable() -> void:
+	var board := Board.new()
+	var ghost := make_card(1, 3, ["ghost"])
+	board.place_card(P, 0, ghost)
+	board.place_card(E, 0, make_card(2, 1))
+	board.resolve_attacks(E)
+	check_eq(ghost.health, 1, "on peut taper un Fantôme normalement")
+
+
+# --- Radin ---------------------------------------------------------------------
+
+## Combat où le joueur a deux cartes posées puis gagne à +8 (1 bonbon de base).
+func won_combat_with(first_sigils: Array[String], second_sigils: Array[String]) -> Combat:
+	var deck := DeckData.new()
+	for i: int in 10:
+		deck.cards.append(make_data(0, 9))
+	var combat := Combat.new(deck, load(TRASH_CARD) as CardData)
+	combat.start()
+	combat.draw_card(false)
+	var first := CardInstance.new(make_data(4, 9, first_sigils))
+	var second := CardInstance.new(make_data(4, 9, second_sigils))
+	combat.player_cards.hand.append(first)
+	combat.player_cards.hand.append(second)
+	combat.play_card(first, 0)
+	combat.play_card(second, 1)
+	combat.end_turn()
+	return combat
+
+
+func test_stingy_on_board_adds_one_money() -> void:
+	var combat := won_combat_with(["stingy"], [])
+	check_eq(combat.outcome, Balance.Outcome.PLAYER_WON, "victoire à +8")
+	check_eq(combat.board.balance.money_earned(), 1, "écart 8 → 1 de base")
+	check_eq(combat.money_earned(), 2, "+1 grâce au Radin")
+
+
+func test_two_stingy_cards_stack() -> void:
+	var combat := won_combat_with(["stingy"], ["stingy"])
+	check_eq(combat.money_earned(), 3, "1 de base + 2 Radins")
+
+
+func test_no_stingy_bonus_without_victory() -> void:
+	var deck := DeckData.new()
+	for i: int in 10:
+		deck.cards.append(make_data(0, 9, ["stingy"]))
+	var combat := Combat.new(deck, load(TRASH_CARD) as CardData)
+	combat.start()
+	combat.draw_card(false)
+	combat.play_card(combat.player_cards.hand[0], 0)
+	combat.end_turn()
+	check_eq(combat.money_earned(), 0, "combat pas gagné : rien")
+
+
+func test_enemy_stingy_gives_nothing() -> void:
+	var plan := EnemyPlan.new()
+	plan.add(0, 3, make_data(0, 9, ["stingy"], "Avare"))
+	var deck := DeckData.new()
+	for i: int in 10:
+		deck.cards.append(make_data(4, 9))
+	var combat := Combat.new(deck, load(TRASH_CARD) as CardData, null, plan)
+	combat.start()
+	combat.draw_card(false)
+	combat.play_card(combat.player_cards.hand[0], 0)
+	combat.play_card(combat.player_cards.hand[0], 1)
+	combat.end_turn()
+	check_eq(combat.money_earned(), 1, "le Radin ennemi ne rapporte rien au joueur")
+
+
+# --- Rapiécée ------------------------------------------------------------------
+
+## Combat où une Brute ennemie (lane 0, 5/99) tue la carte du joueur posée en lane 0.
+func combat_with_patched_doll(doll_health: int = 2) -> Combat:
+	var deck := DeckData.new()
+	for i: int in 10:
+		deck.cards.append(make_data(0, doll_health, ["patched"], "Poupée"))
+	var plan := EnemyPlan.new()
+	plan.add(1, 0, make_data(5, 99, [], "Brute"))
+	var combat := Combat.new(deck, load(TRASH_CARD) as CardData, null, plan)
+	combat.start()
+	combat.draw_card(false)
+	return combat
+
+
+func test_patched_card_comes_back_next_turn_with_one_health() -> void:
+	var combat := combat_with_patched_doll()
+	var doll: CardInstance = combat.player_cards.hand[0]
+	combat.play_card(doll, 0)
+	combat.end_turn()  # tour 1 : la Brute tue la Poupée
+	check(combat.board.get_card(P, 0) == doll, "tour 2 : la Poupée est revenue dans son couloir")
+	check_eq(doll.health, 1, "avec 1 PV")
+	check(not combat.player_cards.discard_pile.has(doll), "elle n'est plus dans la défausse")
+
+
+func test_patched_card_comes_back_only_once() -> void:
+	var combat := combat_with_patched_doll()
+	var doll: CardInstance = combat.player_cards.hand[0]
+	combat.play_card(doll, 0)
+	combat.end_turn()  # 1re mort
+	combat.draw_card(false)
+	combat.end_turn()  # 2e mort
+	combat.draw_card(false)
+	check(combat.board.is_lane_free(P, 0), "pas de deuxième retour")
+	check(combat.player_cards.discard_pile.has(doll), "elle reste dans la défausse")
+
+
+func test_patched_card_lost_if_lane_taken() -> void:
+	var combat := combat_with_patched_doll()
+	var doll: CardInstance = combat.player_cards.hand[0]
+	combat.play_card(doll, 0)
+	combat.end_turn()
+	check(combat.board.get_card(P, 0) == doll, "retour normal")
+	# Cas où le couloir est occupé au moment du retour : directement sur le plateau.
+	var board := Board.new()
+	var patched := make_card(0, 1, ["patched"])
+	board.place_card(P, 1, patched)
+	board.place_card(E, 1, make_card(3, 9))
+	board.resolve_attacks(E)
+	board.place_card(P, 1, make_card(0, 1, [], "Squatteur"))
+	board.revive_pending()
+	check_eq(board.get_card(P, 1).data.display_name, "Squatteur", "couloir occupé : le retour est perdu")
+
+
+func test_patched_does_not_come_back_during_the_same_turn() -> void:
+	var board := Board.new()
+	board.place_card(P, 2, make_card(0, 1, ["patched"]))
+	board.place_card(E, 2, make_card(3, 9))
+	board.resolve_attacks(E)
+	check(board.is_lane_free(P, 2), "morte : le couloir reste vide jusqu'au tour suivant")
+
+
+# --- Tourbillon ----------------------------------------------------------------
+
+func test_whirlwind_hits_front_and_both_neighbours() -> void:
+	var board := Board.new()
+	var left := make_card(0, 5)
+	var front := make_card(0, 5)
+	var right := make_card(0, 5)
+	var far := make_card(0, 5)
+	board.place_card(E, 0, left)
+	board.place_card(E, 1, front)
+	board.place_card(E, 2, right)
+	board.place_card(E, 3, far)
+	board.place_card(P, 1, make_card(2, 3, ["whirlwind"]))
+	board.resolve_attacks(P)
+	check_eq(front.health, 3, "en face : -2")
+	check_eq(left.health, 3, "voisin de gauche : -2")
+	check_eq(right.health, 3, "voisin de droite : -2")
+	check_eq(far.health, 5, "plus loin : rien")
+
+
+func test_whirlwind_empty_neighbours_give_nothing() -> void:
+	var board := Board.new()
+	board.place_card(P, 1, make_card(2, 3, ["whirlwind"]))
+	board.resolve_attacks(P)
+	check_eq(board.balance.value, 2, "seul le couloir en face (vide) compte dans la balance")
+
+
+func test_whirlwind_neighbour_kill_has_no_overflow() -> void:
+	var board := Board.new()
+	board.place_card(E, 0, make_card(0, 1))
+	board.place_card(E, 1, make_card(0, 9))
+	board.place_card(P, 1, make_card(4, 3, ["whirlwind"]))
+	board.resolve_attacks(P)
+	check(board.is_lane_free(E, 0), "le voisin meurt")
+	check_eq(board.balance.value, 0, "pas de dégâts en trop depuis un voisin")
+
+
+func test_whirlwind_skips_hidden_neighbour() -> void:
+	var board := Board.new()
+	var sneaky := make_card(0, 5, ["hidden"])
+	board.place_card(E, 2, sneaky)
+	board.place_card(P, 1, make_card(2, 3, ["whirlwind"]))
+	board.resolve_attacks(P)
+	check_eq(sneaky.health, 5, "un voisin planqué n'est pas touché")
+
+
+func test_whirlwind_on_edge_hits_one_neighbour() -> void:
+	var board := Board.new()
+	var neighbour := make_card(0, 5)
+	board.place_card(E, 1, neighbour)
+	board.place_card(P, 0, make_card(1, 3, ["whirlwind"]))
+	board.resolve_attacks(P)
+	check_eq(neighbour.health, 4, "au bord : un seul voisin")
+	check_eq(board.balance.value, 1, "en face vide : dans la balance")
+
+
+func test_whirlwind_stops_if_killed_by_spiteful() -> void:
+	var board := Board.new()
+	var right := make_card(0, 5)
+	board.place_card(E, 1, make_card(0, 9, ["spiteful"]))
+	board.place_card(E, 2, right)
+	board.place_card(P, 1, make_card(3, 3, ["whirlwind"]))
+	board.resolve_attacks(P)
+	check(board.is_lane_free(P, 1), "le Tourbillon meurt du renvoi")
+	check_eq(right.health, 5, "il n'a pas eu le temps de frapper les voisins")
+
+
+# --- Berceuse ------------------------------------------------------------------
+
+func test_lullaby_soothes_front_and_diagonals() -> void:
+	var board := Board.new()
+	board.place_card(P, 1, make_card(0, 5, ["lullaby"]))
+	for lane: int in Board.LANE_COUNT:
+		board.place_card(E, lane, make_card(3, 5))
+	check_eq(board.attack_of(E, 0), 2, "diagonale gauche : 3 - 1")
+	check_eq(board.attack_of(E, 1), 2, "en face : 3 - 1")
+	check_eq(board.attack_of(E, 2), 2, "diagonale droite : 3 - 1")
+	check_eq(board.attack_of(E, 3), 3, "plus loin : 3")
+
+
+func test_lullaby_does_not_affect_allies() -> void:
+	var board := Board.new()
+	board.place_card(P, 1, make_card(0, 5, ["lullaby"]))
+	board.place_card(P, 2, make_card(3, 5))
+	check_eq(board.attack_of(P, 2), 3, "ses alliées gardent leur attaque")
+
+
+func test_lullaby_can_stop_a_weak_attacker() -> void:
+	var board := Board.new()
+	board.place_card(P, 0, make_card(0, 5, ["lullaby"]))
+	board.place_card(E, 0, make_card(1, 5))
+	board.resolve_attacks(E)
+	check_eq(board.balance.value, 0, "1 - 1 = 0 : la carte ennemie n'attaque plus")
+	check_eq(board.get_card(P, 0).health, 5, "la Berceuse n'a rien pris")
+
+
+func test_two_lullabies_stack_but_never_below_zero() -> void:
+	var board := Board.new()
+	board.place_card(P, 0, make_card(0, 5, ["lullaby"]))
+	board.place_card(P, 2, make_card(0, 5, ["lullaby"]))
+	board.place_card(E, 1, make_card(3, 5))
+	board.place_card(E, 3, make_card(1, 5))
+	check_eq(board.attack_of(E, 1), 1, "entre deux Berceuses : 3 - 2")
+	check_eq(board.attack_of(E, 3), 0, "1 - 1 = 0, pas de négatif")
+
+
+func test_lullaby_effect_ends_when_it_dies() -> void:
+	var board := Board.new()
+	board.place_card(P, 1, make_card(0, 1, ["lullaby"]))
+	board.place_card(E, 1, make_card(3, 5))
+	board.remove_card(P, 1)
+	check_eq(board.attack_of(E, 1), 3, "Berceuse partie : attaque normale")

@@ -57,9 +57,29 @@ func choose_target_lane(_board: Board, _card: CardInstance, _side: int, lane: in
 	return lane
 
 
+## Malus d'attaque infligé aux cartes adverses en face de cette carte et de ses deux voisines.
+func opposing_attack_malus() -> int:
+	return 0
+
+
+## Couloirs adverses frappés EN PLUS du couloir visé `aim_lane` (Tourbillon).
+func extra_target_lanes(_aim_lane: int) -> Array[int]:
+	return []
+
+
 ## Bonus d'attaque donné à chacune des deux voisines directes.
 func neighbour_attack_bonus() -> int:
 	return 0
+
+
+## Monnaie en plus si la carte est sur le terrain du joueur à la fin d'un combat gagné.
+func bonus_money() -> int:
+	return 0
+
+
+## Les attaques de cette carte traversent-elles les cartes pour aller dans la balance ?
+func attacks_through() -> bool:
+	return false
 
 
 ## Les attaques de cette carte touchent-elles quand même une carte Planqué ?

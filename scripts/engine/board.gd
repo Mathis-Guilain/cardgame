@@ -28,6 +28,7 @@ signal card_healed(side: int, lane: int, card: CardInstance, amount: int)
 signal card_damaged(side: int, lane: int, card: CardInstance, amount: int)
 signal card_frozen(side: int, lane: int, card: CardInstance)
 signal card_died(side: int, lane: int, card: CardInstance)
+signal card_revived(side: int, lane: int, card: CardInstance)
 signal direct_damage(side: int, lane: int, amount: int)
 
 const LANE_COUNT: int = 4
@@ -36,6 +37,10 @@ var balance: Balance = Balance.new()
 
 ## Hasard du plateau (Incontrôlable). Le combat y met son propre générateur.
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+## Cartes mortes qui reviendront au début du tour suivant (Rapiécée).
+## Chaque entrée : { side, lane, card }.
+var _pending_revivals: Array[Dictionary] = []
 
 ## Une liste de LANE_COUNT cases par camp ; null = couloir vide.
 var _lanes: Dictionary = {
@@ -151,7 +156,8 @@ func resolve_attacks(side: int) -> void:
 			sigil.after_attack(self, card, side, lane)
 
 
-## Attaque effective de la carte du couloir `lane` : la sienne + les bonus de ses voisines.
+## Attaque effective de la carte du couloir `lane` : la sienne + les bonus de ses voisines
+## − les malus des cartes adverses proches. Jamais sous 0.
 func attack_of(side: int, lane: int) -> int:
 	var card: CardInstance = get_card(side, lane)
 	if card == null:
@@ -163,7 +169,14 @@ func attack_of(side: int, lane: int) -> int:
 			continue
 		for sigil: Sigil in neighbour.sigils:
 			total += sigil.neighbour_attack_bonus()
-	return total
+	# Malus des cartes adverses en face et en diagonale (Berceuse).
+	for facing_lane: int in [lane - 1, lane, lane + 1]:
+		var facing: CardInstance = get_card(opponent(side), facing_lane)
+		if facing == null:
+			continue
+		for sigil: Sigil in facing.sigils:
+			total -= sigil.opposing_attack_malus()
+	return maxi(total, 0)
 
 
 ## Gèle la carte du couloir `lane` : elle n'agira pas pendant les `phases` prochaines phases de son camp.
@@ -187,6 +200,29 @@ func deal_damage(side: int, lane: int, amount: int) -> void:
 		_kill(side, lane, card)
 
 
+## Prévoit le retour d'une carte morte dans son couloir au début du tour suivant.
+func schedule_revival(side: int, lane: int, card: CardInstance) -> void:
+	_pending_revivals.append({ "side": side, "lane": lane, "card": card })
+
+
+## Fait revenir les cartes prévues, avec 1 PV, si leur couloir est libre.
+## Appelé par le combat au début de chaque nouveau tour.
+func revive_pending() -> void:
+	var revivals: Array[Dictionary] = _pending_revivals
+	_pending_revivals = []
+	for revival: Dictionary in revivals:
+		var side: int = revival["side"]
+		var lane: int = revival["lane"]
+		var card: CardInstance = revival["card"]
+		if not is_lane_free(side, lane):
+			continue  # couloir occupé : le retour est perdu
+		card.health = 1
+		card.frozen_phases = 0
+		card.hidden = false
+		card_revived.emit(side, lane, card)
+		place_card(side, lane, card)
+
+
 ## Bouclier humain du camp `side` le plus proche du couloir `lane` (à égalité : à gauche).
 ## Un Bouclier planqué ne compte pas. Renvoie -1 s'il n'y en a pas.
 func closest_human_shield(side: int, lane: int) -> int:
@@ -202,10 +238,25 @@ func closest_human_shield(side: int, lane: int) -> int:
 
 func _attack_from(side: int, lane: int, attacker: CardInstance) -> void:
 	var damage: int = attack_of(side, lane)
-	var defender_side: int = opponent(side)
-	var target_lane: int = lane
+	if attacker.attacks_through():
+		_damage_balance(side, lane, damage)  # Fantôme : traverse tout
+		return
+	var aim_lane: int = lane
 	for sigil: Sigil in attacker.sigils:
-		target_lane = sigil.choose_target_lane(self, attacker, side, target_lane)
+		aim_lane = sigil.choose_target_lane(self, attacker, side, aim_lane)
+	_strike(side, lane, attacker, aim_lane, damage)
+	# Frappes secondaires (Tourbillon), seulement si l'attaquant a survécu.
+	for sigil: Sigil in attacker.sigils:
+		for extra_lane: int in sigil.extra_target_lanes(aim_lane):
+			if lane_of(side, attacker) == -1:
+				return
+			_strike_card_only(side, lane, attacker, extra_lane, damage)
+
+
+## Attaque principale vers le couloir `target_lane` du camp adverse :
+## Planqué / Bouclier humain, balance si vide, dégâts en trop dans la balance.
+func _strike(side: int, lane: int, attacker: CardInstance, target_lane: int, damage: int) -> void:
+	var defender_side: int = opponent(side)
 	var target: CardInstance = get_card(defender_side, target_lane)
 
 	if target != null and target.hidden and not attacker.ignores_hidden():
@@ -227,6 +278,21 @@ func _attack_from(side: int, lane: int, attacker: CardInstance) -> void:
 		_kill(defender_side, target_lane, target)
 		if overflow > 0:
 			_damage_balance(side, lane, overflow)
+	for sigil: Sigil in target.sigils:
+		sigil.on_hit_by_attack(self, target, defender_side, target_lane, attacker, lane, damage)
+
+
+## Frappe secondaire : ne touche qu'une carte visible. Couloir vide ou carte Planqué
+## (sauf Fouineur) : rien. Pas de dégâts en trop dans la balance.
+func _strike_card_only(side: int, lane: int, attacker: CardInstance, target_lane: int, damage: int) -> void:
+	var defender_side: int = opponent(side)
+	var target: CardInstance = get_card(defender_side, target_lane)
+	if target == null or (target.hidden and not attacker.ignores_hidden()):
+		return
+	target.take_damage(damage)
+	card_attacked.emit(side, lane, attacker, target, damage)
+	if target.is_dead():
+		_kill(defender_side, target_lane, target)
 	for sigil: Sigil in target.sigils:
 		sigil.on_hit_by_attack(self, target, defender_side, target_lane, attacker, lane, damage)
 

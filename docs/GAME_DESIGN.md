@@ -104,14 +104,14 @@ Se pioche dans la pile d'Ordures (illimitée), ne fait pas partie du deck. Une O
 | Chef de bande | +1 d'attaque à ses deux voisines directes tant qu'il est en vie (des variantes avec un meilleur bonus pourront être créées) |
 | Infirmier | Quand c'est son tour d'agir (ordre gauche → droite), soigne 1 PV à ses deux voisines directes, sans dépasser leurs PV de départ |
 | Bouclier humain | Contre Planqué : une attaque qui vise une carte Planqué est redirigée vers le Bouclier humain le plus proche, où qu'il soit sur le plateau. N'attire **que** ces attaques-là |
-| Fantôme | À définir précisément avec Mathis avant de coder |
-| Radin | À définir |
+| Fantôme | Ses attaques traversent la carte en face et vont directement dans la balance |
+| Radin | Si la carte est sur le terrain du joueur à la fin d'un combat gagné, +1 de monnaie. Plusieurs Radins se cumulent. Sans effet chez l'ennemi |
 | Fouineur | Ignore Planqué et Bouclier humain : touche toujours la carte en face, même Planqué. Le Fouineur est lui-même toujours attaquable |
 | Lent | Posée au tour N, attaque pour la première fois au tour N+1 |
 | Givrant | Quand c'est son tour d'agir, gèle la carte ennemie en face, puis attaque normalement. Une carte gelée n'agit pas (ni attaque ni sigil) pendant la prochaine phase de son camp. Ne gèle que des ennemies |
-| Rapiécée | Revient / se répare (à préciser) |
-| Tourbillon | À définir |
-| Berceuse | À définir |
+| Rapiécée | À sa mort, la carte se recoud : elle revient dans son couloir au début du tour suivant avec 1 PV, si le couloir est libre. Une seule fois par combat |
+| Tourbillon | Tornade : attaque normalement le couloir visé, puis frappe aussi les cartes des deux couloirs voisins avec la même force. Les frappes sur les voisins ne touchent que des cartes : couloir vide ou carte Planqué = rien, et pas de dégâts en trop dans la balance (choix provisoire de Claude) |
+| Berceuse | Apaise : tant qu'elle est en vie, les cartes ennemies en face d'elle et de ses deux voisines ont −1 d'attaque (jamais sous 0). Plusieurs Berceuses se cumulent |
 | Incontrôlable | Attaque le couloir en face ou un couloir voisin, au hasard (chances égales ; au bord, 2 choix seulement). Réservé aux cartes agressives les plus fortes (première : Mécano furieux) |
 
 Précisions de mise en œuvre :
@@ -124,7 +124,7 @@ Variantes d'Infirmier proposées par Mathis (noms provisoires) :
 - **Infirmier en chef** : soigne 1 PV à toutes les cartes alliées.
 
 **La mécanique « Cage » a été refusée. Ne pas l'implémenter.**
-Pour les sigils marqués « à définir », demande la définition à Mathis avant de les coder.
+Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition à Mathis avant de le coder.
 
 ## 5. Structure d'une zone (zones 2 à 6)
 
@@ -183,4 +183,4 @@ Les easter eggs (nom au pied de la plante, photo du garage, reflet dans le miroi
 - Nom de l'enfant, nom du jeu, noms des personnages secondaires.
 - Détails des combats bonus (naine corrompue, apparition du vieux monsieur, PV de la carte de l'enfant, deck du boss final).
 - Scènes d'histoire à écrire, équilibrage, musique, dialogues.
-- Définitions précises de plusieurs sigils (voir section 4).
+- ~~Définitions précises de plusieurs sigils~~ : toutes définies (étape 1.6). Restent à confirmer : les choix marqués « provisoire » en section 4.
