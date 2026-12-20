@@ -79,6 +79,9 @@ var _opponent_label: Label
 var _money_label: Label
 var _merchant: MerchantPanel
 var _zone_done_panel: PanelContainer
+var _dialogue: DialoguePanel
+## Carte de l'hermine posée sur la table pendant la scène de fin de zone.
+var _ermine_node: Card3D
 var _lamp: OmniLight3D
 var _environment: Environment
 var _strange_label: Label
@@ -95,7 +98,7 @@ func _ready() -> void:
 	_build_world()
 	_build_hud()
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var demo: bool = args.has("--demo") or args.has("--demo-merchant") or args.has("--demo-boss")
+	var demo: bool = args.has("--demo") or args.has("--demo-merchant") or args.has("--demo-boss") or args.has("--demo-outro")
 	if demo:
 		instant = true
 	_new_run()
@@ -108,6 +111,19 @@ func _ready() -> void:
 		_run_queue()
 		_on_continue_pressed()
 		instant = false
+	elif args.has("--demo-outro"):
+		# Capture d'écran : on gagne toute la zone d'office pour voir la scène de l'hermine.
+		while not run.is_boss_fight():
+			combat.board.balance.add_player_damage(Balance.WIN_GAP)
+			combat._check_end()
+			_run_queue()
+			_on_continue_pressed()
+			_on_merchant_left()
+		combat.board.balance.add_player_damage(Balance.WIN_GAP)
+		combat._check_end()
+		_run_queue()
+		instant = false
+		_on_continue_pressed()
 	elif args.has("--demo-boss"):
 		# Capture d'écran : on saute au vieux monsieur et on joue jusqu'à la première carte étrange.
 		for i: int in run.zone.encounters.size():
@@ -137,6 +153,10 @@ func _new_run() -> void:
 	run = ZoneRun.new(ZONE, STARTER_DECK)
 	_zone_done_panel.visible = false
 	_merchant.visible = false
+	_dialogue.visible = false
+	if _ermine_node != null:
+		_ermine_node.queue_free()
+		_ermine_node = null
 	_defeat_line = ""
 	_new_combat()
 
@@ -190,8 +210,39 @@ func _on_continue_pressed() -> void:
 			_refresh_hud()
 		ZoneRun.Stage.ZONE_DONE:
 			_end_label.visible = false
-			_zone_done_panel.visible = true
-			_refresh_hud()
+			_play_outro()
+
+
+## Fin de zone : le vieux monsieur part, une carte reste sur la table… et elle parle.
+func _play_outro() -> void:
+	_set_room_light(false)
+	for card: CardInstance in _nodes.keys():
+		var node: Card3D = _nodes[card]
+		if node.side == E:
+			_nodes.erase(card)
+			node.leave_to(ENEMY_SPAWN)
+	if run.zone.reward_card != null:
+		_ermine_node = Card3D.new()
+		_ermine_node.instant = instant
+		_ermine_node.position = ENEMY_SPAWN
+		add_child(_ermine_node)
+		_ermine_node.show_card(CardInstance.new(run.zone.reward_card), P, false, run.zone.reward_card.attack)
+		_ermine_node.set_highlight(COLOR_SELECTED)
+		_ermine_node.move_to(Vector3(0, 0.05, ENEMY_ROW_Z), 0.0, 0.9)
+	if run.zone.outro_dialogue != null:
+		_dialogue.instant = instant
+		_dialogue.play(run.zone.outro_dialogue)
+		_refresh_hud()
+	else:
+		_on_outro_finished()
+
+
+func _on_outro_finished() -> void:
+	if _ermine_node != null:
+		_ermine_node.leave_to(DECK_POS)
+		_ermine_node = null
+	_zone_done_panel.visible = true
+	_refresh_hud()
 
 
 func _on_merchant_left() -> void:
@@ -558,6 +609,8 @@ func _refresh_hud() -> void:
 func _hint() -> String:
 	if _merchant.visible:
 		return "Chez le marchand : échange une carte, ou pars vers le combat suivant."
+	if _dialogue.visible:
+		return "Clique sur la boîte de dialogue pour continuer."
 	if _zone_done_panel.visible:
 		return "Zone terminée !"
 	if combat.phase != Combat.Phase.ENDED:
@@ -884,6 +937,11 @@ func _build_hud() -> void:
 	again.text = "Recommencer la zone"
 	again.pressed.connect(_new_run)
 	done_box.add_child(again)
+
+	_dialogue = DialoguePanel.new()
+	_dialogue.visible = false
+	_dialogue.finished.connect(_on_outro_finished)
+	root.add_child(_dialogue)
 
 	_tooltip = _panel()
 	_tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE

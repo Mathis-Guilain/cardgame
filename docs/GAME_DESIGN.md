@@ -189,6 +189,8 @@ Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition
 
 **Rythme** (Mathis) : jeu ralenti pour mettre en valeur les animations et aider à comprendre ; chaque fin de tour annonce « Tes cartes attaquent ! » puis « Au tour de l'adversaire… ».
 
+**Fin de zone 1** (étape 4.4) : le vieux monsieur range ses cartes et rentre dans le garage ; une carte reste sur la table : l'hermine, qui se présente dans une scène de dialogue (texte qui s'écrit, clic pour avancer), puis rejoint le deck. Dialogue : brouillon de Claude dans `data/dialogues/zone1_ermine_intro.tres`, à réécrire.
+
 **Hermine** : **1/2, coût 0, sans sigil**. Ne peut **pas être sacrifiée** (ni pour payer un coût, ni pour défausser la main) ni échangée. Si elle meurt en combat, elle va à la défausse comme une autre carte et revient au combat suivant.
 
 ## 8. Personnages

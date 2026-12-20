@@ -111,6 +111,17 @@ func test_whole_zone_through_table_with_a_trade() -> void:
 		check_eq(table.combat.phase, Combat.Phase.DRAW, "le combat suivant commence")
 	check(table._opponent_label.text.begins_with("Mini-boss"), "puis le mini-boss")
 	force_end(table, true)
+	var dialogue: DialoguePanel = table._dialogue
+	check(dialogue.visible, "l'hermine prend la parole")
+	check(not table._zone_done_panel.visible, "le panneau de fin attend la fin du dialogue")
+	check(table._ermine_node != null, "la carte de l'hermine est sur la table")
+	var speakers: Array[String] = []
+	var guard: int = 0
+	while dialogue.visible and guard < 50:
+		speakers.append(dialogue._speaker_label.text if dialogue._speaker_label.visible else "")
+		dialogue.advance()
+		guard += 1
+	check(speakers.has("Hermine"), "c'est bien l'hermine qui parle")
 	check(table._zone_done_panel.visible, "zone terminée")
 	check(table.run.deck.has(load("res://data/cards/ermine.tres") as CardData), "l'hermine est dans le deck")
 	table._new_run()

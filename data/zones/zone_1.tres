@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://data/enemies/zone1_visitor_3.tres" id="4_visitor_3"]
 [ext_resource type="Resource" path="res://data/enemies/zone1_old_man.tres" id="5_boss"]
 [ext_resource type="Resource" path="res://data/cards/ermine.tres" id="6_ermine"]
+[ext_resource type="Resource" path="res://data/dialogues/zone1_ermine_intro.tres" id="8_outro"]
 [ext_resource type="Resource" path="res://data/cards/ice_cream_seller.tres" id="7_ice_cream_seller"]
 [ext_resource type="Resource" path="res://data/cards/stand_mascot.tres" id="7_stand_mascot"]
 [ext_resource type="Resource" path="res://data/cards/playground_boss.tres" id="7_playground_boss"]
@@ -25,3 +26,4 @@ reward_card = ExtResource("6_ermine")
 defeat_lines = Array[String](["Une voix rit derrière le stand : « Allez, on recommence ! Aujourd'hui, c'est gratuit. »", "« Perdre, c'est apprendre. Et toi, tu apprends beaucoup. »", "« Encore une partie ? Le stand ne ferme jamais, tu sais… »"])
 merchant_line = "Un gamin ouvre son classeur : « J'échange ! Mais pas gratuit, hein. Une de tes cartes, plus des bonbons. »"
 strange_line = "Le vieux monsieur sourit sans lever les yeux. « Celle-là… je la connais. C'est un peu la tienne, non ? »"
+outro_dialogue = ExtResource("8_outro")
