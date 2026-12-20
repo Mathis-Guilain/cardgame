@@ -27,6 +27,7 @@ func win_current(run: ZoneRun) -> void:
 ## Gagne le combat en cours et entre dans la boutique.
 func reach_shop(run: ZoneRun) -> void:
 	win_current(run)
+	run.event_choices = [ZoneRun.EventType.SHOP]  # le tirage est au hasard : on l'impose
 	run.choose_event(ZoneRun.EventType.SHOP)
 
 
@@ -41,8 +42,8 @@ func test_win_opens_event_choice_with_shop() -> void:
 	var run := new_run()
 	win_current(run)
 	check_eq(run.stage, ZoneRun.Stage.EVENT_CHOICE, "choix d'événement après la victoire")
-	check(run.event_choices.has(ZoneRun.EventType.SHOP), "la boutique est proposée")
-	check(not run.choose_event(ZoneRun.EventType.ALTAR), "un événement non proposé est refusé")
+	run.event_choices = [ZoneRun.EventType.SHOP]  # le tirage est au hasard : on l'impose
+	check(not run.choose_event(ZoneRun.EventType.CHEST), "un événement non proposé est refusé")
 	check(run.choose_event(ZoneRun.EventType.SHOP), "on entre dans la boutique")
 	check_eq(run.stage, ZoneRun.Stage.SHOP, "dans la boutique")
 	check_eq(run.shop_offer.size(), 3, "3 cartes en vente")
@@ -136,14 +137,17 @@ func test_full_test_zone_reaches_boss() -> void:
 
 func reach_chest(run: ZoneRun) -> void:
 	win_current(run)
+	run.event_choices = [ZoneRun.EventType.CHEST]
 	run.choose_event(ZoneRun.EventType.CHEST)
 
 
-func test_event_choice_offers_shop_and_chest() -> void:
+func test_event_choice_offers_two_different_events() -> void:
 	var run := new_run()
 	win_current(run)
 	check_eq(run.event_choices.size(), 2, "2 événements proposés")
-	check(run.event_choices.has(ZoneRun.EventType.SHOP) and run.event_choices.has(ZoneRun.EventType.CHEST), "boutique et coffre")
+	check(run.event_choices[0] != run.event_choices[1], "deux événements différents")
+	for event_type: int in run.event_choices:
+		check(ZoneRun.IMPLEMENTED_EVENTS.has(event_type), "seulement des événements qui existent")
 
 
 func test_chest_gives_one_free_card_among_three() -> void:
@@ -169,3 +173,93 @@ func test_chest_must_be_chosen_before_leaving() -> void:
 	run.leave_event()
 	check_eq(run.stage, ZoneRun.Stage.COMBAT, "combat suivant")
 	check_eq(run.encounter_index, 1, "deuxième combat")
+
+
+# --- Autel de sacrifice (étape 5.4) --------------------------------------------
+
+func reach_altar(run: ZoneRun) -> void:
+	win_current(run)
+	run.event_choices = [ZoneRun.EventType.ALTAR]
+	run.choose_event(ZoneRun.EventType.ALTAR)
+
+
+func index_of(run: ZoneRun, card_id: StringName) -> int:
+	for i: int in run.deck.size():
+		if run.deck[i].id == card_id:
+			return i
+	return -1
+
+
+func test_graft_moves_sigil_and_removes_sacrifice() -> void:
+	var run := new_run()
+	reach_altar(run)
+	check_eq(run.stage, ZoneRun.Stage.ALTAR, "à l'autel")
+	var knight: int = index_of(run, &"pan_knight")
+	var goblin: int = index_of(run, &"goblin")
+	var shield: SigilData = run.deck[knight].sigils[0]
+	var size_before: int = run.deck.size()
+	check(run.graft(knight, goblin, shield), "greffe acceptée")
+	check_eq(run.deck.size(), size_before - 1, "la carte sacrifiée quitte le deck")
+	var grafted_count: int = 0
+	var plain_count: int = 0
+	for card: CardData in run.deck:
+		if card.id == &"goblin":
+			if card.has_sigil(&"human_shield"):
+				grafted_count += 1
+			else:
+				plain_count += 1
+	check_eq(grafted_count, 1, "un seul Gobelin reçoit le sigil")
+	check_eq(plain_count, 2, "les autres Gobelins sont inchangés")
+	check(not (load("res://data/cards/goblin.tres") as CardData).has_sigil(&"human_shield"), "le fichier de la carte n'est pas modifié")
+	check(not run.graft(index_of(run, &"pan_knight"), index_of(run, &"goblin"), shield), "une seule greffe par visite")
+
+
+func test_altar_refusals() -> void:
+	var run := new_run()
+	run.deck.append(load(ERMINE) as CardData)
+	reach_altar(run)
+	var goblin: int = index_of(run, &"goblin")
+	var knight: int = index_of(run, &"pan_knight")
+	var ermine: int = index_of(run, &"ermine")
+	var shield: SigilData = run.deck[knight].sigils[0]
+	check(not run.can_sacrifice_at_altar(goblin), "une carte sans sigil ne se sacrifie pas")
+	check(not run.can_sacrifice_at_altar(ermine), "l'hermine ne se sacrifie pas")
+	check(run.can_receive_sigil(ermine, shield), "l'hermine peut recevoir un sigil")
+	var other_knight: int = -1
+	for i: int in run.deck.size():
+		if run.deck[i].id == &"pan_knight" and i != knight:
+			other_knight = i
+	check(not run.can_graft(knight, other_knight, shield), "pas deux fois le même sigil")
+	check(not run.can_graft(knight, knight, shield), "pas sur elle-même")
+
+
+func test_max_three_sigils() -> void:
+	var run := new_run()
+	reach_altar(run)
+	var target := CardData.new()
+	target.display_name = "Cobaye"
+	for id: String in ["crab", "hidden", "spiteful"]:
+		target.sigils.append(load("res://data/sigils/%s.tres" % id) as SigilData)
+	run.deck.append(target)
+	var knight: int = index_of(run, &"pan_knight")
+	check(not run.can_receive_sigil(run.deck.size() - 1, run.deck[knight].sigils[0]), "déjà 3 sigils : refusé")
+
+
+func test_altar_can_be_left_without_grafting() -> void:
+	var run := new_run()
+	reach_altar(run)
+	run.leave_event()
+	check_eq(run.stage, ZoneRun.Stage.COMBAT, "on peut partir sans greffer")
+
+
+func test_strange_copy_keeps_grafted_sigils() -> void:
+	var run := new_run()
+	reach_altar(run)
+	var knight: int = index_of(run, &"pan_knight")
+	var goblin: int = index_of(run, &"goblin")
+	run.graft(knight, goblin, run.deck[knight].sigils[0])
+	var grafted: CardData = null
+	for card: CardData in run.deck:
+		if card.id == &"goblin" and card.has_sigil(&"human_shield"):
+			grafted = card
+	check(StrangeCards.make(grafted).has_sigil(&"human_shield"), "la copie étrange garde le sigil greffé")

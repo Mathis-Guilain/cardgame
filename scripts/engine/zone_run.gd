@@ -16,13 +16,16 @@ extends RefCounted
 signal stage_changed(stage: int)
 signal money_changed(money: int)
 
-enum Stage { COMBAT, MERCHANT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST }
+enum Stage { COMBAT, MERCHANT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR }
 
 ## Événements possibles entre deux combats (zones 2 à 6).
 enum EventType { SHOP, CHEST, ALTAR, UPGRADE }
 
 ## Événements déjà codés. Les autres arriveront dans la suite de l'étape 5.
-const IMPLEMENTED_EVENTS: Array[int] = [EventType.SHOP, EventType.CHEST]
+const IMPLEMENTED_EVENTS: Array[int] = [EventType.SHOP, EventType.CHEST, EventType.ALTAR]
+
+## Nombre maximum de sigils sur une carte (autel).
+const MAX_SIGILS: int = 3
 
 ## Nombre d'événements proposés au choix.
 const EVENT_CHOICE_SIZE: int = 2
@@ -59,6 +62,9 @@ var golden_trash_bought_this_visit: bool = false
 ## Coffre : les 3 cartes proposées, et celle que le joueur a gardée (null avant son choix).
 var chest_offer: Array[CardData] = []
 var chest_taken: CardData = null
+
+## Autel : vrai une fois la greffe faite pendant cette visite (une seule, gratuite).
+var grafted_this_visit: bool = false
 
 
 func _init(zone_data: ZoneData, starting_deck: DeckData, random: RandomNumberGenerator = null) -> void:
@@ -122,6 +128,10 @@ func choose_event(event_type: int) -> bool:
 			return true
 		EventType.CHEST:
 			_open_chest()
+			return true
+		EventType.ALTAR:
+			grafted_this_visit = false
+			_set_stage(Stage.ALTAR)
 			return true
 	return false
 
@@ -195,6 +205,49 @@ func _open_shop() -> void:
 	_set_stage(Stage.SHOP)
 
 
+# --- Autel de sacrifice --------------------------------------------------------
+
+## Vrai si la carte n° `index` du deck peut être sacrifiée à l'autel (elle a un sigil).
+func can_sacrifice_at_altar(index: int) -> bool:
+	if index < 0 or index >= deck.size():
+		return false
+	var card: CardData = deck[index]
+	return card.can_be_sacrificed and not card.sigils.is_empty()
+
+
+## Vrai si la carte n° `index` peut recevoir `sigil` (moins de 3 sigils, pas déjà ce sigil).
+func can_receive_sigil(index: int, sigil: SigilData) -> bool:
+	if index < 0 or index >= deck.size() or sigil == null:
+		return false
+	var card: CardData = deck[index]
+	return card.sigils.size() < MAX_SIGILS and not card.has_sigil(sigil.id)
+
+
+func can_graft(sacrifice_index: int, receiver_index: int, sigil: SigilData) -> bool:
+	return stage == Stage.ALTAR \
+		and not grafted_this_visit \
+		and sacrifice_index != receiver_index \
+		and can_sacrifice_at_altar(sacrifice_index) \
+		and deck[sacrifice_index].sigils.has(sigil) \
+		and can_receive_sigil(receiver_index, sigil)
+
+
+## Sacrifie la carte n° `sacrifice_index` et greffe `sigil` sur la carte n° `receiver_index`.
+## Seul cet exemplaire reçoit le sigil : on en fait une copie modifiée.
+func graft(sacrifice_index: int, receiver_index: int, sigil: SigilData) -> bool:
+	if not can_graft(sacrifice_index, receiver_index, sigil):
+		return false
+	var receiver: CardData = deck[receiver_index]
+	var grafted: CardData = receiver.duplicate() as CardData
+	var sigils: Array[SigilData] = receiver.sigils.duplicate()
+	sigils.append(sigil)
+	grafted.sigils = sigils
+	deck[receiver_index] = grafted
+	deck.remove_at(sacrifice_index)
+	grafted_this_visit = true
+	return true
+
+
 # --- Coffre --------------------------------------------------------------------
 
 ## Garde une des cartes du coffre (gratuite, une seule).
@@ -218,7 +271,7 @@ func _open_chest() -> void:
 ## Quitte l'événement en cours (marchand, boutique, coffre) : passe au combat suivant.
 ## Le coffre ne se quitte qu'après avoir gardé une carte.
 func leave_event() -> void:
-	if stage != Stage.MERCHANT and stage != Stage.SHOP and stage != Stage.CHEST:
+	if stage != Stage.MERCHANT and stage != Stage.SHOP and stage != Stage.CHEST and stage != Stage.ALTAR:
 		return
 	if stage == Stage.CHEST and chest_taken == null and not chest_offer.is_empty():
 		return

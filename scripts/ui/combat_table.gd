@@ -43,6 +43,10 @@ const LIGHTS_Z: float = -1.55
 const CHEST_POS := Vector3(0, 0, -0.5)
 const CHEST_CARD_Z: float = 0.75
 const CHEST_CARD_SPACING: float = 1.0
+## Autel de sacrifice : bloc de pierre au milieu de la table, deux emplacements.
+const ALTAR_POS := Vector3(0, 0, -0.55)
+const ALTAR_TOP: float = 0.36
+const ALTAR_SLOT_X: float = 0.62
 
 const SLOT_NORMAL := Color(0.25, 0.2, 0.16)
 const SLOT_ENEMY := Color(0.28, 0.17, 0.15)
@@ -99,6 +103,11 @@ var _shop: ShopPanel
 var _lights: Array[MeshInstance3D] = []
 var _chest: Node3D
 var _chest_lid: Node3D
+var _altar: Node3D
+var _altar_panel: AltarPanel
+## Cartes posées sur l'autel : à gauche la sacrifiée, à droite celle qui reçoit.
+var _altar_left: Card3D
+var _altar_right: Card3D
 ## Cartes sorties du coffre, en attente du choix du joueur.
 var _chest_cards: Array[Card3D] = []
 var _dialogue: DialoguePanel
@@ -120,10 +129,10 @@ func _ready() -> void:
 	_build_world()
 	_build_hud()
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var demo: bool = args.has("--demo") or args.has("--demo-merchant") or args.has("--demo-boss") or args.has("--demo-outro") or args.has("--demo-shop") or args.has("--demo-chest")
+	var demo: bool = args.has("--demo") or args.has("--demo-merchant") or args.has("--demo-boss") or args.has("--demo-outro") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar")
 	if demo:
 		instant = true
-	if args.has("--zone-test") or args.has("--demo-shop") or args.has("--demo-chest"):
+	if args.has("--zone-test") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar"):
 		# Deck de départ, sans l'hermine : elle ne se gagne qu'après le vieux monsieur.
 		_new_run(ZONE_TEST, [], 10)
 	else:
@@ -143,6 +152,8 @@ func _ready() -> void:
 		combat._check_end()
 		_run_queue()
 		_on_continue_pressed()
+		var forced_shop: Array[int] = [ZoneRun.EventType.SHOP]
+		run.event_choices = forced_shop
 		_on_event_chosen(ZoneRun.EventType.SHOP)
 		instant = false
 	elif args.has("--demo-chest"):
@@ -152,7 +163,27 @@ func _ready() -> void:
 		_run_queue()
 		_on_continue_pressed()
 		instant = false
+		var forced_chest: Array[int] = [ZoneRun.EventType.CHEST]
+		run.event_choices = forced_chest
 		_on_event_chosen(ZoneRun.EventType.CHEST)
+	elif args.has("--demo-altar"):
+		# Capture d'écran : zone de test, premier combat gagné, puis l'autel avec un choix fait.
+		combat.board.balance.add_player_damage(Balance.WIN_GAP)
+		combat._check_end()
+		_run_queue()
+		_on_continue_pressed()
+		var forced: Array[int] = [ZoneRun.EventType.ALTAR]
+		run.event_choices = forced
+		_on_event_chosen(ZoneRun.EventType.ALTAR)
+		instant = false
+		for i: int in run.deck.size():
+			if run.deck[i].id == &"pan_knight":
+				_altar_panel.select_sacrifice(i)
+				break
+		for i: int in run.deck.size():
+			if run.deck[i].id == &"goblin":
+				_altar_panel.select_receiver(i)
+				break
 	elif args.has("--demo-outro"):
 		# Capture d'écran : on gagne toute la zone d'office pour voir la scène de l'hermine.
 		while not run.is_boss_fight():
@@ -205,6 +236,7 @@ func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int =
 	_event_panel.visible = false
 	_shop.visible = false
 	_close_chest()
+	_close_altar()
 	_dialogue.visible = false
 	if _ermine_node != null:
 		_ermine_node.queue_free()
@@ -317,7 +349,86 @@ func _on_event_chosen(event_type: int) -> void:
 		_shop.open(run)
 	elif run.stage == ZoneRun.Stage.CHEST:
 		_open_chest_scene()
+	elif run.stage == ZoneRun.Stage.ALTAR:
+		_open_altar_scene()
 	_refresh_hud()
+
+
+# --- Autel de sacrifice --------------------------------------------------------
+
+func _open_altar_scene() -> void:
+	for node: Card3D in _nodes.values():
+		node.visible = false
+	_altar.visible = true
+	_altar_panel.open(run)
+	_update_altar_cards()
+
+
+## Pose sur l'autel les cartes choisies dans le panneau.
+func _update_altar_cards() -> void:
+	_altar_left = _place_on_altar(_altar_left, _altar_panel.sacrifice_index, -ALTAR_SLOT_X)
+	_altar_right = _place_on_altar(_altar_right, _altar_panel.receiver_index, ALTAR_SLOT_X)
+	_refresh_hud()
+
+
+func _place_on_altar(node: Card3D, deck_index: int, x: float) -> Card3D:
+	if deck_index == -1:
+		if node != null:
+			node.queue_free()
+		return null
+	var data: CardData = run.deck[deck_index]
+	if node == null:
+		node = Card3D.new()
+		node.instant = instant
+		add_child(node)
+		node.hovered.connect(_on_card_hovered)
+		node.position = DECK_POS
+	node.show_card(CardInstance.new(data), P, false, data.attack)
+	node.move_to(ALTAR_POS + Vector3(x, ALTAR_TOP, 0))
+	return node
+
+
+## Greffe : la carte de gauche brûle, le sigil passe sur celle de droite.
+func _on_graft_requested() -> void:
+	var panel: AltarPanel = _altar_panel
+	var receiver_data: CardData = run.deck[panel.receiver_index]
+	var sacrifice_name: String = run.deck[panel.sacrifice_index].display_name
+	var sigil: SigilData = panel.sigil
+	# Après la greffe, l'index de la carte qui reçoit peut changer : on la retrouve.
+	var receiver_index: int = panel.receiver_index
+	if panel.sacrifice_index < receiver_index:
+		receiver_index -= 1
+	if not run.graft(panel.sacrifice_index, panel.receiver_index, sigil):
+		return
+	journal.add("%s est sacrifié(e) : « %s » passe sur %s." % [sacrifice_name, sigil.display_name, receiver_data.display_name])
+	var grafted: CardData = run.deck[receiver_index]
+	if _altar_left != null:
+		_altar_left.shake(Color(1.0, 0.45, 0.1))
+		_altar_left.die()
+		_altar_left = null
+	if _altar_right != null:
+		_altar_right.show_card(CardInstance.new(grafted), P, false, grafted.attack)
+		_altar_right.set_highlight(COLOR_SELECTED)
+		_altar_right.shake(Color(1.0, 0.9, 0.5))
+	panel.refresh()
+	panel.set_status("Greffe réussie ! %s porte maintenant « %s »." % [grafted.display_name, sigil.display_name])
+	_refresh_hud()
+
+
+func _on_altar_left() -> void:
+	run.leave_event()
+	_close_altar()
+	_new_combat()
+
+
+func _close_altar() -> void:
+	_altar_panel.visible = false
+	_altar.visible = false
+	for node: Card3D in [_altar_left, _altar_right]:
+		if node != null:
+			node.queue_free()
+	_altar_left = null
+	_altar_right = null
 
 
 # --- Coffre --------------------------------------------------------------------
@@ -819,6 +930,8 @@ func _hint() -> String:
 		return "Choisis un événement."
 	if run.stage == ZoneRun.Stage.CHEST and not _chest_cards.is_empty():
 		return "Le coffre est ouvert : clique la carte que tu gardes (survole-les pour voir leurs sigils)."
+	if _altar_panel.visible:
+		return "Autel : choisis la carte à sacrifier, celle qui reçoit le sigil, puis « Greffer »."
 	if _shop.visible:
 		return "Boutique : achète des cartes ou utilise un service, puis pars vers le combat suivant."
 	if _zone_done_panel.visible:
@@ -960,6 +1073,7 @@ func _build_world() -> void:
 	_make_pile("discard", DISCARD_POS, Color(0.5, 0.45, 0.4))
 	_build_scale()
 	_build_chest()
+	_build_altar()
 
 
 func _make_slot(side: int, lane: int) -> MeshInstance3D:
@@ -1045,6 +1159,30 @@ func _build_scale() -> void:
 	_scale_delta_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_scale_delta_label.visible = false
 	base.add_child(_scale_delta_label)
+
+
+## Autel en pierre : un gros bloc avec deux dalles (sacrifiée à gauche, receveuse à droite).
+func _build_altar() -> void:
+	_altar = Node3D.new()
+	_altar.position = ALTAR_POS
+	_altar.visible = false
+	add_child(_altar)
+	var block := _box(Vector3(2.2, ALTAR_TOP - 0.02, 1.25), Color(0.42, 0.42, 0.45))
+	block.position = Vector3(0, (ALTAR_TOP - 0.02) / 2.0, 0)
+	_altar.add_child(block)
+	for i: int in 2:
+		var x: float = -ALTAR_SLOT_X if i == 0 else ALTAR_SLOT_X
+		var slab := _box(Vector3(Card3D.WIDTH + 0.12, 0.02, Card3D.LENGTH + 0.12), Color(0.55, 0.2, 0.15) if i == 0 else Color(0.6, 0.55, 0.3))
+		slab.position = Vector3(x, ALTAR_TOP - 0.01, 0)
+		_altar.add_child(slab)
+	var arrow := Label3D.new()
+	arrow.text = "→"
+	arrow.font_size = 96
+	arrow.pixel_size = 0.004
+	arrow.rotation_degrees = Vector3(-90, 0, 0)
+	arrow.position = Vector3(0, ALTAR_TOP + 0.01, 0)
+	arrow.modulate = Color(0.95, 0.85, 0.5)
+	_altar.add_child(arrow)
 
 
 ## Coffre en bois avec un couvercle articulé à l'arrière (caché hors des événements).
@@ -1212,6 +1350,13 @@ func _build_hud() -> void:
 	_event_panel.visible = false
 	_event_panel.chosen.connect(_on_event_chosen)
 	root.add_child(_event_panel)
+
+	_altar_panel = AltarPanel.new()
+	_altar_panel.visible = false
+	_altar_panel.selection_changed.connect(_update_altar_cards)
+	_altar_panel.graft_requested.connect(_on_graft_requested)
+	_altar_panel.left.connect(_on_altar_left)
+	root.add_child(_altar_panel)
 
 	_shop = ShopPanel.new()
 	_shop.visible = false

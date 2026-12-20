@@ -25,6 +25,9 @@ func _process(_delta: float) -> bool:
 func _run_all() -> void:
 	var passed: int = 0
 	var failed: int = 0
+	# Les erreurs de script (un test qui plante) comptent comme des échecs.
+	var errors := ErrorCounter.new()
+	OS.add_logger(errors)
 
 	for file_name: String in _test_files():
 		var script: GDScript = load(TESTS_DIR.path_join(file_name)) as GDScript
@@ -40,7 +43,10 @@ func _run_all() -> void:
 			if not method_name.begins_with("test_"):
 				continue
 			var test: TestCase = script.new() as TestCase
+			var errors_before: int = errors.script_errors
 			test.call(method_name)
+			if errors.script_errors > errors_before:
+				test.failures.append("le test a planté : %s" % errors.last_message)
 			if test.failures.is_empty():
 				print("ok     %s > %s" % [file_name, method_name])
 				passed += 1
@@ -52,6 +58,7 @@ func _run_all() -> void:
 
 	print("")
 	print("%d test(s) réussi(s), %d en échec." % [passed, failed])
+	OS.remove_logger(errors)
 	quit(0 if failed == 0 else 1)
 
 

@@ -202,6 +202,8 @@ func test_test_zone_events_shop_and_lights() -> void:
 	force_end(table, true)
 	var events: EventChoicePanel = table._event_panel
 	check(events.visible, "choix d'événement après la victoire")
+	var forced_shop: Array[int] = [ZoneRun.EventType.SHOP]  # tirage au hasard : on l'impose
+	table.run.event_choices = forced_shop
 	table._on_event_chosen(ZoneRun.EventType.SHOP)
 	var shop: ShopPanel = table._shop
 	check(shop.visible, "la boutique s'ouvre")
@@ -279,6 +281,8 @@ func test_chest_on_table() -> void:
 	var no_cards: Array[CardData] = []
 	table._new_run(table.ZONE_TEST, no_cards, 0)
 	force_end(table, true)
+	var forced_chest: Array[int] = [ZoneRun.EventType.CHEST]  # tirage au hasard : on l'impose
+	table.run.event_choices = forced_chest
 	table._on_event_chosen(ZoneRun.EventType.CHEST)
 	check(table._chest.visible, "le coffre apparaît")
 	check_eq(table._chest_cards.size(), 3, "3 cartes sortent du coffre")
@@ -289,4 +293,41 @@ func test_chest_on_table() -> void:
 	check(not table._chest.visible, "le coffre disparaît")
 	check_eq(table.run.encounter_index, 1, "combat suivant")
 	check_eq(table.combat.phase, Combat.Phase.DRAW, "le combat commence")
+	table.queue_free()
+
+
+func test_altar_on_table() -> void:
+	var table := open_table()
+	var no_cards: Array[CardData] = []
+	table._new_run(table.ZONE_TEST, no_cards, 0)
+	force_end(table, true)
+	var forced: Array[int] = [ZoneRun.EventType.ALTAR]
+	table.run.event_choices = forced
+	table._on_event_chosen(ZoneRun.EventType.ALTAR)
+	var panel: AltarPanel = table._altar_panel
+	check(panel.visible and table._altar.visible, "l'autel apparaît")
+	var knight: int = -1
+	var goblin: int = -1
+	for i: int in table.run.deck.size():
+		if table.run.deck[i].id == &"pan_knight" and knight == -1:
+			knight = i
+		if table.run.deck[i].id == &"goblin" and goblin == -1:
+			goblin = i
+	panel.select_sacrifice(knight)
+	check(panel.sigil != null, "un seul sigil : choisi d'office")
+	panel.select_receiver(goblin)
+	check(table._altar_left != null and table._altar_right != null, "les deux cartes sont posées sur l'autel")
+	check(not panel._graft_button.disabled, "greffe possible")
+	var size_before: int = table.run.deck.size()
+	table._on_graft_requested()
+	check_eq(table.run.deck.size(), size_before - 1, "carte sacrifiée")
+	var grafted: bool = false
+	for card: CardData in table.run.deck:
+		if card.id == &"goblin" and card.has_sigil(&"human_shield"):
+			grafted = true
+	check(grafted, "le Gobelin porte Bouclier humain")
+	check(panel._graft_button.disabled, "une seule greffe")
+	panel.left.emit()
+	check(not table._altar.visible, "l'autel disparaît")
+	check_eq(table.combat.phase, Combat.Phase.DRAW, "combat suivant")
 	table.queue_free()

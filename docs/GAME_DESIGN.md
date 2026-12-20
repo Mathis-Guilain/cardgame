@@ -154,6 +154,18 @@ Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition
 - **Aucun risque** : un coffre est toujours une récompense (pas de piège, jamais vide).
 - Affichage : un coffre en 3D apparaît sur la table et s'ouvre, les 3 cartes en sortent, le joueur clique celle qu'il garde, les deux autres retournent dans le coffre.
 
+### Autel de sacrifice : détails (propositions de Claude validées par Mathis, étape 5)
+- On sacrifie **une carte du deck** (elle est retirée définitivement) pour **greffer un de ses sigils** sur une autre carte du deck.
+- Si la carte sacrifiée a plusieurs sigils, le joueur **choisit** lequel est greffé.
+- Une carte **sans sigil** ne peut pas être sacrifiée à l'autel.
+- Une carte porte **au maximum 3 sigils**.
+- Une carte ne peut pas recevoir un sigil **qu'elle a déjà**.
+- L'**hermine** ne peut jamais être sacrifiée, mais elle **peut recevoir** un sigil (c'est une façon de l'améliorer).
+- **Une seule greffe par visite**, **gratuite**. Le joueur peut aussi partir sans rien greffer.
+- Seule la carte choisie reçoit le sigil (pas les autres exemplaires de la même carte).
+- Une **version étrange** d'une carte greffée garde les sigils greffés.
+- Affichage : un autel en pierre sur la table, avec deux emplacements (à gauche la carte sacrifiée, à droite celle qui reçoit). La carte sacrifiée brûle et le sigil passe sur l'autre carte avec une lueur.
+
 ## 6. Défaite (intégrée au jeu, jamais une fin)
 
 - **Zone 1** : aucune pénalité, même combat relancé avec une réplique.

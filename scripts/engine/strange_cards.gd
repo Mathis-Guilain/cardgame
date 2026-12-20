@@ -11,6 +11,7 @@ const HEALTH_BONUS: int = 1
 ## Crée la version étrange de `original` (le modèle d'origine n'est pas modifié).
 static func make(original: CardData) -> CardData:
 	var strange: CardData = original.duplicate() as CardData
+	strange.sigils = original.sigils.duplicate()  # garde aussi les sigils greffés
 	strange.attack = original.attack + ATTACK_BONUS
 	strange.health = original.health + HEALTH_BONUS
 	strange.display_name = original.strange_name if original.strange_name != "" else "%s ?" % original.display_name
