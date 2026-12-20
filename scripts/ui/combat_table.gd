@@ -68,6 +68,10 @@ var _enemy_slots: Array[MeshInstance3D] = []
 var _scale_beam: Node3D
 var _scale_pans: Array[Node3D] = []
 var _scale_label: Label3D
+## Écart affiché quand la balance bouge (« +3 », « −2 ») : monte et s'efface.
+var _scale_delta_label: Label3D
+## Valeur actuellement montrée par la balance (elle ne bouge qu'en fin de tour).
+var _shown_balance: int = 0
 var _pile_labels: Dictionary = {}
 
 var _turn_label: Label
@@ -112,9 +116,8 @@ func _ready() -> void:
 	if demo:
 		instant = true
 	if args.has("--zone-test") or args.has("--demo-shop"):
-		var cards: Array[CardData] = STARTER_DECK.cards.duplicate()
-		cards.append(ZONE_1.reward_card)
-		_new_run(ZONE_TEST, cards, 10)
+		# Deck de départ, sans l'hermine : elle ne se gagne qu'après le vieux monsieur.
+		_new_run(ZONE_TEST, [], 10)
 	else:
 		_new_run()
 	if args.has("--demo"):
@@ -328,6 +331,7 @@ func _connect_engine_signals() -> void:
 	board.balance.changed.connect(_on_balance_changed)
 	combat.combat_ended.connect(_on_combat_ended)
 	combat.step_started.connect(_on_step_started)
+	combat.turn_started.connect(func(_turn: int) -> void: _balance_checkpoint())  # fin du tour adverse
 
 
 # --- Actions du joueur ---------------------------------------------------------
@@ -503,14 +507,26 @@ func _on_card_frozen(_side: int, _lane: int, card: CardInstance) -> void:
 		return 0.3)
 
 
-func _on_balance_changed(value: int) -> void:
+## La balance ne bouge pas à chaque coup : elle est mise à jour à la fin de
+## l'attaque du joueur et à la fin du tour de l'adversaire (_balance_checkpoint).
+func _on_balance_changed(_value: int) -> void:
+	pass
+
+
+## Met la balance à jour (animation marquée) avec la valeur du moment.
+func _balance_checkpoint() -> void:
+	var value: int = combat.board.balance.value
 	_queue.append(func() -> float:
-		_show_balance(value)
-		return 0.25)
+		if value == _shown_balance:
+			return 0.0
+		_animate_balance(value)
+		return 1.5)
 
 
 ## Annonce au centre de l'écran : qui joue maintenant.
 func _on_step_started(step: int) -> void:
+	if step == Combat.Step.ENEMY_TURN:
+		_balance_checkpoint()  # fin de l'attaque du joueur
 	var text: String = "Tes cartes attaquent !" if step == Combat.Step.PLAYER_ATTACK else "Au tour de l'adversaire…"
 	_queue.append(func() -> float:
 		_show_banner(text)
@@ -530,6 +546,7 @@ func _show_banner(text: String) -> void:
 
 
 func _on_combat_ended(outcome: int) -> void:
+	_balance_checkpoint()
 	_queue.append(func() -> float:
 		_end_label.text = "VICTOIRE !" if outcome == Balance.Outcome.PLAYER_WON else "DÉFAITE…"
 		_end_label.visible = true
@@ -592,7 +609,10 @@ func _sync() -> void:
 		var color: Color = HIGHLIGHT.get(state, SLOT_NORMAL)
 		(_player_slots[lane].mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = color
 
-	_show_balance(board.balance.value)
+	# La balance garde sa valeur de fin de tour ; on ne la recale que si elle est fausse
+	# (nouveau combat).
+	if board.balance.value != _shown_balance and combat.phase != Combat.Phase.ENDED:
+		_show_balance(board.balance.value)
 	(_pile_labels["deck"] as Label3D).text = "Deck\n%d" % combat.player_cards.draw_pile.size()
 	(_pile_labels["discard"] as Label3D).text = "Défausse\n%d" % combat.player_cards.discard_pile.size()
 	_refresh_hud()
@@ -639,18 +659,42 @@ func _forward(side: int) -> Vector3:
 	return Vector3(0, 0, -1) if side == P else Vector3(0, 0, 1)
 
 
+## Balance qui bouge pour de bon : le fléau oscille avant de se stabiliser,
+## le chiffre grossit, et l'écart du tour (« +3 ») monte au-dessus.
+func _animate_balance(value: int) -> void:
+	var delta: int = value - _shown_balance
+	if instant:
+		_show_balance(value)
+		return
+	_shown_balance = value
+	_scale_label.text = "%+d" % value
+	var angle: float = deg_to_rad(clampf(value, -Balance.WIN_GAP, Balance.WIN_GAP) / Balance.WIN_GAP * SCALE_MAX_ANGLE)
+	var beam_tween: Tween = create_tween()
+	beam_tween.tween_property(_scale_beam, "rotation:z", -angle, Tempo.of(0.9)).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	for pan: Node3D in _scale_pans:
+		create_tween().tween_property(pan, "rotation:z", angle, Tempo.of(0.9)).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	var pulse: Tween = create_tween()
+	pulse.tween_property(_scale_label, "scale", Vector3(1.7, 1.7, 1.7), Tempo.of(0.2)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pulse.tween_property(_scale_label, "scale", Vector3.ONE, Tempo.of(0.4))
+	_scale_delta_label.text = "%+d" % delta
+	_scale_delta_label.modulate = Color(0.45, 1.0, 0.45) if delta > 0 else Color(1.0, 0.4, 0.4)
+	_scale_delta_label.position = Vector3(0, 1.9, 0)
+	_scale_delta_label.visible = true
+	var rise: Tween = create_tween().set_parallel(true)
+	rise.tween_property(_scale_delta_label, "position:y", 2.4, Tempo.of(1.0))
+	rise.tween_property(_scale_delta_label, "modulate:a", 0.0, Tempo.of(1.0)).set_delay(Tempo.of(0.4))
+	rise.chain().tween_callback(func() -> void: _scale_delta_label.visible = false)
+
+
+## Place la balance sur `value`, sans animation.
 func _show_balance(value: int) -> void:
+	_shown_balance = value
 	var clamped: float = clampf(value, -Balance.WIN_GAP, Balance.WIN_GAP)
 	var angle: float = deg_to_rad(clamped / Balance.WIN_GAP * SCALE_MAX_ANGLE)
-	if instant:
-		_scale_beam.rotation.z = -angle
-	else:
-		create_tween().tween_property(_scale_beam, "rotation:z", -angle, Tempo.of(0.25))
+	_scale_beam.rotation.z = -angle
 	# Les plateaux restent à l'horizontale.
 	for pan: Node3D in _scale_pans:
-		pan.rotation.z = angle if instant else pan.rotation.z
-		if not instant:
-			create_tween().tween_property(pan, "rotation:z", angle, Tempo.of(0.25))
+		pan.rotation.z = angle
 	_scale_label.text = "%+d" % value
 
 
@@ -896,6 +940,13 @@ func _build_scale() -> void:
 	_scale_label.font_size = 48
 	_scale_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	base.add_child(_scale_label)
+	_scale_delta_label = Label3D.new()
+	_scale_delta_label.pixel_size = 0.006
+	_scale_delta_label.font_size = 44
+	_scale_delta_label.outline_size = 10
+	_scale_delta_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_scale_delta_label.visible = false
+	base.add_child(_scale_delta_label)
 
 
 func _box(size: Vector3, color: Color) -> MeshInstance3D:

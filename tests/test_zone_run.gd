@@ -29,7 +29,7 @@ func finish_current(run: ZoneRun, player_wins: bool, extra_gap: int = 0) -> Comb
 
 func test_zone_1_data() -> void:
 	var zone := load(ZONE_1) as ZoneData
-	check_eq(zone.encounters.size(), 3, "3 combats avant le vieux monsieur")
+	check_eq(zone.encounters.size(), 2, "2 combats avant le vieux monsieur")
 	check(zone.boss != null and zone.boss.opponent_name == "Le vieux monsieur", "mini-boss : le vieux monsieur")
 	check_eq(zone.merchant_cards.size(), 6, "6 cartes chez le marchand")
 	check_eq(zone.win_bonus, 3, "+3 bonbons par victoire")
@@ -112,7 +112,7 @@ func test_ermine_cannot_be_traded() -> void:
 
 func test_full_zone_ends_with_ermine_in_deck() -> void:
 	var run := new_run()
-	for i: int in 3:
+	for i: int in run.zone.encounters.size():
 		finish_current(run, true)
 		check_eq(run.stage, ZoneRun.Stage.MERCHANT, "marchand après le combat %d" % (i + 1))
 		run.leave_merchant()
@@ -122,7 +122,7 @@ func test_full_zone_ends_with_ermine_in_deck() -> void:
 	finish_current(run, true)
 	check_eq(run.stage, ZoneRun.Stage.ZONE_DONE, "zone terminée")
 	check(run.deck.has(load(ERMINE) as CardData), "l'hermine rejoint le deck")
-	check_eq(run.money, 4 * 3, "4 victoires × 3 bonbons")
+	check_eq(run.money, 3 * 3, "3 victoires × 3 bonbons")
 
 
 # --- L'hermine en combat ------------------------------------------------------

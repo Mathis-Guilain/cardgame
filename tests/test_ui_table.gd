@@ -94,8 +94,9 @@ func test_defeat_replays_same_combat_with_a_line() -> void:
 func test_whole_zone_through_table_with_a_trade() -> void:
 	var table := open_table()
 	table.run.money = 20
-	for i: int in 3:
-		check(table._opponent_label.text.begins_with("Combat %d/3" % (i + 1)), "titre du combat %d" % (i + 1))
+	var count: int = table.run.zone.encounters.size()
+	for i: int in count:
+		check(table._opponent_label.text.begins_with("Combat %d/%d" % [i + 1, count]), "titre du combat %d" % (i + 1))
 		force_end(table, true)
 		var merchant: MerchantPanel = table._merchant
 		check(merchant.visible, "le marchand s'ouvre après le combat %d" % (i + 1))
@@ -162,7 +163,7 @@ func test_balance_tilts_with_value() -> void:
 
 func test_first_strange_card_darkens_the_room() -> void:
 	var table := open_table()
-	for i: int in 3:
+	for i: int in table.run.zone.encounters.size():
 		force_end(table, true)
 		table._merchant.left.emit()
 	check(table.run.is_boss_fight(), "combat contre le vieux monsieur")
@@ -225,7 +226,7 @@ func test_test_zone_events_shop_and_lights() -> void:
 func test_zone_done_leads_to_test_zone_keeping_deck() -> void:
 	var table := open_table()
 	table.run.money = 5
-	for i: int in 3:
+	for i: int in table.run.zone.encounters.size():
 		force_end(table, true)
 		table._merchant.left.emit()
 	force_end(table, true)
@@ -237,4 +238,37 @@ func test_zone_done_leads_to_test_zone_keeping_deck() -> void:
 	check(table.run.zone == table.ZONE_TEST, "zone de test")
 	check_eq(table.run.deck, deck, "le deck (avec l'hermine) est gardé")
 	check_eq(table.run.money, money, "l'argent est gardé (provisoire)")
+	table.queue_free()
+
+
+func test_balance_moves_only_at_checkpoints() -> void:
+	var table := open_table()
+	table._on_draw_pressed()
+	var queued: int = table._queue.size()
+	table.combat.board.balance.add_player_damage(2)
+	check_eq(table._queue.size(), queued, "un coup ne fait pas bouger la balance tout de suite")
+	check_eq(table._shown_balance, 0, "la balance affiche encore 0")
+	table._balance_checkpoint()
+	table._run_queue()
+	check_eq(table._shown_balance, 2, "mise à jour au point de contrôle")
+	check_eq(table._scale_label.text, "+2", "chiffre à jour")
+	table.queue_free()
+
+
+func test_balance_shows_final_value_after_each_turn() -> void:
+	var table := open_table()
+	for i: int in 3:
+		if table.combat.phase == Combat.Phase.ENDED:
+			break
+		play_one_turn(table)
+		check_eq(table._shown_balance, table.combat.board.balance.value, "tour %d : balance à jour en fin de tour" % (i + 1))
+	table.queue_free()
+
+
+func test_zone_test_shortcut_starts_without_ermine() -> void:
+	var table := open_table()
+	var no_cards: Array[CardData] = []
+	table._new_run(table.ZONE_TEST, no_cards, 10)
+	check(table.run.zone == table.ZONE_TEST, "zone de test lancée")
+	check(not table.run.deck.has(load("res://data/cards/ermine.tres") as CardData), "pas d'hermine avant le vieux monsieur")
 	table.queue_free()

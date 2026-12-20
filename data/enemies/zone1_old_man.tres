@@ -2,65 +2,71 @@
 
 [ext_resource type="Script" path="res://scripts/resources/enemy_plan.gd" id="1_plan"]
 [ext_resource type="Script" path="res://scripts/resources/enemy_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://data/cards/clumsy_archer.tres" id="3_clumsy_archer"]
 [ext_resource type="Resource" path="res://data/cards/little_mage.tres" id="3_little_mage"]
 [ext_resource type="Resource" path="res://data/cards/pan_knight.tres" id="3_pan_knight"]
-[ext_resource type="Resource" path="res://data/cards/thief.tres" id="3_thief"]
 
 [sub_resource type="Resource" id="placement_0"]
 script = ExtResource("2_placement")
 turn = 0
-lane = 1
+lane = 0
 card = ExtResource("3_pan_knight")
 
 [sub_resource type="Resource" id="placement_1"]
 script = ExtResource("2_placement")
-turn = 1
+turn = 0
 lane = 2
-card = ExtResource("3_little_mage")
+card = ExtResource("3_pan_knight")
 
 [sub_resource type="Resource" id="placement_2"]
 script = ExtResource("2_placement")
-turn = 2
-lane = 0
-strange_copy = true
+turn = 1
+lane = 1
+card = ExtResource("3_little_mage")
 
 [sub_resource type="Resource" id="placement_3"]
 script = ExtResource("2_placement")
-turn = 3
+turn = 2
 lane = 3
-card = ExtResource("3_thief")
+strange_copy = true
 
 [sub_resource type="Resource" id="placement_4"]
 script = ExtResource("2_placement")
-turn = 4
+turn = 3
 lane = 1
 strange_copy = true
 
 [sub_resource type="Resource" id="placement_5"]
 script = ExtResource("2_placement")
-turn = 5
-lane = 2
+turn = 4
+lane = 0
 card = ExtResource("3_little_mage")
 
 [sub_resource type="Resource" id="placement_6"]
 script = ExtResource("2_placement")
-turn = 6
-lane = 3
+turn = 5
+lane = 2
 strange_copy = true
 
 [sub_resource type="Resource" id="placement_7"]
 script = ExtResource("2_placement")
-turn = 8
-lane = 0
-strange_copy = true
+turn = 6
+lane = 3
+card = ExtResource("3_clumsy_archer")
 
 [sub_resource type="Resource" id="placement_8"]
 script = ExtResource("2_placement")
-turn = 10
-lane = 2
+turn = 7
+lane = 1
+strange_copy = true
+
+[sub_resource type="Resource" id="placement_9"]
+script = ExtResource("2_placement")
+turn = 9
+lane = 0
 strange_copy = true
 
 [resource]
 script = ExtResource("1_plan")
 opponent_name = "Le vieux monsieur"
-placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8")])
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9")])
