@@ -51,7 +51,7 @@ func press_hand_card(card: CardInstance) -> void:
 		return
 	reset()
 	var cost: int = card.data.sacrifice_cost
-	if cost > 0 and combat.board.cards_of(P).size() < cost:
+	if cost > 0 and combat.sacrificable_count() < cost:
 		message = "%s coûte %d sacrifice(s) : pas assez de cartes sur le terrain." % [card.data.display_name, cost]
 		return
 	selected_card = card
@@ -63,7 +63,7 @@ func press_player_lane(lane: int) -> bool:
 	message = ""
 	match mode:
 		Mode.CHOOSE_SACRIFICES:
-			if combat.board.get_card(P, lane) == null:
+			if not combat.can_sacrifice_at(lane):
 				return false
 			if sacrifice_lanes.has(lane):
 				sacrifice_lanes.erase(lane)
@@ -110,11 +110,11 @@ func can_end_turn() -> bool:
 
 
 func can_discard_hand() -> bool:
-	return combat.phase == Combat.Phase.PLAY and combat.turn > 1 and not combat.board.cards_of(P).is_empty()
+	return combat.phase == Combat.Phase.PLAY and combat.turn > 1 and combat.sacrificable_count() > 0
 
 
 func lane_state(lane: int) -> int:
-	var has_card: bool = combat.board.get_card(P, lane) != null
+	var has_card: bool = combat.can_sacrifice_at(lane)
 	match mode:
 		Mode.CHOOSE_SACRIFICES:
 			if sacrifice_lanes.has(lane):

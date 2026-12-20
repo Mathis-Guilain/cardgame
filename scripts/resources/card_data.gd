@@ -23,6 +23,12 @@ extends Resource
 ## Sigils de la carte (capacités passives).
 @export var sigils: Array[SigilData] = []
 
+## Faux pour une carte qu'on ne peut jamais sacrifier (l'hermine).
+@export var can_be_sacrificed: bool = true
+
+## Prix en bonbons chez le marchand (0 = la carte ne se vend pas).
+@export_range(0, 99) var price: int = 0
+
 
 ## Vrai si la carte possède le sigil d'identifiant `sigil_id`.
 func has_sigil(sigil_id: StringName) -> bool:

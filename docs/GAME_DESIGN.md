@@ -154,12 +154,40 @@ Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition
 ## 7. Zones
 
 1. **Stand** devant le garage. Gameplay normal. 3-4 combats puis mini-boss : le vieux monsieur (on découvre les cartes étranges, on récupère l'hermine). Pas de pénalité de défaite.
+   Précisions de Mathis (étape 4) :
+   - **3 combats** puis le vieux monsieur.
+   - Adversaires : des **enfants et des adultes qui visitent le stand**. Ils jouent **les mêmes cartes que le joueur** (cartes de base).
+   - Récompense d'un combat gagné : **seulement des bonbons**.
+   - Les bonbons servent chez un **marchand** : un enfant qui échange ses cartes (voir « Zone 1 : détails »).
+   - Le **vieux monsieur** n'est pas une carte : c'est l'adversaire. Il joue des cartes normales, puis **ajoute des versions étranges des cartes que le joueur possède**, et le ton du combat change (plus sombre).
+   - L'**hermine** est récupérée **après** la victoire contre le vieux monsieur. Elle n'est pas très forte, on pourra l'améliorer plus tard. Elle ne quitte jamais le deck (elle ne part que par l'histoire).
+   - Dialogues (hermine, répliques après défaite) : brouillons écrits par Claude, à réécrire plus tard.
 2. **Entrée du garage.** Établi encombré : un obstacle avec des PV occupe une case. Allié : **Sergent Boulon** (peluche). Boss : **la voiture** ; à chaque tour, s'il y a moins de 2 obstacles et une case libre, elle en pose un ; elle utilise les cartes des adversaires précédents (chat voisin, mécano, transformés en cartes).
 3. **Serre.** Terre fertile : +1 PV par tour aux cartes, plafond à +3, sur plus de cases. Allié : **nain/naine de jardin** qui **trahit** plus tard. Boss : **plante géante** (décor, pas une carte). Ennemis : hérisson, oiseau, taupe. Indice : un nom visible au pied de la plante, jamais commenté.
 4. **Chambre froide.** Givre : une carte gelée par tour. Allié : personnage de glace avec Givrant. Boss : **bonhomme de neige** imposant, 2 cartes gelées par tour. Ennemis : poulet, homard, œuf (aliments).
 5. **Grenier.** Écho. Au début de la zone, **trahison de la naine de jardin** (un petit combat bonus + moment émotionnel ; vu une seule fois même en cas de défaite à ce moment). Allié : **poupée de chiffon** avec Rapiécée. Boss : **grand miroir**, double écho. Ennemis : soldat de plomb, toupie, portrait (+ objets de famille). Indices : photo du garage, reflet dans le miroir.
 6. **Salle des souvenirs.** Disque tournant toutes les 3 tours. Allié : **boîte à musique** avec Berceuse. Boss : **platine géante**, toutes les 2 tours. Ennemis : cheval à bascule, livre d'images, lanterne magique. Après le boss : **scène du sacrifice du Sergent**, à moment fixe : après 4 tours, la projection du vieux monsieur retire les cartes du joueur, le Sergent se sacrifie et les libère. (Seulement si le Sergent est encore dans le deck.)
 7. **Vide blanc** (hors de la maison). Point sur l'histoire. 2 combats contre toutes les cartes laissées derrière. Boss : le **vieux monsieur**, qui fait tourner les règles des zones toutes les 3 tours. Puis il sort une dernière carte : **l'enfant**.
+
+### Zone 1 : détails (propositions de Claude validées par Mathis, étape 4)
+
+**Cartes de la zone 1** (obtenues chez le marchand) :
+| Carte | Attaque/PV | Coût | Sigil | Prix (bonbons) |
+|---|---|---|---|---|
+| Marchande de glaces | 1/2 | 0 | Radin | 2 |
+| Mascotte du stand | 0/4 | 0 | Bouclier humain | 2 |
+| Caïd de la cour de récré | 1/2 | 1 | Chef de bande | 3 |
+| Papy rouspéteur | 1/3 | 1 | Rancunier | 3 |
+| Ballon perdu | 1/1 | 1 | Fantôme | 3 |
+| Grand frère costaud | 3/2 | 2 | — | 4 |
+
+**Bonbons** : une victoire rapporte **+3 bonbons fixes**, en plus de l'écart au-delà de 7 et des Radin.
+
+**Marchand** (un enfant) : il apparaît après chacun des 3 combats normaux et propose 3 cartes de la zone 1. C'est un **échange** : le joueur donne une carte de son deck **et** le prix en bonbons, et reçoit la carte choisie. Il peut aussi ne rien échanger. Provisoire : un seul échange par visite ; l'hermine ne s'échange jamais.
+
+**Vieux monsieur (mini-boss)** : il joue des cartes normales au début. À partir du **tour 4**, il pose des **copies étranges** de cartes du deck du joueur : **+1 ATK et +1 PV**, un nom plus inquiétant (ex. « Chevalier sans visage ») et une couleur sombre. À l'arrivée de la première, la lumière baisse et une réplique sombre s'affiche.
+
+**Hermine** : **1/2, coût 0, sans sigil**. Ne peut **pas être sacrifiée** (ni pour payer un coût, ni pour défausser la main) ni échangée. Si elle meurt en combat, elle va à la défausse comme une autre carte et revient au combat suivant.
 
 ## 8. Personnages
 
@@ -178,7 +206,7 @@ Les easter eggs (nom au pied de la plante, photo du garage, reflet dans le miroi
 
 ## 10. Points encore ouverts (demander avant de coder)
 
-- Cartes récupérées en zone 1.
+- ~~Cartes récupérées en zone 1~~ : définies (section 7, « Zone 1 : détails »).
 - Taux exact de perte d'argent et seuil de cartes.
 - Nom de l'enfant, nom du jeu, noms des personnages secondaires.
 - Détails des combats bonus (naine corrompue, apparition du vieux monsieur, PV de la carte de l'enfant, deck du boss final).

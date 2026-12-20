@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="EnemyPlan" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_plan.gd" id="1_plan"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://data/cards/goblin.tres" id="3_goblin"]
+[ext_resource type="Resource" path="res://data/cards/little_mage.tres" id="3_little_mage"]
+[ext_resource type="Resource" path="res://data/cards/pan_knight.tres" id="3_pan_knight"]
+
+[sub_resource type="Resource" id="placement_0"]
+script = ExtResource("2_placement")
+turn = 0
+lane = 1
+card = ExtResource("3_goblin")
+
+[sub_resource type="Resource" id="placement_1"]
+script = ExtResource("2_placement")
+turn = 1
+lane = 2
+card = ExtResource("3_goblin")
+
+[sub_resource type="Resource" id="placement_2"]
+script = ExtResource("2_placement")
+turn = 3
+lane = 0
+card = ExtResource("3_pan_knight")
+
+[sub_resource type="Resource" id="placement_3"]
+script = ExtResource("2_placement")
+turn = 5
+lane = 3
+card = ExtResource("3_little_mage")
+
+[sub_resource type="Resource" id="placement_4"]
+script = ExtResource("2_placement")
+turn = 7
+lane = 1
+card = ExtResource("3_goblin")
+
+[resource]
+script = ExtResource("1_plan")
+opponent_name = "Un enfant curieux"
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4")])

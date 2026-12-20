@@ -2,6 +2,9 @@ class_name EnemyPlan
 extends Resource
 ## La suite de cartes écrite à l'avance d'un adversaire (il n'a pas de deck).
 
+## Nom de l'adversaire affiché au joueur (ex. « Un enfant curieux »).
+@export var opponent_name: String = ""
+
 @export var placements: Array[EnemyPlacement] = []
 
 

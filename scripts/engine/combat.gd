@@ -83,7 +83,7 @@ func can_play_card(card: CardInstance, lane: int, sacrifice_lanes: Array[int] = 
 		return false
 	var seen: Array[int] = []
 	for sacrifice_lane: int in sacrifice_lanes:
-		if seen.has(sacrifice_lane) or board.get_card(P, sacrifice_lane) == null:
+		if seen.has(sacrifice_lane) or not can_sacrifice_at(sacrifice_lane):
 			return false
 		seen.append(sacrifice_lane)
 	# Le couloir doit être libre, ou libéré par un des sacrifices.
@@ -108,7 +108,7 @@ func play_card(card: CardInstance, lane: int, sacrifice_lanes: Array[int] = []) 
 
 ## Vrai si le joueur peut défausser sa main en sacrifiant la carte du couloir `lane`.
 func can_discard_hand_for_sacrifice(lane: int) -> bool:
-	return phase == Phase.PLAY and turn > 1 and board.get_card(P, lane) != null
+	return phase == Phase.PLAY and turn > 1 and can_sacrifice_at(lane)
 
 
 ## Sacrifie la carte du joueur dans `lane`, défausse la main et repioche 5 cartes.
@@ -141,6 +141,22 @@ func end_turn() -> bool:
 	turn_started.emit(turn)
 	_set_phase(Phase.DRAW)
 	return true
+
+
+## Vrai s'il y a dans ce couloir du joueur une carte qu'on a le droit de sacrifier
+## (l'hermine ne se sacrifie jamais).
+func can_sacrifice_at(lane: int) -> bool:
+	var card: CardInstance = board.get_card(P, lane)
+	return card != null and card.data.can_be_sacrificed
+
+
+## Nombre de cartes du joueur qu'il a le droit de sacrifier en ce moment.
+func sacrificable_count() -> int:
+	var count: int = 0
+	for lane: int in Board.LANE_COUNT:
+		if can_sacrifice_at(lane):
+			count += 1
+	return count
 
 
 ## Monnaie gagnée par le joueur : écart final − 7, plus les bonus de sigils (Radin)

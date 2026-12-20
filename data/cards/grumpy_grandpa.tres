@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="2_sigil_script"]
+[ext_resource type="Resource" path="res://data/sigils/spiteful.tres" id="3_spiteful"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"grumpy_grandpa"
+display_name = "Papy rouspéteur"
+attack = 1
+health = 3
+sacrifice_cost = 1
+sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_spiteful")])
+price = 3
