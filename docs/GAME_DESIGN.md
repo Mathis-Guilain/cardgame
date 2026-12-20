@@ -27,7 +27,7 @@ Histoire : un vieux monsieur a perdu un enfant et a essayé de le mettre dans un
 - Main de départ : **5 cartes du deck**. Ensuite la main **n'a pas de limite**.
 - Pioche : à chaque tour, **1 carte du deck ET 1 Ordure** (décision de Mathis après le premier test : le choix « deck ou Ordure » rendait le jeu trop dur). Si le deck et la défausse sont vides, seulement l'Ordure. Certains sigils peuvent faire piocher des cartes en plus.
   - On pioche **aussi au tour 1**, en plus de la main de départ.
-- On peut **défausser sa main** et repiocher 5 cartes en **sacrifiant une carte du terrain** (impossible au tour 1).
+- ~~Défausser sa main en sacrifiant une carte~~ : **retiré** (Mathis, après test : il n'aimait pas cette option).
 - Si la pioche est vide, la défausse est mélangée et devient la pioche.
 - Pendant un combat, les cartes **mortes ou sacrifiées vont dans la défausse**. Après le combat, le deck revient **intact**.
 
@@ -126,7 +126,9 @@ Variantes d'Infirmier proposées par Mathis (noms provisoires) :
 **La mécanique « Cage » a été refusée. Ne pas l'implémenter.**
 Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition à Mathis avant de le coder.
 
-## 5. Structure d'une zone (zones 2 à 6)
+## 5. Structure d'une zone (zones 1 à 6)
+
+La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test » devient la zone 1). Ses particularités sont dans « Zone 1 : détails ».
 
 - **5 combats puis un mini-boss** (Mathis, après test : 7 combats, c'était trop long).
 - Entre deux combats : **choix entre 2 événements** (coffre, boutique, autel, amélioration). Au moins **un autel et une amélioration garantis avant le boss**.
@@ -139,17 +141,16 @@ Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition
 - Après chaque mini-boss : le joueur choisit **1 carte ennemie sur 3**. Les 2 autres reviennent corrompues dans la zone suivante.
 
 ### Boutique (propositions de Claude validées par Mathis, étape 5)
-- Événement des zones 2 à 6. Tenue par un **personnage différent dans chaque zone** (phrase d'accueil en brouillon).
+- Événement de toutes les zones. Tenue par un **personnage différent dans chaque zone** (phrase d'accueil en brouillon). En zone 1, c'est **l'enfant marchand** (Mathis).
 - Vend **3 cartes de la zone en cours** tirées au hasard, au prix indiqué sur chaque carte. Chaque carte proposée ne s'achète qu'une fois ; on achète autant que l'argent le permet.
 - Deux **services** à prix fixe :
   - **retirer une carte** de son deck (jamais l'hermine) ;
   - acheter une **Ordure dorée** : une Ordure (0/1, coût 0, sans sigil) qui fait **partie du deck** : elle se pioche avec les autres cartes et, quand elle meurt, va dans la défausse comme une carte normale.
 - Provisoire (choix de Claude) : chaque service **une fois par visite**, au prix de **2**.
 - **Pas de revente**.
-- Pour tester avant la zone 2 : une **zone de test** utilise la structure des zones 2 à 6 avec les cartes de la zone 1.
 
 ### Coffre (propositions de Claude validées par Mathis, étape 5)
-- Événement des zones 2 à 6.
+- Événement de toutes les zones (zone 1 comprise).
 - Il propose **3 cartes de la zone** tirées au hasard (les mêmes cartes que la boutique) ; le joueur en **garde 1, gratuitement**.
 - **Aucun risque** : un coffre est toujours une récompense (pas de piège, jamais vide).
 - Affichage : un coffre en 3D apparaît sur la table et s'ouvre, les 3 cartes en sortent, le joueur clique celle qu'il garde, les deux autres retournent dans le coffre.
@@ -196,10 +197,10 @@ Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition
 
 1. **Stand** devant le garage. Gameplay normal. 3-4 combats puis mini-boss : le vieux monsieur (on découvre les cartes étranges, on récupère l'hermine). Pas de pénalité de défaite.
    Précisions de Mathis (étape 4) :
-   - **2 combats** puis le vieux monsieur (Mathis : 3 combats, c'était trop long). Visiteurs : « Un enfant curieux » puis « Un collectionneur ».
+   - **5 combats** puis le vieux monsieur, avec **un choix de 2 événements** entre deux combats (boutique, coffre, autel, amélioration), comme les autres zones (Mathis, après test). Visiteurs : « Un enfant curieux », « Une maman pressée », « Un collectionneur », puis à nouveau la maman et le collectionneur (brouillon : à remplacer par de nouveaux visiteurs).
    - Adversaires : des **enfants et des adultes qui visitent le stand**. Ils jouent **les mêmes cartes que le joueur** (cartes de base).
    - Récompense d'un combat gagné : **seulement des bonbons**.
-   - Les bonbons servent chez un **marchand** : un enfant qui vend ses cartes (voir « Zone 1 : détails »).
+   - Les bonbons servent à la **boutique**, tenue par un enfant marchand (voir « Zone 1 : détails »).
    - Le **vieux monsieur** n'est pas une carte : c'est l'adversaire. Il joue des cartes normales, puis **ajoute des versions étranges des cartes que le joueur possède**, et le ton du combat change (plus sombre).
    - L'**hermine** est récupérée **après** la victoire contre le vieux monsieur. Elle n'est pas très forte, on pourra l'améliorer plus tard. Elle ne quitte jamais le deck (elle ne part que par l'histoire).
    - Dialogues (hermine, répliques après défaite) : brouillons écrits par Claude, à réécrire plus tard.
@@ -212,7 +213,7 @@ Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition
 
 ### Zone 1 : détails (propositions de Claude validées par Mathis, étape 4)
 
-**Cartes de la zone 1** (obtenues chez le marchand) :
+**Cartes de la zone 1** (vendues à la boutique, trouvées dans les coffres) :
 | Carte | Attaque/PV | Coût | Sigil | Prix (bonbons) |
 |---|---|---|---|---|
 | Marchande de glaces | 1/2 | 0 | Radin | 2 |
@@ -224,17 +225,17 @@ Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition
 
 **Bonbons** (Mathis, après test) : **aucun bonbon fixe** par victoire. On ne gagne que l'écart au-delà de 7 et les bonbons des Radin. Vaut pour toutes les zones.
 
-**Marchand** (un enfant) : il apparaît après chacun des combats normaux et propose 3 cartes de la zone 1. On les **achète** avec des bonbons, **sans échange** (Mathis, après test : l'échange était superflu). Comme à la boutique : chaque carte proposée ne s'achète qu'une fois, et on achète autant que l'argent le permet. Il peut aussi ne rien acheter.
+**Boutique de la zone 1** : tenue par **l'enfant marchand** (Mathis). Elle fonctionne comme la boutique des autres zones (voir « Boutique »). Il n'y a plus de marchand séparé ni d'échange.
 
 **Vieux monsieur (mini-boss)** : plus coriace (Mathis) : il commence avec deux Chevaliers à la casserole qui bloquent. Il pose ensuite des cartes normales. À partir du **tour 2** (changement de Mathis : plus tôt, pour qu'on ne les rate pas), il pose des **copies étranges** de cartes du deck du joueur, choisies au hasard (jamais l'hermine) : **+1 ATK et +1 PV**, mêmes sigils, un nom plus inquiétant (ex. « Chevalier sans visage ») et une couleur sombre. Chaque carte étrange **arrive d'abord sous l'apparence de la carte normale**, puis **mute** sous les yeux du joueur (Mathis). La **première** mute plus lentement et de façon plus marquée, la lumière baisse et une réplique sombre s'affiche ; les suivantes mutent plus vite (choix de Claude, à confirmer).
 
-**Balance** (Mathis) : elle ne bouge pas à chaque coup ; elle est mise à jour à la fin de l'attaque du joueur et à la fin du tour de l'adversaire, avec une animation marquée (le fléau oscille, le chiffre grossit, l'écart du tour s'affiche). Les règles ne changent pas : la vérification de victoire se fait toujours à ces deux moments.
+**Balance** (Mathis) : elle ne bouge pas à chaque coup ; elle est mise à jour à la fin de l'attaque du joueur et à la fin du tour de l'adversaire, avec une animation marquée (le fléau oscille, le chiffre grossit, l'écart du tour s'affiche). Les règles ne changent pas : la vérification de victoire se fait toujours à ces deux moments. Après test (Mathis) : la caméra **zoome sur la balance** pendant qu'elle bouge, puis revient ; chaque camp a son plateau (ennemi au fond, joueur devant, sans étiquette) et y reçoit **un bonbon par point marqué** ; on ne retire jamais de bonbon quand l'autre camp marque, et le fléau penche selon l'écart. Un plateau plein (18 bonbons) : les suivants **tombent au pied de la balance** (affichage seulement). Les plateaux sont vidés à chaque nouveau combat. Le chiffre est remplacé par un **cadran à aiguille** au sommet de la balance : l'aiguille part du centre et s'approche d'une **zone rouge** à chaque bout (±7).
 
 **Rythme** (Mathis) : jeu ralenti pour mettre en valeur les animations et aider à comprendre ; chaque fin de tour annonce « Tes cartes attaquent ! » puis « Au tour de l'adversaire… ».
 
 **Fin de zone 1** (étape 4.4) : le vieux monsieur range ses cartes et rentre dans le garage ; une carte reste sur la table : l'hermine, qui se présente dans une scène de dialogue (texte qui s'écrit, clic pour avancer), puis rejoint le deck. Dialogue : brouillon de Claude dans `data/dialogues/zone1_ermine_intro.tres`, à réécrire.
 
-**Hermine** : **1/2, coût 0, sans sigil**. Ne peut **pas être sacrifiée** (ni pour payer un coût, ni pour défausser la main) ni échangée. Si elle meurt en combat, elle va à la défausse comme une autre carte et revient au combat suivant.
+**Hermine** : **1/2, coût 0, sans sigil**. Ne peut **pas être sacrifiée** (ni pour payer un coût, ni à l'autel) ni retirée du deck. Si elle meurt en combat, elle va à la défausse comme une autre carte et revient au combat suivant.
 
 ## 8. Personnages
 

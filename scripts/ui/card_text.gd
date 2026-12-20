@@ -13,6 +13,15 @@ static func sigil_names(data: CardData) -> String:
 	return ", ".join(names)
 
 
+## Nom, stats et sigils sur quelques lignes (boutons des panneaux).
+static func summary(card: CardData) -> String:
+	var text: String = "%s\nATK %d   PV %d" % [card.display_name, card.attack, card.health]
+	var sigils: String = sigil_names(card)
+	if sigils != "":
+		text += "\n" + sigils
+	return text
+
+
 ## Coût lisible : « Gratuit » ou « Coût : 2 sacrifices ».
 static func cost(data: CardData) -> String:
 	var amount: int = data.sacrifice_cost

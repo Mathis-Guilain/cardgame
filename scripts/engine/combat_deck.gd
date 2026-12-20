@@ -82,17 +82,6 @@ func discard(card: CardInstance) -> void:
 	card_discarded.emit(card)
 
 
-## Défausse toute la main puis pioche 5 cartes du deck.
-## Les conditions (sacrifice d'une carte du terrain, pas au tour 1) sont vérifiées par Combat.
-func discard_hand_and_redraw() -> void:
-	var old_hand: Array[CardInstance] = hand.duplicate()
-	hand.clear()
-	for card: CardInstance in old_hand:
-		discard(card)
-	for i: int in STARTING_HAND_SIZE:
-		draw_from_deck()
-
-
 func is_trash(card: CardInstance) -> bool:
 	return card.data == _trash_card
 

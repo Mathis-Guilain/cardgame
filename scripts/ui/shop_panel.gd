@@ -127,7 +127,7 @@ func _refresh() -> void:
 	for card: CardData in run.shop_offer:
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(190, 120)
-		button.text = "%s\n%s\nPrix : %d %s" % [MerchantPanel._card_summary(card), CardText.cost(card), card.price, currency]
+		button.text = "%s\n%s\nPrix : %d %s" % [CardText.summary(card), CardText.cost(card), card.price, currency]
 		button.tooltip_text = CardText.tooltip(CardInstance.new(card))
 		button.disabled = not run.can_buy_card(card)
 		button.pressed.connect(buy.bind(card))

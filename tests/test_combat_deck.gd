@@ -149,18 +149,6 @@ func test_take_from_hand() -> void:
 	check_eq(cards.hand.size(), 0, "main vide")
 
 
-func test_discard_hand_and_redraw() -> void:
-	var cards := CombatDeck.new(starter(), trash(), seeded_rng())
-	cards.draw_starting_hand()
-	cards.draw_trash()
-	var old_hand: Array[CardInstance] = cards.hand.duplicate()
-	cards.discard_hand_and_redraw()
-	check_eq(cards.hand.size(), 5, "5 nouvelles cartes")
-	check_eq(cards.discard_pile.size(), 5, "les 5 cartes du deck défaussées (l'Ordure a disparu)")
-	for card: CardInstance in cards.hand:
-		check(not old_hand.has(card), "aucune ancienne carte dans la nouvelle main")
-
-
 func test_combat_does_not_modify_deck_data() -> void:
 	var deck := starter()
 	var combat := Combat.new(deck, trash(), seeded_rng())

@@ -267,38 +267,3 @@ func test_dead_player_card_goes_to_discard_during_turn() -> void:
 
 
 # --- Défausse de la main contre un sacrifice -----------------------------------
-
-func test_cannot_discard_hand_on_turn_one() -> void:
-	var combat := combat_in_play_phase(deck_of(make_data(1, 1)))
-	var card: CardInstance = combat.player_cards.hand[0]
-	combat.play_card(card, 0)
-	check(not combat.discard_hand_for_sacrifice(0), "interdit au tour 1")
-	check(combat.board.get_card(P, 0) == card, "la carte reste sur le terrain")
-	check_eq(combat.player_cards.hand.size(), 6, "la main n'a pas changé (7 - 1 posée)")
-
-
-func test_cannot_discard_hand_without_card_on_lane() -> void:
-	var combat := combat_in_play_phase(deck_of(make_data(1, 1)))
-	combat.end_turn()
-	combat.draw_turn()
-	var size_before: int = combat.player_cards.hand.size()
-	check(not combat.discard_hand_for_sacrifice(0), "rien à sacrifier dans le couloir 0")
-	check_eq(combat.player_cards.hand.size(), size_before, "la main n'a pas changé")
-
-
-func test_discard_hand_for_sacrifice_from_turn_two() -> void:
-	var combat := combat_in_play_phase(deck_of(make_data(0, 5), 20))
-	var sacrificed: CardInstance = combat.player_cards.hand[0]
-	combat.play_card(sacrificed, 2)
-	combat.end_turn()
-	combat.draw_turn()
-	var old_hand: Array[CardInstance] = combat.player_cards.hand.duplicate()
-	check(combat.discard_hand_for_sacrifice(2), "autorisé au tour 2")
-	check(combat.board.is_lane_free(P, 2), "la carte sacrifiée quitte le terrain")
-	check(combat.player_cards.discard_pile.has(sacrificed), "elle va dans la défausse")
-	check_eq(combat.player_cards.hand.size(), 5, "5 nouvelles cartes en main")
-	for card: CardInstance in old_hand:
-		if combat.player_cards.is_trash(card):
-			check(not combat.player_cards.discard_pile.has(card), "les Ordures de l'ancienne main disparaissent")
-		else:
-			check(combat.player_cards.discard_pile.has(card), "l'ancienne main est défaussée")

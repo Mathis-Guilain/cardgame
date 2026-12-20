@@ -17,14 +17,21 @@ const WIN_GAP: int = 7
 
 var value: int = 0
 
+## Total des points marqués par chaque camp pendant le combat (pour l'affichage :
+## les bonbons posés sur chaque plateau). N'interviennent pas dans les règles.
+var player_points: int = 0
+var enemy_points: int = 0
+
 
 ## Dégâts directs infligés par le joueur : la balance penche vers lui.
 func add_player_damage(amount: int) -> void:
+	player_points += maxi(amount, 0)
 	_shift(amount)
 
 
 ## Dégâts directs infligés par l'ennemi : la balance penche vers lui.
 func add_enemy_damage(amount: int) -> void:
+	enemy_points += maxi(amount, 0)
 	_shift(-amount)
 
 

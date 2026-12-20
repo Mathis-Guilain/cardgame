@@ -27,11 +27,21 @@ func finish_current(run: ZoneRun, player_wins: bool, extra_gap: int = 0) -> Comb
 	return combat
 
 
+## Passe l'événement d'après-combat sans rien y faire (on entre dans la boutique et on part).
+func skip_event(run: ZoneRun) -> void:
+	var forced: Array[int] = [ZoneRun.EventType.SHOP]
+	run.event_choices = forced
+	run.choose_event(ZoneRun.EventType.SHOP)
+	run.leave_event()
+
+
 func test_zone_1_data() -> void:
 	var zone := load(ZONE_1) as ZoneData
-	check_eq(zone.encounters.size(), 2, "2 combats avant le vieux monsieur")
+	check_eq(zone.encounters.size(), 5, "5 combats avant le vieux monsieur")
+	check(zone.shop_line != "", "l'enfant marchand tient la boutique")
+	check(zone.golden_trash_card != null, "la boutique vend l'Ordure dorée")
 	check(zone.boss != null and zone.boss.opponent_name == "Le vieux monsieur", "mini-boss : le vieux monsieur")
-	check_eq(zone.merchant_cards.size(), 6, "6 cartes chez le marchand")
+	check_eq(zone.merchant_cards.size(), 6, "6 cartes de la zone")
 	check_eq(zone.win_bonus, 0, "aucun bonbon fixe par victoire")
 	for card: CardData in zone.merchant_cards:
 		check(card.price > 0, "%s a un prix" % card.display_name)
@@ -57,18 +67,18 @@ func test_run_starts_on_first_combat_with_starter_deck() -> void:
 	check_eq(run.current_enemy().opponent_name, "Un enfant curieux", "premier visiteur")
 
 
-func test_win_gives_candies_and_opens_merchant() -> void:
+func test_win_gives_candies_and_opens_event_choice() -> void:
 	var run := new_run()
 	finish_current(run, true, 2)
 	check_eq(run.money, 2, "seulement les 2 points d'écart au-delà de 7")
-	check_eq(run.stage, ZoneRun.Stage.MERCHANT, "le marchand arrive")
-	check_eq(run.merchant_offer.size(), 3, "il propose 3 cartes")
+	check_eq(run.stage, ZoneRun.Stage.EVENT_CHOICE, "choix d'événement")
+	check_eq(run.event_choices.size(), 2, "2 événements proposés")
 
 
 func test_defeat_replays_same_combat_without_penalty() -> void:
 	var run := new_run()
 	finish_current(run, true)
-	run.leave_merchant()
+	skip_event(run)
 	var money_before: int = run.money
 	finish_current(run, false)
 	check_eq(run.stage, ZoneRun.Stage.COMBAT, "toujours en combat")
@@ -78,35 +88,12 @@ func test_defeat_replays_same_combat_without_penalty() -> void:
 	check_eq(run.defeats_on_current, 1, "défaite comptée")
 
 
-func test_merchant_sells_cards() -> void:
-	var run := new_run()
-	run.money = 10
-	finish_current(run, true)
-	var first: CardData = run.merchant_offer[0]
-	var second: CardData = run.merchant_offer[1]
-	check(run.buy_from_merchant(first), "achat accepté")
-	check(run.deck.has(first), "la carte achetée est dans le deck")
-	check_eq(run.deck.size(), 16, "une carte de plus, rien n'est donné")
-	check_eq(run.money, 10 - first.price, "le prix est payé")
-	check(not run.buy_from_merchant(first), "chaque carte une seule fois")
-	check(run.buy_from_merchant(second), "on peut en acheter plusieurs")
-	check_eq(run.deck.size(), 17, "deux cartes achetées")
-
-
-func test_merchant_refuses_without_enough_candies() -> void:
-	var run := new_run()
-	finish_current(run, true)
-	run.money = 0
-	check(not run.buy_from_merchant(run.merchant_offer[0]), "pas assez de bonbons")
-	check_eq(run.deck.size(), 15, "rien n'a changé")
-
-
 func test_full_zone_ends_with_ermine_in_deck() -> void:
 	var run := new_run()
 	for i: int in run.zone.encounters.size():
 		finish_current(run, true)
-		check_eq(run.stage, ZoneRun.Stage.MERCHANT, "marchand après le combat %d" % (i + 1))
-		run.leave_merchant()
+		check_eq(run.stage, ZoneRun.Stage.EVENT_CHOICE, "événement après le combat %d" % (i + 1))
+		skip_event(run)
 	check(run.is_boss_fight(), "puis le mini-boss")
 	finish_current(run, false)
 	check(run.is_boss_fight(), "défaite contre le boss : on le rejoue")
@@ -142,17 +129,4 @@ func test_ermine_cannot_pay_a_sacrifice_cost() -> void:
 	combat.play_card(ermine_card, 0)
 	check_eq(combat.sacrificable_count(), 0, "l'hermine ne compte pas comme sacrifice")
 	check(not combat.play_card(mage_card, 1, [0]), "on ne peut pas la sacrifier")
-	check(combat.board.get_card(P, 0) == ermine_card, "elle reste sur le terrain")
-
-
-func test_ermine_cannot_be_sacrificed_to_discard_hand() -> void:
-	var combat := ermine_combat()
-	var ermine_card: CardInstance = null
-	for card: CardInstance in combat.player_cards.hand:
-		if card.data.id == &"ermine":
-			ermine_card = card
-	combat.play_card(ermine_card, 0)
-	combat.end_turn()
-	combat.draw_turn()
-	check(not combat.discard_hand_for_sacrifice(0), "défausse de la main refusée")
 	check(combat.board.get_card(P, 0) == ermine_card, "elle reste sur le terrain")

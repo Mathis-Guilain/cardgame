@@ -1,11 +1,12 @@
 class_name ZoneRun
 extends RefCounted
-## Le parcours d'une zone : combats normaux, marchand entre deux combats, mini-boss.
+## Le parcours d'une zone : combats normaux, un événement entre deux combats, mini-boss.
 ##
-## Zone 1 (GAME_DESIGN.md, section 7) :
-##   combat 1 → marchand → combat 2 → marchand → combat 3 → marchand → vieux monsieur
-##   Victoire : +bonbons (bonus fixe de la zone + money_earned() du combat).
-##   Défaite : aucune pénalité, on rejoue le même combat.
+## (GAME_DESIGN.md, sections 5 et 7) :
+##   combat → choix de 2 événements (boutique, coffre, autel, amélioration) → combat…
+##   → mini-boss (zone 1 : le vieux monsieur)
+##   Victoire : +bonbons (seulement l'écart au-delà de 7, voir money_earned()).
+##   Défaite en zone 1 : aucune pénalité, on rejoue le même combat.
 ##   Victoire contre le mini-boss : la carte de récompense (l'hermine) rejoint le deck.
 ##
 ## Zones 2 à 6 (section 5) : entre deux combats, le joueur choisit entre 2 événements
@@ -16,7 +17,7 @@ extends RefCounted
 signal stage_changed(stage: int)
 signal money_changed(money: int)
 
-enum Stage { COMBAT, MERCHANT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR, UPGRADE }
+enum Stage { COMBAT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR, UPGRADE }
 enum UpgradeStat { ATTACK, HEALTH }
 
 ## Événements possibles entre deux combats (zones 2 à 6).
@@ -36,7 +37,7 @@ const EVENT_CHOICE_SIZE: int = 2
 var zone: ZoneData
 var rng: RandomNumberGenerator
 
-## Cartes du joueur (sa collection). Modifiée par le marchand et les récompenses.
+## Cartes du joueur (sa collection). Modifiée par les événements et les récompenses.
 var deck: Array[CardData] = []
 var money: int = 0
 var stage: int = Stage.COMBAT
@@ -46,9 +47,6 @@ var encounter_index: int = 0
 
 ## Nombre de défaites sur le combat en cours (pour varier les répliques).
 var defeats_on_current: int = 0
-
-## Cartes proposées par le marchand pendant la visite en cours.
-var merchant_offer: Array[CardData] = []
 
 
 ## Événements proposés au choix (EventType).
@@ -111,10 +109,7 @@ func finish_combat(combat: Combat) -> void:
 			deck.append(zone.reward_card)
 		_set_stage(Stage.ZONE_DONE)
 		return
-	if zone.between_combats == ZoneData.BetweenCombats.EVENTS:
-		_open_event_choice()
-	else:
-		_open_merchant()
+	_open_event_choice()
 
 
 ## Nombre de combats normaux gagnés (= lumières allumées).
@@ -324,51 +319,19 @@ func _open_chest() -> void:
 	_set_stage(Stage.CHEST)
 
 
-## Quitte l'événement en cours (marchand, boutique, coffre, autel, amélioration) : passe au combat suivant.
+## Quitte l'événement en cours (boutique, coffre, autel, amélioration) : passe au combat suivant.
 ## Le coffre ne se quitte qu'après avoir gardé une carte.
 func leave_event() -> void:
-	if not [Stage.MERCHANT, Stage.SHOP, Stage.CHEST, Stage.ALTAR, Stage.UPGRADE].has(stage):
+	if not [Stage.SHOP, Stage.CHEST, Stage.ALTAR, Stage.UPGRADE].has(stage):
 		return
 	if stage == Stage.CHEST and chest_taken == null and not chest_offer.is_empty():
 		return
-	merchant_offer.clear()
 	shop_offer.clear()
 	chest_offer.clear()
 	chest_taken = null
 	event_choices.clear()
 	encounter_index += 1
 	_set_stage(Stage.COMBAT)
-
-
-# --- Marchand -----------------------------------------------------------------
-
-## Vrai si le joueur peut acheter `card` au marchand (proposée, assez d'argent).
-func can_buy_from_merchant(card: CardData) -> bool:
-	return stage == Stage.MERCHANT and merchant_offer.has(card) and money >= card.price
-
-
-## Achat au marchand : la carte rejoint le deck, chaque carte proposée une seule fois.
-func buy_from_merchant(card: CardData) -> bool:
-	if not can_buy_from_merchant(card):
-		return false
-	deck.append(card)
-	merchant_offer.erase(card)
-	_add_money(-card.price)
-	return true
-
-
-## Quitte le marchand : passe au combat suivant (ou au mini-boss).
-func leave_merchant() -> void:
-	if stage == Stage.MERCHANT:
-		leave_event()
-
-
-func _open_merchant() -> void:
-	var pool: Array[CardData] = zone.merchant_cards.duplicate()
-	merchant_offer.clear()
-	while not pool.is_empty() and merchant_offer.size() < zone.merchant_offer_size:
-		merchant_offer.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
-	_set_stage(Stage.MERCHANT)
 
 
 func _add_money(amount: int) -> void:

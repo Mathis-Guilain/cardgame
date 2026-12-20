@@ -63,7 +63,7 @@ func test_full_combat_on_table_ends() -> void:
 	check(table._continue_button.visible, "le bouton Continuer apparaît")
 	check(table._end_label.visible, "le message de fin s'affiche")
 	table._on_continue_pressed()
-	check(table.combat.phase != Combat.Phase.ENDED or table._merchant.visible, "on passe à la suite")
+	check(table.combat.phase != Combat.Phase.ENDED or table._event_panel.visible, "on passe à la suite")
 	table.queue_free()
 
 
@@ -98,17 +98,18 @@ func test_whole_zone_through_table_with_a_purchase() -> void:
 	for i: int in count:
 		check(table._opponent_label.text.begins_with("Combat %d/%d" % [i + 1, count]), "titre du combat %d" % (i + 1))
 		force_end(table, true)
-		var merchant: MerchantPanel = table._merchant
-		check(merchant.visible, "le marchand s'ouvre après le combat %d" % (i + 1))
+		check(table._event_panel.visible, "choix d'événement après le combat %d" % (i + 1))
 		if i == 0:
-			var wanted: CardData = table.run.merchant_offer[0]
-			var size_before: int = table.run.deck.size()
-			merchant.buy(wanted)
+			var forced: Array[int] = [ZoneRun.EventType.SHOP]
+			table.run.event_choices = forced
+			table._on_event_chosen(ZoneRun.EventType.SHOP)
+			var wanted: CardData = table.run.shop_offer[0]
+			table._shop.buy(wanted)
 			check(table.run.deck.has(wanted), "la carte achetée est dans le deck")
-			check_eq(table.run.deck.size(), size_before + 1, "rien n'est donné en échange")
 			check_eq(table._money_label.text.contains(str(table.run.money)), true, "l'argent affiché est à jour")
-		merchant.left.emit()
-		check(not merchant.visible, "le marchand se ferme")
+			table._shop.left.emit()
+		else:
+			table._demo_skip_event()
 		check_eq(table.combat.phase, Combat.Phase.DRAW, "le combat suivant commence")
 	check(table._opponent_label.text.begins_with("Mini-boss"), "puis le mini-boss")
 	force_end(table, true)
@@ -124,6 +125,7 @@ func test_whole_zone_through_table_with_a_purchase() -> void:
 		guard += 1
 	check(speakers.has("Hermine"), "c'est bien l'hermine qui parle")
 	check(table._zone_done_panel.visible, "zone terminée")
+	check(table._zone_done_label.text.contains("zone 2"), "la zone 2 arrive bientôt")
 	check(table.run.deck.has(load("res://data/cards/ermine.tres") as CardData), "l'hermine est dans le deck")
 	table._new_run()
 	check_eq(table.run.encounter_index, 0, "Recommencer : retour au premier combat")
@@ -155,9 +157,11 @@ func test_selected_card_is_raised_and_target_lanes_glow() -> void:
 func test_balance_tilts_with_value() -> void:
 	var table := open_table()
 	table._show_balance(3)
-	check(table._scale_beam.rotation.z < 0.0, "+3 : le fléau penche côté joueur")
+	check(table._scale_beam.rotation.x > 0.0, "+3 : le fléau penche vers le joueur (devant)")
+	check(table._needle.rotation.z > 0.0, "+3 : l'aiguille penche côté joueur")
 	table._show_balance(-3)
-	check(table._scale_beam.rotation.z > 0.0, "−3 : le fléau penche côté ennemi")
+	check(table._scale_beam.rotation.x < 0.0, "−3 : le fléau penche vers l'ennemi (au fond)")
+	check(table._needle.rotation.z < 0.0, "−3 : l'aiguille penche côté ennemi")
 	table.queue_free()
 
 
@@ -165,7 +169,7 @@ func test_first_strange_card_darkens_the_room() -> void:
 	var table := open_table()
 	for i: int in table.run.zone.encounters.size():
 		force_end(table, true)
-		table._merchant.left.emit()
+		table._demo_skip_event()
 	check(table.run.is_boss_fight(), "combat contre le vieux monsieur")
 	var light_before: float = table._lamp.light_energy
 	var turns: int = 0
@@ -190,10 +194,10 @@ func test_first_strange_card_darkens_the_room() -> void:
 	table.queue_free()
 
 
-func test_test_zone_events_shop_and_lights() -> void:
+func test_zone_1_events_shop_and_lights() -> void:
 	var table := open_table()
 	var cards: Array[CardData] = table.STARTER_DECK.cards.duplicate()
-	table._new_run(table.ZONE_TEST, cards, 30)
+	table._new_run(table.ZONE_1, cards, 30)
 	var lit: Array[int] = []
 	for bulb: MeshInstance3D in table._lights:
 		if bulb.visible:
@@ -225,24 +229,6 @@ func test_test_zone_events_shop_and_lights() -> void:
 	table.queue_free()
 
 
-func test_zone_done_leads_to_test_zone_keeping_deck() -> void:
-	var table := open_table()
-	table.run.money = 5
-	for i: int in table.run.zone.encounters.size():
-		force_end(table, true)
-		table._merchant.left.emit()
-	force_end(table, true)
-	while table._dialogue.visible:
-		table._dialogue.advance()
-	var deck: Array[CardData] = table.run.deck.duplicate()
-	var money: int = table.run.money
-	table._on_next_zone_pressed()
-	check(table.run.zone == table.ZONE_TEST, "zone de test")
-	check_eq(table.run.deck, deck, "le deck (avec l'hermine) est gardé")
-	check_eq(table.run.money, money, "l'argent est gardé (provisoire)")
-	table.queue_free()
-
-
 func test_balance_moves_only_at_checkpoints() -> void:
 	var table := open_table()
 	table._on_draw_pressed()
@@ -253,7 +239,8 @@ func test_balance_moves_only_at_checkpoints() -> void:
 	table._balance_checkpoint()
 	table._run_queue()
 	check_eq(table._shown_balance, 2, "mise à jour au point de contrôle")
-	check_eq(table._scale_label.text, "+2", "chiffre à jour")
+	check(table._needle.rotation.z > 0.0, "l'aiguille a bougé")
+	check_eq(table._candies[1].size(), 2, "2 bonbons sur le plateau du joueur")
 	table.queue_free()
 
 
@@ -267,19 +254,10 @@ func test_balance_shows_final_value_after_each_turn() -> void:
 	table.queue_free()
 
 
-func test_zone_test_shortcut_starts_without_ermine() -> void:
-	var table := open_table()
-	var no_cards: Array[CardData] = []
-	table._new_run(table.ZONE_TEST, no_cards, 10)
-	check(table.run.zone == table.ZONE_TEST, "zone de test lancée")
-	check(not table.run.deck.has(load("res://data/cards/ermine.tres") as CardData), "pas d'hermine avant le vieux monsieur")
-	table.queue_free()
-
-
 func test_chest_on_table() -> void:
 	var table := open_table()
 	var no_cards: Array[CardData] = []
-	table._new_run(table.ZONE_TEST, no_cards, 0)
+	table._new_run(table.ZONE_1, no_cards, 0)
 	force_end(table, true)
 	var forced_chest: Array[int] = [ZoneRun.EventType.CHEST]  # tirage au hasard : on l'impose
 	table.run.event_choices = forced_chest
@@ -299,7 +277,7 @@ func test_chest_on_table() -> void:
 func test_altar_on_table() -> void:
 	var table := open_table()
 	var no_cards: Array[CardData] = []
-	table._new_run(table.ZONE_TEST, no_cards, 0)
+	table._new_run(table.ZONE_1, no_cards, 0)
 	force_end(table, true)
 	var forced: Array[int] = [ZoneRun.EventType.ALTAR]
 	table.run.event_choices = forced
@@ -336,7 +314,7 @@ func test_altar_on_table() -> void:
 func test_upgrade_bench_on_table() -> void:
 	var table := open_table()
 	var no_cards: Array[CardData] = []
-	table._new_run(table.ZONE_TEST, no_cards, 0)
+	table._new_run(table.ZONE_1, no_cards, 0)
 	force_end(table, true)
 	var forced: Array[int] = [ZoneRun.EventType.UPGRADE]
 	table.run.event_choices = forced
@@ -414,7 +392,7 @@ func choice_node(table: Node, card_id: StringName) -> Card3D:
 func test_altar_by_clicking_cards_on_table() -> void:
 	var table := open_table()
 	var no_cards: Array[CardData] = []
-	table._new_run(table.ZONE_TEST, no_cards, 0)
+	table._new_run(table.ZONE_1, no_cards, 0)
 	force_end(table, true)
 	var forced: Array[int] = [ZoneRun.EventType.ALTAR]
 	table.run.event_choices = forced
@@ -445,7 +423,7 @@ func test_altar_by_clicking_cards_on_table() -> void:
 func test_bench_by_clicking_cards_on_table() -> void:
 	var table := open_table()
 	var no_cards: Array[CardData] = []
-	table._new_run(table.ZONE_TEST, no_cards, 0)
+	table._new_run(table.ZONE_1, no_cards, 0)
 	force_end(table, true)
 	var forced: Array[int] = [ZoneRun.EventType.UPGRADE]
 	table.run.event_choices = forced
@@ -458,4 +436,40 @@ func test_bench_by_clicking_cards_on_table() -> void:
 	check_eq(table.run.deck[mage.get_meta("deck_index")].health_bonus, 1, "+1 PV")
 	table._upgrade_panel.left.emit()
 	check(table._choice_nodes.is_empty(), "les cartes sont rangées en partant")
+	table.queue_free()
+
+
+func test_candies_pile_up_for_each_side() -> void:
+	var table := open_table()
+	var points: Array[int] = [0, 3]
+	table._show_balance(3, points)
+	check_eq(table._candies[1].size(), 3, "3 bonbons sur le plateau du joueur")
+	check_eq(table._candies[0].size(), 0, "aucun côté ennemi")
+	points = [5, 3]
+	table._show_balance(-2, points)
+	check_eq(table._candies[1].size(), 3, "les bonbons du joueur restent quand l'ennemi marque")
+	check_eq(table._candies[0].size(), 5, "5 bonbons côté ennemi")
+	points = [30, 3]
+	table._show_balance(-27, points)
+	check_eq(table._candies[0].size(), table.PAN_CAPACITY, "plateau plein")
+	check_eq(table._floor_candies.size(), 30 - table.PAN_CAPACITY, "le reste tombe au pied de la balance")
+	check(table._camera.transform.is_equal_approx(table._camera_home), "en mode instantané, pas de zoom")
+	table._new_combat()
+	check_eq(table._candies[0].size() + table._candies[1].size() + table._floor_candies.size(), 0, "nouveau combat : plus de bonbons")
+	table.queue_free()
+
+
+func test_checkpoint_keeps_player_candies_when_enemy_scores() -> void:
+	var table := open_table()
+	table._on_draw_pressed()
+	var balance: Balance = table.combat.board.balance
+	balance.add_player_damage(4)
+	table._balance_checkpoint()
+	table._run_queue()
+	balance.add_enemy_damage(3)
+	table._balance_checkpoint()
+	table._run_queue()
+	check_eq(table._candies[1].size(), 4, "4 bonbons du joueur")
+	check_eq(table._candies[0].size(), 3, "3 bonbons de l'ennemi")
+	check_eq(table._shown_balance, 1, "la balance montre l'écart (+1)")
 	table.queue_free()

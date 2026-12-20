@@ -40,7 +40,6 @@ var _player_lanes: Array[Button] = []
 var _hand_box: HBoxContainer
 var _draw_button: Button
 var _end_turn_button: Button
-var _discard_hand_button: Button
 var _cancel_button: Button
 var _restart_button: Button
 
@@ -75,14 +74,7 @@ func _on_hand_card_pressed(card: CardInstance) -> void:
 
 
 func _on_player_lane_pressed(lane: int) -> void:
-	var was_discarding: bool = input.mode == PlayInput.Mode.DISCARD_HAND
-	if input.press_player_lane(lane) and was_discarding:
-		journal.add("Main défaussée, 5 nouvelles cartes !")
-	_refresh()
-
-
-func _on_discard_hand_pressed() -> void:
-	input.start_discard_hand()
+	input.press_player_lane(lane)
 	_refresh()
 
 
@@ -129,7 +121,6 @@ func _refresh() -> void:
 
 	_draw_button.disabled = not input.can_draw()
 	_end_turn_button.disabled = not input.can_end_turn()
-	_discard_hand_button.disabled = not input.can_discard_hand()
 	_cancel_button.disabled = input.mode == PlayInput.Mode.NONE
 	_restart_button.visible = ended
 
@@ -234,7 +225,6 @@ func _build_ui() -> void:
 	main.add_child(actions)
 	_draw_button = _action_button(actions, "Piocher (1 carte + 1 Ordure)", _on_draw_pressed)
 	_end_turn_button = _action_button(actions, "Fin du tour", _on_end_turn_pressed)
-	_discard_hand_button = _action_button(actions, "Défausser ma main (sacrifice)", _on_discard_hand_pressed)
 	_cancel_button = _action_button(actions, "Annuler", _on_cancel_pressed)
 	_restart_button = _action_button(actions, "Rejouer", _new_combat)
 

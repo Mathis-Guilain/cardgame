@@ -1,7 +1,7 @@
 extends Node3D
 ## Table de combat en 3D (étapes 3 et 4.2). Affichage seulement : aucune règle ici.
 ##
-## Elle joue la zone 1 grâce à ZoneRun : combat → « Continuer » → marchand → combat
+## Elle joue la zone 1 grâce à ZoneRun : combat → « Continuer » → événement → combat
 ## suivant… jusqu'au vieux monsieur. Une défaite fait rejouer le même combat.
 ##
 ## Tout est construit en code (la scène ne contient qu'un nœud) :
@@ -16,7 +16,6 @@ const STARTER_DECK: DeckData = preload("res://data/decks/starter_deck.tres")
 const TRASH_CARD: CardData = preload("res://data/cards/trash.tres")
 const ZONE_1: ZoneData = preload("res://data/zones/zone_1.tres")
 ## Zone de test (structure des zones 2 à 6, étape 5), en attendant la zone 2.
-const ZONE_TEST: ZoneData = preload("res://data/zones/zone_test.tres")
 const LIGHT_ON := Color(1.0, 0.8, 0.35)
 const LIGHT_OFF := Color(0.12, 0.1, 0.09)
 
@@ -33,11 +32,23 @@ const DECK_POS := Vector3(2.9, 0.0, 1.25)
 const TRASH_POS := Vector3(2.9, 0.0, 0.2)
 const DISCARD_POS := Vector3(2.9, 0.0, -0.85)
 const ENEMY_SPAWN := Vector3(0.0, 1.2, -2.6)
-const SCALE_POS := Vector3(-2.55, 0.0, 0.2)
+const SCALE_POS := Vector3(-2.4, 0.0, 0.1)
+## Hauteur du fléau.
+const SCALE_HEIGHT: float = 1.1
+## Zoom sur la balance quand elle bouge : où se place la caméra, et où elle regarde.
+const SCALE_ZOOM_EYE := Vector3(-0.85, 2.1, 2.35)
+const SCALE_ZOOM_TARGET := Vector3(-2.35, 0.75, 0.15)
+## Bonbons : un par point marqué. Un plateau en porte au plus PAN_CAPACITY,
+## les suivants tombent au pied de la balance (au plus FLOOR_CAPACITY).
+const PAN_CAPACITY: int = 18
+const FLOOR_CAPACITY: int = 40
+## L'aiguille du cadran tourne plus que le fléau, pour bien se lire.
+const NEEDLE_MAX_ANGLE: float = 70.0
+const CANDY_COLORS: Array[Color] = [Color(1.0, 0.45, 0.65), Color(0.45, 0.8, 1.0), Color(1.0, 0.85, 0.3), Color(0.55, 0.95, 0.5), Color(0.85, 0.55, 1.0)]
 const SCALE_MAX_ANGLE: float = 22.0
 
 const JOURNAL_LINES: int = 6
-## Profondeur des 7 lumières de progression, au fond de la table.
+## Profondeur des lumières de progression, au fond de la table.
 const LIGHTS_Z: float = -1.55
 ## Coffre : posé au milieu de la table ; ses cartes sortent vers le joueur.
 const CHEST_POS := Vector3(0, 0, -0.5)
@@ -86,9 +97,19 @@ var _player_slots: Array[MeshInstance3D] = []
 var _enemy_slots: Array[MeshInstance3D] = []
 var _scale_beam: Node3D
 var _scale_pans: Array[Node3D] = []
-var _scale_label: Label3D
+## Aiguille du cadran (elle remplace le chiffre de la balance).
+var _needle: Node3D
+var _scale_base: Node3D
 ## Écart affiché quand la balance bouge (« +3 », « −2 ») : monte et s'efface.
-var _scale_delta_label: Label3D
+## Points déjà montrés en bonbons : [ennemi, joueur].
+var _shown_points: Array[int] = [0, 0]
+var _camera: Camera3D
+## Position normale de la caméra (on y revient après le zoom sur la balance).
+var _camera_home: Transform3D
+## Bonbons posés sur chaque plateau (0 = ennemi, au fond ; 1 = joueur, devant)
+## et bonbons tombés au pied de la balance.
+var _candies: Array = [[], []]
+var _floor_candies: Array[Node3D] = []
 ## Valeur actuellement montrée par la balance (elle ne bouge qu'en fin de tour).
 var _shown_balance: int = 0
 var _pile_labels: Dictionary = {}
@@ -101,12 +122,10 @@ var _tooltip: PanelContainer
 var _tooltip_label: Label
 var _draw_button: Button
 var _end_turn_button: Button
-var _discard_button: Button
 var _cancel_button: Button
 var _continue_button: Button
 var _opponent_label: Label
 var _money_label: Label
-var _merchant: MerchantPanel
 ## Fenêtre qui liste les cartes du deck ou de la défausse (clic sur la pile).
 var _pile_viewer: PileViewer
 var _zone_done_panel: PanelContainer
@@ -149,23 +168,16 @@ func _ready() -> void:
 	_build_world()
 	_build_hud()
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var demo: bool = args.has("--demo") or args.has("--demo-merchant") or args.has("--demo-boss") or args.has("--demo-outro") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade") or args.has("--demo-pile")
+	var demo: bool = args.has("--demo") or args.has("--demo-boss") or args.has("--demo-outro") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade") or args.has("--demo-pile") or args.has("--demo-scale")
 	if demo:
 		instant = true
-	if args.has("--zone-test") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade"):
-		# Deck de départ, sans l'hermine : elle ne se gagne qu'après le vieux monsieur.
-		_new_run(ZONE_TEST, [], 10)
+	if args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade"):
+		# Captures des événements : 10 bonbons pour avoir de quoi acheter.
+		_new_run(ZONE_1, [], 10)
 	else:
 		_new_run()
 	if args.has("--demo"):
 		_play_demo_turns(2)
-	elif args.has("--demo-merchant"):
-		# Capture d'écran du marchand : on gagne le premier combat d'office.
-		combat.board.balance.add_player_damage(Balance.WIN_GAP)
-		combat._check_end()
-		_run_queue()
-		_on_continue_pressed()
-		instant = false
 	elif args.has("--demo-shop"):
 		# Capture d'écran : zone de test, premier combat gagné, puis la boutique.
 		combat.board.balance.add_player_damage(Balance.WIN_GAP)
@@ -219,6 +231,13 @@ func _ready() -> void:
 				_upgrade_panel.select_card(i)
 				break
 		get_tree().create_timer(1.2).timeout.connect(_on_upgrade_requested.bind(ZoneRun.UpgradeStat.ATTACK))
+	elif args.has("--demo-scale"):
+		# Capture d'écran : l'ennemi a 4 points, le joueur passe de 6 à 9 (écart +5).
+		var before: Array[int] = [4, 6]
+		var after: Array[int] = [4, 9]
+		_show_balance(2, before)
+		instant = false
+		_animate_balance(5, after)
 	elif args.has("--demo-pile"):
 		# Capture d'écran : la fenêtre du deck, au début du premier combat.
 		open_pile("deck")
@@ -229,7 +248,7 @@ func _ready() -> void:
 			combat._check_end()
 			_run_queue()
 			_on_continue_pressed()
-			_on_merchant_left()
+			_demo_skip_event()
 		combat.board.balance.add_player_damage(Balance.WIN_GAP)
 		combat._check_end()
 		_run_queue()
@@ -242,7 +261,7 @@ func _ready() -> void:
 			combat._check_end()
 			_run_queue()
 			_on_continue_pressed()
-			_on_merchant_left()
+			_demo_skip_event()
 		_on_draw_pressed()
 		_on_end_turn_pressed()
 		_on_draw_pressed()
@@ -250,6 +269,18 @@ func _ready() -> void:
 		for node: Card3D in _nodes.values():
 			node.instant = false
 		_on_end_turn_pressed()
+
+
+## Démonstrations : passe l'événement proposé sans rien y faire.
+func _demo_skip_event() -> void:
+	if run.stage != ZoneRun.Stage.EVENT_CHOICE:
+		return
+	_event_panel.visible = false
+	run.choose_event(run.event_choices[0])
+	if run.stage == ZoneRun.Stage.CHEST:
+		run.take_chest_card(run.chest_offer[0])
+	run.leave_event()
+	_new_combat()
 
 
 func _process(_delta: float) -> void:
@@ -270,7 +301,6 @@ func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int =
 	run = ZoneRun.new(zone, deck)
 	run.money = money
 	_zone_done_panel.visible = false
-	_merchant.visible = false
 	_event_panel.visible = false
 	_shop.visible = false
 	_close_chest()
@@ -327,10 +357,6 @@ func _on_continue_pressed() -> void:
 			if not won and not run.zone.defeat_lines.is_empty():
 				_defeat_line = run.zone.defeat_lines[(run.defeats_on_current - 1) % run.zone.defeat_lines.size()]
 			_new_combat()
-		ZoneRun.Stage.MERCHANT:
-			_end_label.visible = false
-			_merchant.open(run)
-			_refresh_hud()
 		ZoneRun.Stage.EVENT_CHOICE:
 			_end_label.visible = false
 			_event_panel.open(run)
@@ -375,6 +401,7 @@ func _show_zone_done() -> void:
 	var lines: Array[String] = ["%s : terminée !" % run.zone.display_name]
 	if run.zone.reward_card != null:
 		lines.append("%s rejoint ton deck." % run.zone.reward_card.display_name)
+	lines.append("La zone 2 n'existe pas encore : elle arrive bientôt !")
 	_zone_done_label.text = "\n".join(lines)
 	_zone_done_panel.visible = true
 	_refresh_hud()
@@ -724,17 +751,6 @@ func _on_shop_left() -> void:
 	_new_combat()
 
 
-## Après la zone 1 : continue dans la zone de test en gardant le deck et l'argent.
-func _on_next_zone_pressed() -> void:
-	_new_run(ZONE_TEST, run.deck, run.money)
-
-
-func _on_merchant_left() -> void:
-	_merchant.visible = false
-	run.leave_merchant()
-	_new_combat()
-
-
 func _connect_engine_signals() -> void:
 	var board: Board = combat.board
 	board.card_placed.connect(_on_card_placed)
@@ -771,13 +787,6 @@ func _on_end_turn_pressed() -> void:
 	_run_queue()
 
 
-func _on_discard_pressed() -> void:
-	if _busy:
-		return
-	input.start_discard_hand()
-	_sync()
-
-
 func _on_cancel_pressed() -> void:
 	input.cancel()
 	_sync()
@@ -799,9 +808,7 @@ func _on_card_clicked(node: Card3D) -> void:
 func _on_slot_clicked(lane: int) -> void:
 	if _busy or combat.phase == Combat.Phase.ENDED:
 		return
-	var was_discarding: bool = input.mode == PlayInput.Mode.DISCARD_HAND
-	if input.press_player_lane(lane) and was_discarding:
-		journal.add("Main défaussée, 5 nouvelles cartes !")
+	input.press_player_lane(lane)
 	_run_queue()
 
 
@@ -932,12 +939,13 @@ func _on_balance_changed(_value: int) -> void:
 
 ## Met la balance à jour (animation marquée) avec la valeur du moment.
 func _balance_checkpoint() -> void:
-	var value: int = combat.board.balance.value
+	var balance: Balance = combat.board.balance
+	var value: int = balance.value
+	var points: Array[int] = [balance.enemy_points, balance.player_points]
 	_queue.append(func() -> float:
-		if value == _shown_balance:
+		if value == _shown_balance and points == _shown_points:
 			return 0.0
-		_animate_balance(value)
-		return 1.5)
+		return _animate_balance(value, points))
 
 
 ## Annonce au centre de l'écran : qui joue maintenant.
@@ -1028,8 +1036,9 @@ func _sync() -> void:
 
 	# La balance garde sa valeur de fin de tour ; on ne la recale que si elle est fausse
 	# (nouveau combat).
-	if board.balance.value != _shown_balance and combat.phase != Combat.Phase.ENDED:
-		_show_balance(board.balance.value)
+	var points: Array[int] = [board.balance.enemy_points, board.balance.player_points]
+	if (board.balance.value != _shown_balance or points != _shown_points) and combat.phase != Combat.Phase.ENDED:
+		_show_balance(board.balance.value, points)
 	(_pile_labels["deck"] as Label3D).text = "Deck\n%d" % combat.player_cards.draw_pile.size()
 	(_pile_labels["discard"] as Label3D).text = "Défausse\n%d" % combat.player_cards.discard_pile.size()
 	_refresh_hud()
@@ -1076,43 +1085,150 @@ func _forward(side: int) -> Vector3:
 	return Vector3(0, 0, -1) if side == P else Vector3(0, 0, 1)
 
 
-## Balance qui bouge pour de bon : le fléau oscille avant de se stabiliser,
-## le chiffre grossit, et l'écart du tour (« +3 ») monte au-dessus.
-func _animate_balance(value: int) -> void:
-	var delta: int = value - _shown_balance
+## Balance qui bouge pour de bon : la caméra s'approche, le fléau oscille,
+## l'aiguille du cadran se déplace, les bonbons des points marqués tombent sur
+## les plateaux (ou au pied de la balance), puis la caméra revient.
+## `points` : [points de l'ennemi, points du joueur]. Rend la durée totale.
+func _animate_balance(value: int, points: Array[int] = []) -> float:
+	if points.is_empty():
+		points = _points_for(value)
 	if instant:
-		_show_balance(value)
-		return
+		_show_balance(value, points)
+		return 0.0
+	var zoom_in: float = 0.45
+	var candy_time: float = _add_candies(points, zoom_in)
+	var hold: float = maxf(1.3, candy_time + 0.4)
+	var zoom := create_tween()
+	zoom.tween_property(_camera, "transform", Transform3D(Basis(), SCALE_ZOOM_EYE).looking_at(SCALE_ZOOM_TARGET, Vector3.UP), Tempo.of(zoom_in)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	zoom.tween_interval(Tempo.of(hold))
+	zoom.tween_property(_camera, "transform", _camera_home, Tempo.of(0.45)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_shown_balance = value
-	_scale_label.text = "%+d" % value
-	var angle: float = deg_to_rad(clampf(value, -Balance.WIN_GAP, Balance.WIN_GAP) / Balance.WIN_GAP * SCALE_MAX_ANGLE)
-	var beam_tween: Tween = create_tween()
-	beam_tween.tween_property(_scale_beam, "rotation:z", -angle, Tempo.of(0.9)).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	var tilt: Tween = create_tween().set_parallel(true)
+	tilt.tween_property(_scale_beam, "rotation:x", _beam_angle(value), Tempo.of(0.9)).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT).set_delay(Tempo.of(zoom_in))
 	for pan: Node3D in _scale_pans:
-		create_tween().tween_property(pan, "rotation:z", angle, Tempo.of(0.9)).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	var pulse: Tween = create_tween()
-	pulse.tween_property(_scale_label, "scale", Vector3(1.7, 1.7, 1.7), Tempo.of(0.2)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	pulse.tween_property(_scale_label, "scale", Vector3.ONE, Tempo.of(0.4))
-	_scale_delta_label.text = "%+d" % delta
-	_scale_delta_label.modulate = Color(0.45, 1.0, 0.45) if delta > 0 else Color(1.0, 0.4, 0.4)
-	_scale_delta_label.position = Vector3(0, 1.9, 0)
-	_scale_delta_label.visible = true
-	var rise: Tween = create_tween().set_parallel(true)
-	rise.tween_property(_scale_delta_label, "position:y", 2.4, Tempo.of(1.0))
-	rise.tween_property(_scale_delta_label, "modulate:a", 0.0, Tempo.of(1.0)).set_delay(Tempo.of(0.4))
-	rise.chain().tween_callback(func() -> void: _scale_delta_label.visible = false)
+		tilt.tween_property(pan, "rotation:x", -_beam_angle(value), Tempo.of(0.9)).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT).set_delay(Tempo.of(zoom_in))
+	tilt.tween_property(_needle, "rotation:z", _needle_angle(value), Tempo.of(0.9)).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT).set_delay(Tempo.of(zoom_in))
+	return zoom_in + hold + 0.45
 
 
 ## Place la balance sur `value`, sans animation.
-func _show_balance(value: int) -> void:
+func _show_balance(value: int, points: Array[int] = []) -> void:
+	if points.is_empty():
+		points = _points_for(value)
 	_shown_balance = value
-	var clamped: float = clampf(value, -Balance.WIN_GAP, Balance.WIN_GAP)
-	var angle: float = deg_to_rad(clamped / Balance.WIN_GAP * SCALE_MAX_ANGLE)
-	_scale_beam.rotation.z = -angle
+	_scale_beam.rotation.x = _beam_angle(value)
 	# Les plateaux restent à l'horizontale.
 	for pan: Node3D in _scale_pans:
-		pan.rotation.z = angle
-	_scale_label.text = "%+d" % value
+		pan.rotation.x = -_beam_angle(value)
+	_needle.rotation.z = _needle_angle(value)
+	_clear_candies()
+	_add_candies(points, 0.0, false)
+
+
+## Sans détail des points (tests, démonstrations) : seul le camp qui mène en a.
+func _points_for(value: int) -> Array[int]:
+	return [maxi(-value, 0), maxi(value, 0)]
+
+
+## Le fléau penche vers le joueur (devant) quand il mène.
+func _beam_angle(value: int) -> float:
+	return deg_to_rad(clampf(value, -Balance.WIN_GAP, Balance.WIN_GAP) / Balance.WIN_GAP * SCALE_MAX_ANGLE)
+
+
+## L'aiguille penche vers le plateau du camp qui mène ; elle touche la zone rouge à ±7.
+func _needle_angle(value: int) -> float:
+	return deg_to_rad(clampf(value, -Balance.WIN_GAP, Balance.WIN_GAP) / Balance.WIN_GAP * NEEDLE_MAX_ANGLE)
+
+
+func _clear_candies() -> void:
+	for pile: Array in _candies:
+		for candy: Node3D in pile:
+			candy.queue_free()
+		pile.clear()
+	for candy: Node3D in _floor_candies:
+		candy.queue_free()
+	_floor_candies.clear()
+	_shown_points = [0, 0]
+
+
+## Ajoute les bonbons des nouveaux points (`points` = totaux [ennemi, joueur]).
+## Un plateau plein : les bonbons suivants tombent au pied de la balance.
+## Rend la durée de l'animation.
+func _add_candies(points: Array[int], delay: float, animate: bool = true) -> float:
+	var step: int = 0
+	for side_index: int in 2:
+		var new_points: int = points[side_index] - _shown_points[side_index]
+		for n: int in maxi(new_points, 0):
+			var pile: Array = _candies[side_index]
+			var candy := _make_candy(_shown_points[side_index] + n)
+			var target: Vector3
+			if pile.size() < PAN_CAPACITY:
+				_scale_pans[side_index].add_child(candy)
+				target = _candy_slot(pile.size())
+				pile.append(candy)
+			elif _floor_candies.size() < FLOOR_CAPACITY:
+				_scale_base.add_child(candy)
+				target = _floor_slot(_floor_candies.size())
+				_floor_candies.append(candy)
+			else:
+				candy.queue_free()
+				continue
+			if not animate:
+				candy.position = target
+				continue
+			candy.position = target + Vector3(0, 0.9, 0)
+			candy.visible = false
+			var fall: Tween = create_tween()
+			fall.tween_interval(Tempo.of(delay + step * 0.09))
+			fall.tween_callback(func() -> void: candy.visible = true)
+			fall.tween_property(candy, "position", target, Tempo.of(0.32)).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			step += 1
+	_shown_points = points.duplicate()
+	return step * 0.09 + 0.32 if step > 0 else 0.0
+
+
+## Place du bonbon n° `index` sur un plateau : rangées de 3 × 3, puis on empile.
+func _candy_slot(index: int) -> Vector3:
+	var layer: int = index / 9
+	var cell: int = index % 9
+	var offset: Vector3 = Vector3(0.04, 0, 0.03) if layer % 2 == 1 else Vector3.ZERO
+	return Vector3((cell % 3 - 1) * 0.13, -0.4 + layer * 0.075, (cell / 3 - 1) * 0.13) + offset
+
+
+## Place d'un bonbon tombé au pied de la balance : en tas autour du poteau.
+func _floor_slot(index: int) -> Vector3:
+	var angle: float = index * 2.4
+	var radius: float = 0.18 + 0.05 * (index % 5) + 0.02 * (index / 5)
+	return Vector3(cos(angle) * radius, 0.045 + 0.06 * (index / 20), sin(angle) * radius)
+
+
+## Un bonbon emballé : une boule colorée et deux papillotes.
+func _make_candy(index: int) -> Node3D:
+	var color: Color = CANDY_COLORS[index % CANDY_COLORS.size()]
+	var candy := Node3D.new()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.35
+	var ball := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.042
+	sphere.height = 0.084
+	sphere.material = material
+	ball.mesh = sphere
+	candy.add_child(ball)
+	for side_sign: float in [-1.0, 1.0]:
+		var wrap := MeshInstance3D.new()
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = 0.03
+		cone.height = 0.05
+		cone.material = material
+		wrap.mesh = cone
+		wrap.rotation_degrees.z = -90.0 * side_sign
+		wrap.position = Vector3(0.055 * side_sign, 0, 0)
+		candy.add_child(wrap)
+	candy.rotation_degrees.y = float((index * 47) % 180)
+	return candy
 
 
 func _refresh_hud() -> void:
@@ -1123,18 +1239,15 @@ func _refresh_hud() -> void:
 	_hint_label.text = "…" if _busy else _hint()
 	_draw_button.disabled = _busy or not input.can_draw()
 	_end_turn_button.disabled = _busy or not input.can_end_turn()
-	_discard_button.disabled = _busy or not input.can_discard_hand()
 	_cancel_button.disabled = _busy or input.mode == PlayInput.Mode.NONE
-	_continue_button.visible = ended and not _busy and run.stage == ZoneRun.Stage.COMBAT and not _merchant.visible
+	_continue_button.visible = ended and not _busy and run.stage == ZoneRun.Stage.COMBAT
 	_refresh_lights()
-	for button: Button in [_draw_button, _end_turn_button, _discard_button, _cancel_button]:
+	for button: Button in [_draw_button, _end_turn_button, _cancel_button]:
 		button.visible = not ended
 	_show_journal()
 
 
 func _hint() -> String:
-	if _merchant.visible:
-		return "Chez le marchand : achète ses cartes avec tes bonbons, ou pars vers le combat suivant."
 	if _dialogue.visible:
 		return "Clique sur la boîte de dialogue pour continuer."
 	if _event_panel.visible:
@@ -1187,9 +1300,9 @@ func _set_room_light(dark: bool) -> void:
 	_environment.ambient_light_energy = 0.25 if dark else 0.6
 
 
-## 7 lumières au fond de la table (zones 2 à 6) : une par combat gagné.
+## Lumières au fond de la table : une par combat de la zone, allumée quand il est gagné.
 func _refresh_lights() -> void:
-	var count: int = run.zone.encounters.size() if run.zone.between_combats == ZoneData.BetweenCombats.EVENTS else 0
+	var count: int = run.zone.encounters.size()
 	while _lights.size() < count:
 		var material := StandardMaterial3D.new()
 		material.emission_enabled = true
@@ -1265,12 +1378,13 @@ func _build_world() -> void:
 	fill.light_energy = 0.35
 	add_child(fill)
 
-	var camera := Camera3D.new()
-	camera.fov = 50.0
-	add_child(camera)
-	camera.position = Vector3(0, 5.0, 3.5)
-	camera.look_at(Vector3(0, 0, 0.75))
-	camera.current = true
+	_camera = Camera3D.new()
+	_camera.fov = 50.0
+	add_child(_camera)
+	_camera.position = Vector3(0, 5.0, 3.5)
+	_camera.look_at(Vector3(0, 0, 0.75))
+	_camera.current = true
+	_camera_home = _camera.transform
 
 	var table := _box(Vector3(8.2, 0.2, 5.6), Color(0.33, 0.21, 0.13))
 	table.position = Vector3(0, -0.1, 0.3)
@@ -1374,47 +1488,70 @@ func open_pile(key: String) -> void:
 
 
 ## Balance : un poteau, un fléau qui penche, deux plateaux (Ennemi à gauche, Toi à droite).
-## Le plateau du camp qui mène descend.
+## Balance : un poteau, un fléau orienté vers les deux camps (plateau de l'ennemi
+## au fond, plateau du joueur devant) et, en haut, un cadran à aiguille.
 func _build_scale() -> void:
-	var base := Node3D.new()
-	base.position = SCALE_POS
-	add_child(base)
-	var post := _box(Vector3(0.08, 1.3, 0.08), Color(0.6, 0.5, 0.25))
-	post.position = Vector3(0, 0.65, 0)
-	base.add_child(post)
+	_scale_base = Node3D.new()
+	_scale_base.position = SCALE_POS
+	add_child(_scale_base)
+	var brass := Color(0.7, 0.6, 0.3)
+	var post := _box(Vector3(0.08, SCALE_HEIGHT, 0.08), Color(0.6, 0.5, 0.25))
+	post.position = Vector3(0, SCALE_HEIGHT / 2.0, 0)
+	_scale_base.add_child(post)
+	var foot := _box(Vector3(0.5, 0.05, 0.5), Color(0.5, 0.42, 0.2))
+	foot.position = Vector3(0, 0.025, 0)
+	_scale_base.add_child(foot)
 	_scale_beam = Node3D.new()
-	_scale_beam.position = Vector3(0, 1.3, 0)
-	base.add_child(_scale_beam)
-	var beam := _box(Vector3(1.5, 0.05, 0.05), Color(0.7, 0.6, 0.3))
+	_scale_beam.position = Vector3(0, SCALE_HEIGHT, 0)
+	_scale_base.add_child(_scale_beam)
+	var beam := _box(Vector3(0.05, 0.05, 1.5), brass)
 	_scale_beam.add_child(beam)
 	for i: int in 2:
 		var pan := Node3D.new()
-		pan.position = Vector3(-0.7 if i == 0 else 0.7, 0, 0)
+		pan.position = Vector3(0, 0, -0.7 if i == 0 else 0.7)
 		_scale_beam.add_child(pan)
-		var plate := _box(Vector3(0.45, 0.03, 0.45), Color(0.7, 0.6, 0.3))
+		var plate := _box(Vector3(0.45, 0.03, 0.45), brass)
 		plate.position = Vector3(0, -0.45, 0)
 		pan.add_child(plate)
-		var label := Label3D.new()
-		label.text = "Ennemi" if i == 0 else "Toi"
-		label.position = Vector3(0, -0.3, 0)
-		label.pixel_size = 0.004
-		label.font_size = 32
-		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		pan.add_child(label)
+		var rod := _box(Vector3(0.02, 0.45, 0.02), brass.darkened(0.2))
+		rod.position = Vector3(0, -0.225, 0)
+		pan.add_child(rod)
 		_scale_pans.append(pan)
-	_scale_label = Label3D.new()
-	_scale_label.position = Vector3(0, 1.65, 0)
-	_scale_label.pixel_size = 0.006
-	_scale_label.font_size = 48
-	_scale_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	base.add_child(_scale_label)
-	_scale_delta_label = Label3D.new()
-	_scale_delta_label.pixel_size = 0.006
-	_scale_delta_label.font_size = 44
-	_scale_delta_label.outline_size = 10
-	_scale_delta_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_scale_delta_label.visible = false
-	base.add_child(_scale_delta_label)
+	_build_dial()
+
+
+## Cadran au sommet de la balance, tourné vers la caméra : une graduation par
+## point d'écart, deux zones rouges aux bouts (±7), une aiguille.
+func _build_dial() -> void:
+	var dial := Node3D.new()
+	dial.position = Vector3(0, SCALE_HEIGHT + 0.1, 0)
+	# Tourné vers la caméra ; son côté gauche est celui du joueur (devant), le droit
+	# celui de l'ennemi (au fond).
+	dial.rotation_degrees.y = 38.0
+	_scale_base.add_child(dial)
+	var plate := _box(Vector3(0.88, 0.48, 0.02), Color(0.93, 0.88, 0.75))
+	plate.position = Vector3(0, 0.2, -0.03)
+	dial.add_child(plate)
+	var radius: float = 0.36
+	for k: int in range(-Balance.WIN_GAP, Balance.WIN_GAP + 1):
+		var angle: float = deg_to_rad(float(k) / Balance.WIN_GAP * NEEDLE_MAX_ANGLE)
+		var red: bool = absi(k) >= Balance.WIN_GAP - 1
+		var tick := _box(Vector3(0.05 if red else 0.018, 0.07 if k % 7 == 0 else 0.05, 0.01), Color(0.85, 0.12, 0.1) if red else Color(0.25, 0.2, 0.15))
+		tick.position = Vector3(-sin(angle) * radius, cos(angle) * radius, 0)
+		tick.rotation.z = angle
+		dial.add_child(tick)
+	_needle = Node3D.new()
+	_needle.position = Vector3(0, 0, 0.01)
+	dial.add_child(_needle)
+	var arrow := _box(Vector3(0.025, 0.33, 0.012), Color(0.15, 0.1, 0.1))
+	arrow.position = Vector3(0, 0.165, 0)
+	_needle.add_child(arrow)
+	var tip := _box(Vector3(0.05, 0.05, 0.012), Color(0.15, 0.1, 0.1))
+	tip.position = Vector3(0, 0.31, 0)
+	tip.rotation_degrees.z = 45.0
+	_needle.add_child(tip)
+	var hub := _box(Vector3(0.06, 0.06, 0.03), Color(0.7, 0.6, 0.3))
+	_needle.add_child(hub)
 
 
 ## Établi en bois : un plateau sur quatre pieds, avec un marteau articulé à droite.
@@ -1554,18 +1691,25 @@ func _build_hud() -> void:
 	_journal_label.add_theme_font_size_override("font_size", 13)
 	journal_panel.add_child(_journal_label)
 
+	# Boutons d'action : sous la pile du deck, en bas à droite.
 	var buttons := VBoxContainer.new()
-	buttons.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	buttons.offset_left = -250
-	buttons.offset_right = -14
-	buttons.offset_top = 14
-	buttons.add_theme_constant_override("separation", 6)
+	buttons.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	buttons.offset_left = -270
+	buttons.offset_right = -24
+	buttons.offset_top = -236
+	buttons.offset_bottom = -18
+	buttons.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	buttons.alignment = BoxContainer.ALIGNMENT_END
+	buttons.add_theme_constant_override("separation", 8)
 	root.add_child(buttons)
-	_draw_button = _button(buttons, "Piocher (1 carte + 1 Ordure)", _on_draw_pressed)
+	_draw_button = _button(buttons, "Piocher\n1 carte + 1 Ordure", _on_draw_pressed)
+	_style_button(_draw_button, Color(0.86, 0.68, 0.3), 20)
 	_end_turn_button = _button(buttons, "Fin du tour", _on_end_turn_pressed)
-	_discard_button = _button(buttons, "Défausser ma main (sacrifice)", _on_discard_pressed)
+	_style_button(_end_turn_button, Color(0.75, 0.25, 0.18), 22)
 	_cancel_button = _button(buttons, "Annuler", _on_cancel_pressed)
+	_style_button(_cancel_button, Color(0.4, 0.38, 0.36), 15)
 	_continue_button = _button(buttons, "Continuer", _on_continue_pressed)
+	_style_button(_continue_button, Color(0.3, 0.62, 0.3), 22)
 
 	_end_label = Label.new()
 	_end_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -1609,11 +1753,6 @@ func _build_hud() -> void:
 	_pile_viewer = PileViewer.new()
 	_pile_viewer.visible = false
 
-	_merchant = MerchantPanel.new()
-	_merchant.left.connect(_on_merchant_left)
-	_merchant.bought.connect(_refresh_hud)
-	_merchant.visible = false
-	root.add_child(_merchant)
 	root.add_child(_pile_viewer)  # ajouté en dernier : passe devant les autres panneaux
 
 	_zone_done_panel = _panel()
@@ -1629,10 +1768,6 @@ func _build_hud() -> void:
 	_zone_done_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_zone_done_label.add_theme_font_size_override("font_size", 22)
 	done_box.add_child(_zone_done_label)
-	var next_zone := Button.new()
-	next_zone.text = "Continuer vers la zone de test (étape 5)"
-	next_zone.pressed.connect(_on_next_zone_pressed)
-	done_box.add_child(next_zone)
 	var again := Button.new()
 	again.text = "Recommencer depuis la zone 1"
 	again.pressed.connect(func() -> void: _new_run())
@@ -1686,6 +1821,37 @@ func _panel() -> PanelContainer:
 	style.set_content_margin_all(10)
 	panel.add_theme_stylebox_override("panel", style)
 	return panel
+
+
+## Gros bouton arrondi, couleur `base` : plus clair au survol, enfoncé au clic,
+## terne quand il est désactivé.
+func _style_button(button: Button, base: Color, font_size: int) -> void:
+	button.custom_minimum_size = Vector2(0, 48 if font_size >= 20 else 34)
+	button.add_theme_font_size_override("font_size", font_size)
+	button.focus_mode = Control.FOCUS_NONE
+	var looks: Dictionary = {
+		"normal": base,
+		"hover": base.lightened(0.18),
+		"pressed": base.darkened(0.2),
+		"disabled": base.darkened(0.55).lerp(Color(0.2, 0.2, 0.2), 0.5),
+	}
+	for state: String in looks:
+		var color: Color = looks[state]
+		var style := StyleBoxFlat.new()
+		style.bg_color = color
+		style.set_corner_radius_all(12)
+		style.set_border_width_all(3)
+		style.border_color = color.darkened(0.45)
+		style.border_width_bottom = 2 if state == "pressed" else 6
+		style.set_content_margin_all(8)
+		style.shadow_color = Color(0, 0, 0, 0.35)
+		style.shadow_size = 0 if state == "disabled" else 4
+		button.add_theme_stylebox_override(state, style)
+	button.add_theme_color_override("font_color", Color(1.0, 0.97, 0.9))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_disabled_color", Color(0.65, 0.62, 0.58))
+	button.add_theme_color_override("font_outline_color", Color(0.15, 0.1, 0.05))
+	button.add_theme_constant_override("outline_size", 4)
 
 
 func _button(parent: Container, text: String, callback: Callable) -> Button:

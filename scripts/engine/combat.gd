@@ -112,22 +112,6 @@ func play_card(card: CardInstance, lane: int, sacrifice_lanes: Array[int] = []) 
 	return true
 
 
-## Vrai si le joueur peut défausser sa main en sacrifiant la carte du couloir `lane`.
-func can_discard_hand_for_sacrifice(lane: int) -> bool:
-	return phase == Phase.PLAY and turn > 1 and can_sacrifice_at(lane)
-
-
-## Sacrifie la carte du joueur dans `lane`, défausse la main et repioche 5 cartes.
-## Renvoie false (et ne fait rien) si c'est interdit : tour 1, mauvaise phase, ou couloir vide.
-func discard_hand_for_sacrifice(lane: int) -> bool:
-	if not can_discard_hand_for_sacrifice(lane):
-		return false
-	var sacrificed: CardInstance = board.remove_card(P, lane)
-	player_cards.discard(sacrificed)
-	player_cards.discard_hand_and_redraw()
-	return true
-
-
 ## Termine la phase de pose du joueur et joue la fin du tour (phases 2 à 6).
 ## Renvoie false si ce n'est pas le moment (il faut d'abord piocher).
 func end_turn() -> bool:

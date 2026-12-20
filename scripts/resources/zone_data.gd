@@ -1,16 +1,11 @@
 class_name ZoneData
 extends Resource
 
-## Ce qui se passe entre deux combats.
-## MERCHANT : le marchand de la zone 1 (il vend ses cartes).
-## EVENTS : choix entre 2 événements (boutique, coffre, autel, amélioration), zones 2 à 6.
-enum BetweenCombats { MERCHANT, EVENTS }
 ## Description d'une zone : ses combats dans l'ordre, son mini-boss,
-## les cartes de son marchand et la carte gagnée à la fin.
+## les cartes de la zone (boutique, coffre) et la carte gagnée à la fin.
+## Entre deux combats : choix entre 2 événements (boutique, coffre, autel, amélioration).
 
 @export var display_name: String = ""
-
-@export var between_combats: BetweenCombats = BetweenCombats.MERCHANT
 
 ## Nom de la monnaie (bonbons, dents, doigts, yeux).
 @export var currency_name: String = "bonbons"
@@ -21,10 +16,11 @@ enum BetweenCombats { MERCHANT, EVENTS }
 ## Mini-boss, joué après tous les combats normaux.
 @export var boss: EnemyPlan
 
-## Cartes que le marchand peut proposer (chacune a un prix dans CardData.price).
+## Cartes de la zone, vendues à la boutique et trouvées dans les coffres
+## (chacune a un prix dans CardData.price).
 @export var merchant_cards: Array[CardData] = []
 
-## Phrase d'accueil de la boutique (zones 2 à 6). Brouillon, à réécrire.
+## Phrase d'accueil de la boutique (zone 1 : l'enfant marchand). Brouillon, à réécrire.
 @export var shop_line: String = ""
 
 ## Prix des services de la boutique (retirer une carte, Ordure dorée). Provisoire.
@@ -33,7 +29,7 @@ enum BetweenCombats { MERCHANT, EVENTS }
 ## Carte vendue comme service par la boutique (l'Ordure dorée).
 @export var golden_trash_card: CardData
 
-## Nombre de cartes proposées à chaque visite du marchand (ou de la boutique).
+## Nombre de cartes proposées à chaque visite de la boutique (et dans un coffre).
 @export_range(1, 9) var merchant_offer_size: int = 3
 
 ## Carte ajoutée au deck après la victoire contre le mini-boss (zone 1 : l'hermine).
@@ -41,9 +37,6 @@ enum BetweenCombats { MERCHANT, EVENTS }
 
 ## Répliques après une défaite (une au hasard). Brouillons, à réécrire.
 @export var defeat_lines: Array[String] = []
-
-## Phrase d'accueil du marchand. Brouillon, à réécrire.
-@export var merchant_line: String = ""
 
 ## Réplique sombre quand la première carte étrange arrive. Brouillon, à réécrire.
 @export var strange_line: String = ""

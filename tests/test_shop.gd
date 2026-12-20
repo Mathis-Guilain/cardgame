@@ -1,7 +1,7 @@
 extends TestCase
 ## Tests de la structure des zones 2 à 6 et de la boutique (étape 5.1).
 
-const ZONE_TEST: String = "res://data/zones/zone_test.tres"
+const ZONE_1: String = "res://data/zones/zone_1.tres"
 const STARTER: String = "res://data/decks/starter_deck.tres"
 const TRASH: String = "res://data/cards/trash.tres"
 const ERMINE: String = "res://data/cards/ermine.tres"
@@ -11,7 +11,7 @@ const GOLDEN: String = "res://data/cards/golden_trash.tres"
 func new_run(money: int = 0) -> ZoneRun:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	var run := ZoneRun.new(load(ZONE_TEST) as ZoneData, load(STARTER) as DeckData, rng)
+	var run := ZoneRun.new(load(ZONE_1) as ZoneData, load(STARTER) as DeckData, rng)
 	run.money = money
 	return run
 
@@ -31,10 +31,9 @@ func reach_shop(run: ZoneRun) -> void:
 	run.choose_event(ZoneRun.EventType.SHOP)
 
 
-func test_test_zone_has_five_combats_and_events() -> void:
-	var zone := load(ZONE_TEST) as ZoneData
+func test_zone_1_has_five_combats_and_a_shop() -> void:
+	var zone := load(ZONE_1) as ZoneData
 	check_eq(zone.encounters.size(), 5, "5 combats avant le mini-boss")
-	check_eq(zone.between_combats, ZoneData.BetweenCombats.EVENTS, "événements entre les combats")
 	check(zone.golden_trash_card != null, "la boutique vend l'Ordure dorée")
 
 
@@ -315,7 +314,7 @@ func test_altar_and_upgrade_always_offered_before_boss() -> void:
 	for seed_value: int in 40:
 		var random := RandomNumberGenerator.new()
 		random.seed = seed_value
-		var run := ZoneRun.new(load("res://data/zones/zone_test.tres") as ZoneData, load("res://data/decks/starter_deck.tres") as DeckData, random)
+		var run := ZoneRun.new(load(ZONE_1) as ZoneData, load("res://data/decks/starter_deck.tres") as DeckData, random)
 		var offered: Array[int] = []
 		while not run.is_boss_fight():
 			win_current(run)
@@ -332,7 +331,7 @@ func test_altar_and_upgrade_always_offered_before_boss() -> void:
 
 
 func test_guarantee_with_a_single_choice_left() -> void:
-	var zone: ZoneData = (load("res://data/zones/zone_test.tres") as ZoneData).duplicate() as ZoneData
+	var zone: ZoneData = (load(ZONE_1) as ZoneData).duplicate() as ZoneData
 	var one: Array[EnemyPlan] = [zone.encounters[0]]
 	zone.encounters = one
 	for seed_value: int in 20:

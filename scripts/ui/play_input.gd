@@ -1,13 +1,13 @@
 class_name PlayInput
 extends RefCounted
 ## Ce que le joueur est en train de faire avec la souris pendant un combat :
-## choisir une carte, ses sacrifices, puis son couloir ; ou défausser sa main.
+## choisir une carte, ses sacrifices, puis son couloir.
 ##
 ## Partagé par toutes les interfaces (boîtes grises, table 3D) : elles traduisent
 ## les clics en appels ici et lisent `hint()` / `lane_state()` pour l'affichage.
 ## Aucune règle de jeu ici non plus : tout passe par Combat.
 
-enum Mode { NONE, CHOOSE_SACRIFICES, CHOOSE_LANE, DISCARD_HAND }
+enum Mode { NONE, CHOOSE_SACRIFICES, CHOOSE_LANE }
 
 ## Comment afficher un couloir du joueur.
 enum LaneState { NORMAL, CAN_SACRIFICE, SACRIFICE, TARGET, SACRIFICE_TARGET }
@@ -58,7 +58,7 @@ func press_hand_card(card: CardInstance) -> void:
 	mode = Mode.CHOOSE_LANE if cost == 0 else Mode.CHOOSE_SACRIFICES
 
 
-## Clic sur un couloir du joueur. Renvoie true si une carte a été posée ou la main défaussée.
+## Clic sur un couloir du joueur. Renvoie true si une carte a été posée.
 func press_player_lane(lane: int) -> bool:
 	message = ""
 	match mode:
@@ -77,17 +77,7 @@ func press_player_lane(lane: int) -> bool:
 				return false
 			reset()
 			return true
-		Mode.DISCARD_HAND:
-			if combat.discard_hand_for_sacrifice(lane):
-				reset()
-				return true
 	return false
-
-
-func start_discard_hand() -> void:
-	message = ""
-	reset()
-	mode = Mode.DISCARD_HAND
 
 
 func end_turn() -> void:
@@ -109,10 +99,6 @@ func can_end_turn() -> bool:
 	return combat.phase == Combat.Phase.PLAY
 
 
-func can_discard_hand() -> bool:
-	return combat.phase == Combat.Phase.PLAY and combat.turn > 1 and combat.sacrificable_count() > 0
-
-
 func lane_state(lane: int) -> int:
 	var has_card: bool = combat.can_sacrifice_at(lane)
 	match mode:
@@ -126,9 +112,6 @@ func lane_state(lane: int) -> int:
 				return LaneState.SACRIFICE_TARGET
 			if combat.can_play_card(selected_card, lane, sacrifice_lanes):
 				return LaneState.TARGET
-		Mode.DISCARD_HAND:
-			if has_card:
-				return LaneState.CAN_SACRIFICE
 	return LaneState.NORMAL
 
 
@@ -147,8 +130,6 @@ func hint() -> String:
 				sacrifice_lanes.size(), selected_card.data.sacrifice_cost]
 		Mode.CHOOSE_LANE:
 			return "Clique un couloir vert pour poser %s." % selected_card.data.display_name
-		Mode.DISCARD_HAND:
-			return "Clique la carte de ton terrain à sacrifier pour défausser ta main et repiocher 5 cartes."
 	if combat.phase == Combat.Phase.DRAW:
 		return "Pioche : 1 carte de ton deck + 1 Ordure (0/1, faite pour être sacrifiée)."
 	return "Clique une carte de ta main pour la poser, puis « Fin du tour »."

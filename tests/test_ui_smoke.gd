@@ -55,24 +55,6 @@ func test_restart_starts_a_fresh_combat() -> void:
 	ui.queue_free()
 
 
-func test_discard_hand_through_ui() -> void:
-	var ui := open_ui()
-	play_one_turn(ui)
-	if ui.combat.phase == Combat.Phase.ENDED:
-		ui.queue_free()
-		return
-	ui._on_draw_pressed()
-	var lane: int = -1
-	for candidate: int in Board.LANE_COUNT:
-		if ui.combat.board.get_card(P, candidate) != null:
-			lane = candidate
-	check(lane != -1, "au moins une carte sur le terrain après le tour 1")
-	ui._on_discard_hand_pressed()
-	ui._on_player_lane_pressed(lane)
-	check_eq(ui.combat.player_cards.hand.size(), 5, "main défaussée : 5 nouvelles cartes")
-	ui.queue_free()
-
-
 func test_cards_show_sigil_tooltips() -> void:
 	var ui := open_ui()
 	var hand_buttons: Array[Node] = ui._hand_box.get_children()
