@@ -29,6 +29,16 @@ extends Resource
 ## Prix en bonbons chez le marchand (0 = la carte ne se vend pas).
 @export_range(0, 99) var price: int = 0
 
+## Nom de la version étrange de la carte (posée par le vieux monsieur).
+## Vide : « <nom> ? ». Brouillons, à réécrire.
+@export var strange_name: String = ""
+
+## Vrai pour une version étrange (créée par StrangeCards, jamais un fichier .tres).
+@export var is_strange: bool = false
+
+## Pour une version étrange : la carte d'origine (pas sauvegardé).
+var original: CardData = null
+
 
 ## Vrai si la carte possède le sigil d'identifiant `sigil_id`.
 func has_sigil(sigil_id: StringName) -> bool:

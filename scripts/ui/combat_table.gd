@@ -79,6 +79,13 @@ var _opponent_label: Label
 var _money_label: Label
 var _merchant: MerchantPanel
 var _zone_done_panel: PanelContainer
+var _lamp: OmniLight3D
+var _environment: Environment
+var _strange_label: Label
+var _banner_label: Label
+## Vrai une fois que la première carte étrange de ce combat est arrivée.
+var _strange_seen: bool = false
+var _room_tween: Tween
 ## Réplique affichée au début d'un combat rejoué après une défaite.
 var _defeat_line: String = ""
 
@@ -88,7 +95,7 @@ func _ready() -> void:
 	_build_world()
 	_build_hud()
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var demo: bool = args.has("--demo") or args.has("--demo-merchant")
+	var demo: bool = args.has("--demo") or args.has("--demo-merchant") or args.has("--demo-boss")
 	if demo:
 		instant = true
 	_new_run()
@@ -101,6 +108,21 @@ func _ready() -> void:
 		_run_queue()
 		_on_continue_pressed()
 		instant = false
+	elif args.has("--demo-boss"):
+		# Capture d'écran : on saute au vieux monsieur et on joue jusqu'à la première carte étrange.
+		for i: int in run.zone.encounters.size():
+			combat.board.balance.add_player_damage(Balance.WIN_GAP)
+			combat._check_end()
+			_run_queue()
+			_on_continue_pressed()
+			_on_merchant_left()
+		_on_draw_pressed()
+		_on_end_turn_pressed()
+		_on_draw_pressed()
+		instant = false
+		for node: Card3D in _nodes.values():
+			node.instant = false
+		_on_end_turn_pressed()
 
 
 func _process(_delta: float) -> void:
@@ -125,6 +147,9 @@ func _new_combat() -> void:
 	_nodes.clear()
 	_queue.clear()
 	_end_label.visible = false
+	_strange_seen = false
+	_strange_label.visible = false
+	_set_room_light(false)
 	combat = run.create_combat(TRASH_CARD)
 	input = PlayInput.new(combat)
 	journal = CombatLog.new(combat)
@@ -187,6 +212,7 @@ func _connect_engine_signals() -> void:
 	board.card_frozen.connect(_on_card_frozen)
 	board.balance.changed.connect(_on_balance_changed)
 	combat.combat_ended.connect(_on_combat_ended)
+	combat.step_started.connect(_on_step_started)
 
 
 # --- Actions du joueur ---------------------------------------------------------
@@ -257,6 +283,28 @@ func _on_card_placed(side: int, lane: int, card: CardInstance) -> void:
 	var attack: int = combat.board.attack_of(side, lane)
 	var health: int = card.health
 	var spawn: Vector3 = ENEMY_SPAWN if side == E else DISCARD_POS
+	if card.data.is_strange:
+		var first: bool = not _strange_seen
+		_strange_seen = true
+		# Le journal suit le moteur (tout de suite) ; l'animation viendra dans la file.
+		if first and run.zone.strange_line != "":
+			journal.add(run.zone.strange_line)
+		_queue.append(func() -> float:
+			# 1. Elle arrive comme une carte normale (la carte du joueur qu'elle copie)…
+			var strange_node: Card3D = _node_for(card, side, spawn)
+			strange_node.show_disguised(card.data.original if card.data.original != null else card.data, side)
+			strange_node.move_to(_slot_pos(side, lane))
+			return 0.7)
+		_queue.append(func() -> float:
+			# 2. … puis elle mute sous les yeux du joueur.
+			var strange_node: Card3D = _nodes.get(card)
+			if strange_node == null:
+				return 0.0
+			strange_node.mutate(card, side, attack, health, first)
+			if first:
+				_darken_room()
+			return 2.0 if first else 1.0)
+		return
 	_queue.append(func() -> float:
 		var node: Card3D = _node_for(card, side, spawn)
 		node.show_card(card, side, combat.player_cards.is_trash(card), attack, health)
@@ -346,6 +394,26 @@ func _on_balance_changed(value: int) -> void:
 		return 0.25)
 
 
+## Annonce au centre de l'écran : qui joue maintenant.
+func _on_step_started(step: int) -> void:
+	var text: String = "Tes cartes attaquent !" if step == Combat.Step.PLAYER_ATTACK else "Au tour de l'adversaire…"
+	_queue.append(func() -> float:
+		_show_banner(text)
+		return Tempo.BANNER)
+
+
+func _show_banner(text: String) -> void:
+	_banner_label.text = text
+	_banner_label.visible = true
+	if instant:
+		return
+	_banner_label.modulate.a = 0.0
+	var tween: Tween = create_tween()
+	tween.tween_property(_banner_label, "modulate:a", 1.0, Tempo.of(0.2))
+	tween.tween_interval(Tempo.of(Tempo.BANNER - 0.2))
+	tween.tween_property(_banner_label, "modulate:a", 0.0, Tempo.of(0.3))
+
+
 func _on_combat_ended(outcome: int) -> void:
 	_queue.append(func() -> float:
 		_end_label.text = "VICTOIRE !" if outcome == Balance.Outcome.PLAYER_WON else "DÉFAITE…"
@@ -363,7 +431,7 @@ func _run_queue() -> void:
 		var step: Callable = _queue.pop_front()
 		var wait: float = step.call()
 		if not instant and wait > 0.0:
-			await get_tree().create_timer(wait).timeout
+			await get_tree().create_timer(Tempo.of(wait + Tempo.PAUSE)).timeout
 	_busy = false
 	_sync()
 
@@ -384,7 +452,8 @@ func _sync() -> void:
 			node.show_card(card, side, combat.player_cards.is_trash(card), board.attack_of(side, lane))
 			_move_if_needed(node, _slot_pos(side, lane))
 			var state: int = input.lane_state(lane) if side == P else PlayInput.LaneState.NORMAL
-			node.set_highlight(HIGHLIGHT.get(state, Color.TRANSPARENT))
+			var frame: Color = Card3D.COLOR_STRANGE_FRAME if card.data.is_strange else Color.TRANSPARENT
+			node.set_highlight(HIGHLIGHT.get(state, frame))
 
 	var hand: Array[CardInstance] = combat.player_cards.hand
 	for i: int in hand.size():
@@ -461,12 +530,12 @@ func _show_balance(value: int) -> void:
 	if instant:
 		_scale_beam.rotation.z = -angle
 	else:
-		create_tween().tween_property(_scale_beam, "rotation:z", -angle, 0.25)
+		create_tween().tween_property(_scale_beam, "rotation:z", -angle, Tempo.of(0.25))
 	# Les plateaux restent à l'horizontale.
 	for pan: Node3D in _scale_pans:
 		pan.rotation.z = angle if instant else pan.rotation.z
 		if not instant:
-			create_tween().tween_property(pan, "rotation:z", angle, 0.25)
+			create_tween().tween_property(pan, "rotation:z", angle, Tempo.of(0.25))
 	_scale_label.text = "%+d" % value
 
 
@@ -498,6 +567,37 @@ func _hint() -> String:
 	return "Défaite… Pas grave : clique « Continuer » pour rejouer ce combat."
 
 
+## Première carte étrange : la lumière baisse et vire au froid, une réplique sombre s'affiche.
+func _darken_room() -> void:
+	var line: String = run.zone.strange_line
+	if line != "":
+		_strange_label.text = line
+		_strange_label.visible = true
+		_strange_label.modulate.a = 0.0
+	if instant:
+		_set_room_light(true)
+		_strange_label.modulate.a = 1.0
+		return
+	var tween: Tween = create_tween().set_parallel(true)
+	_room_tween = tween
+	tween.tween_property(_lamp, "light_energy", 1.3, 1.5)
+	tween.tween_property(_lamp, "light_color", Color(0.75, 0.7, 0.95), 1.5)
+	tween.tween_property(_environment, "ambient_light_energy", 0.25, 1.5)
+	tween.tween_property(_strange_label, "modulate:a", 1.0, 0.8)
+	tween.chain().tween_interval(3.0)
+	tween.chain().tween_property(_strange_label, "modulate:a", 0.0, 1.0)
+	tween.chain().tween_callback(func() -> void: _strange_label.visible = false)
+
+
+## Lumière normale (false) ou sombre (true), sans animation.
+func _set_room_light(dark: bool) -> void:
+	if _room_tween != null and _room_tween.is_valid():
+		_room_tween.kill()
+	_lamp.light_energy = 1.3 if dark else 3.0
+	_lamp.light_color = Color(0.75, 0.7, 0.95) if dark else Color(1.0, 0.85, 0.65)
+	_environment.ambient_light_energy = 0.25 if dark else 0.6
+
+
 ## Le panneau du journal est petit : on n'affiche que les dernières lignes.
 func _show_journal() -> void:
 	_journal_label.text = "\n".join(journal.lines.slice(-JOURNAL_LINES))
@@ -525,6 +625,7 @@ func _play_demo_turns(turns: int) -> void:
 
 func _build_world() -> void:
 	var environment := Environment.new()
+	_environment = environment
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color(0.05, 0.04, 0.04)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -537,6 +638,7 @@ func _build_world() -> void:
 
 	# Une lampe chaude au-dessus de la table, et une lumière douce d'ambiance.
 	var lamp := OmniLight3D.new()
+	_lamp = lamp
 	lamp.position = Vector3(0, 3.2, 0.6)
 	lamp.light_color = Color(1.0, 0.85, 0.65)
 	lamp.light_energy = 3.0
@@ -730,6 +832,33 @@ func _build_hud() -> void:
 	_end_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_end_label.visible = false
 	root.add_child(_end_label)
+
+	_banner_label = Label.new()
+	_banner_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_banner_label.offset_top = -40
+	_banner_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner_label.add_theme_font_size_override("font_size", 40)
+	_banner_label.add_theme_constant_override("outline_size", 10)
+	_banner_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_banner_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner_label.visible = false
+	root.add_child(_banner_label)
+
+	_strange_label = Label.new()
+	_strange_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_strange_label.offset_top = 110
+	_strange_label.offset_left = -380
+	_strange_label.offset_right = 380
+	_strange_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_strange_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_strange_label.add_theme_font_size_override("font_size", 22)
+	_strange_label.add_theme_color_override("font_color", Card3D.TEXT_LIGHT)
+	_strange_label.add_theme_constant_override("outline_size", 8)
+	_strange_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_strange_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_strange_label.visible = false
+	root.add_child(_strange_label)
 
 	_merchant = MerchantPanel.new()
 	_merchant.left.connect(_on_merchant_left)

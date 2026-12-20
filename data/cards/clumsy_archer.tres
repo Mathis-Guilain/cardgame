@@ -12,3 +12,4 @@ attack = 2
 health = 1
 sacrifice_cost = 1
 sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_crab")])
+strange_name = "Archer qui vise trop bien"

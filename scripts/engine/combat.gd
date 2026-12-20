@@ -18,8 +18,11 @@ signal phase_changed(phase: int)
 signal turn_started(turn: int)
 signal card_played(card: CardInstance, lane: int, sacrificed: Array[CardInstance])
 signal combat_ended(outcome: int)
+## Début d'un moment de la fin du tour (pour que l'affichage puisse l'annoncer).
+signal step_started(step: int)
 
 enum Phase { NOT_STARTED, DRAW, PLAY, ENDED }
+enum Step { PLAYER_ATTACK, ENEMY_TURN }
 
 const P: int = Board.Side.PLAYER
 const E: int = Board.Side.ENEMY
@@ -37,11 +40,14 @@ var outcome: int = Balance.Outcome.NONE
 ## Cartes ennemies prévues mais pas encore posées (couloir occupé), dans l'ordre.
 var _pending_enemy: Array[EnemyPlacement] = []
 var _enemy_plan: EnemyPlan
+## Deck du joueur pour ce combat (le vieux monsieur en copie des cartes).
+var _player_deck: DeckData
 
 
 func _init(deck: DeckData, trash_card: CardData, rng: RandomNumberGenerator = null, enemy_plan: EnemyPlan = null) -> void:
 	var combat_rng: RandomNumberGenerator = rng if rng != null else RandomNumberGenerator.new()
 	player_cards = CombatDeck.new(deck, trash_card, combat_rng)
+	_player_deck = deck
 	board.rng = combat_rng
 	_enemy_plan = enemy_plan if enemy_plan != null else EnemyPlan.new()
 	board.card_died.connect(_on_card_died)
@@ -128,10 +134,12 @@ func end_turn() -> bool:
 	if phase != Phase.PLAY:
 		return false
 	# 2-3. Le joueur attaque, puis vérification.
+	step_started.emit(Step.PLAYER_ATTACK)
 	board.resolve_attacks(P)
 	if _check_end():
 		return true
 	# 4-6. L'ennemi pose, attaque, puis vérification.
+	step_started.emit(Step.ENEMY_TURN)
 	_enemy_places_cards(turn)
 	board.resolve_attacks(E)
 	if _check_end():
@@ -175,7 +183,13 @@ func money_earned() -> int:
 ## Une carte dont le couloir est occupé attend un tour où il sera libre.
 func _enemy_places_cards(for_turn: int) -> void:
 	for placement: EnemyPlacement in _enemy_plan.placements:
-		if placement.turn == for_turn and placement.card != null:
+		if placement.turn != for_turn:
+			continue
+		if placement.strange_copy:
+			var strange: CardData = StrangeCards.pick(_player_deck, board.rng)
+			if strange != null:
+				_pending_enemy.append(EnemyPlan.new().add(placement.turn, placement.lane, strange).placements[0])
+		elif placement.card != null:
 			_pending_enemy.append(placement)
 	var still_waiting: Array[EnemyPlacement] = []
 	for placement: EnemyPlacement in _pending_enemy:

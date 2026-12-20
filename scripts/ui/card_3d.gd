@@ -18,6 +18,11 @@ const COLOR_PLAYER := Color(0.93, 0.88, 0.76)
 const COLOR_ENEMY := Color(0.86, 0.74, 0.70)
 const COLOR_TRASH := Color(0.62, 0.58, 0.52)
 const COLOR_WEAK := Color(0.72, 0.72, 0.78)
+const COLOR_STRANGE := Color(0.2, 0.15, 0.22)
+## Cadre violet autour des cartes étranges.
+const COLOR_STRANGE_FRAME := Color(0.55, 0.2, 0.7)
+const TEXT_DARK := Color(0.12, 0.1, 0.08)
+const TEXT_LIGHT := Color(0.9, 0.85, 0.95)
 
 ## La carte du moteur que ce nœud représente.
 var card: CardInstance
@@ -53,8 +58,11 @@ func show_card(card_instance: CardInstance, card_side: int, is_trash: bool, atta
 	if card.data.sacrifice_cost > 0 and states == "":
 		states = "Coût : %d" % card.data.sacrifice_cost
 	_state_label.text = states
+	_set_text_color(TEXT_LIGHT if card.data.is_strange else TEXT_DARK)
 	if is_trash:
 		_body_material.albedo_color = COLOR_TRASH
+	elif card.data.is_strange:
+		_body_material.albedo_color = COLOR_STRANGE
 	elif card.is_weak_copy:
 		_body_material.albedo_color = COLOR_WEAK
 	elif side == Board.Side.ENEMY:
@@ -78,7 +86,7 @@ func move_to(target: Vector3, yaw: float = 0.0, duration: float = 0.35) -> Tween
 		position = target
 		rotation.y = yaw
 		return null
-	var tween: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var tween: Tween = _tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	# Petit arc : la carte se soulève pendant le trajet.
 	var lift: Vector3 = (position + target) / 2.0 + Vector3(0, 0.35, 0)
 	tween.tween_property(self, "position", lift, duration * 0.5)
@@ -92,7 +100,7 @@ func lunge(direction: Vector3) -> Tween:
 	if instant:
 		return null
 	var start: Vector3 = position
-	var tween: Tween = create_tween().set_trans(Tween.TRANS_QUAD)
+	var tween: Tween = _tween().set_trans(Tween.TRANS_QUAD)
 	tween.tween_property(self, "position", start + direction * 0.45 + Vector3(0, 0.15, 0), 0.12).set_ease(Tween.EASE_OUT)
 	tween.tween_property(self, "position", start, 0.18).set_ease(Tween.EASE_IN)
 	return tween
@@ -104,7 +112,7 @@ func shake(flash_color: Color = Color(1, 0.3, 0.3)) -> Tween:
 		return null
 	var start: Vector3 = position
 	var base_color: Color = _body_material.albedo_color
-	var tween: Tween = create_tween()
+	var tween: Tween = _tween()
 	_body_material.albedo_color = flash_color
 	for offset: float in [0.05, -0.05, 0.03, 0.0]:
 		tween.tween_property(self, "position", start + Vector3(offset, 0, 0), 0.04)
@@ -117,11 +125,62 @@ func die() -> Tween:
 	if instant:
 		queue_free()
 		return null
-	var tween: Tween = create_tween().set_parallel(true)
+	var tween: Tween = _tween().set_parallel(true)
 	tween.tween_property(self, "scale", Vector3(0.05, 0.05, 0.05), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tween.tween_property(self, "position:y", position.y - 0.1, 0.35)
 	tween.chain().tween_callback(queue_free)
 	return tween
+
+
+## Montre la carte sous l'apparence de sa version normale (avant la mutation).
+func show_disguised(original: CardData, card_side: int) -> void:
+	side = card_side
+	_name_label.text = original.display_name
+	_sigil_label.text = CardText.sigil_names(original)
+	_stats_label.text = "ATK %d   PV %d" % [original.attack, original.health]
+	_state_label.text = ""
+	_set_text_color(TEXT_DARK)
+	_body_material.albedo_color = COLOR_ENEMY if side == Board.Side.ENEMY else COLOR_PLAYER
+	set_highlight(Color.TRANSPARENT)
+
+
+## Mutation : la carte tremble, se retourne et révèle sa version étrange.
+## `strong` (première carte étrange) : plus long, et elle « respire » deux fois ensuite.
+func mutate(card_instance: CardInstance, card_side: int, attack: int, health: int, strong: bool) -> Tween:
+	if instant:
+		show_card(card_instance, card_side, false, attack, health)
+		set_highlight(COLOR_STRANGE_FRAME)
+		return null
+	var start: Vector3 = position
+	var tween: Tween = _tween()
+	var shakes: int = 8 if strong else 4
+	for i: int in shakes:
+		var offset: float = 0.04 if i % 2 == 0 else -0.04
+		tween.tween_property(self, "position", start + Vector3(offset, 0.02, 0), 0.05)
+	tween.tween_property(self, "position", start + Vector3(0, 0.3, 0), 0.15)
+	tween.tween_property(self, "rotation:z", PI / 2.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.tween_callback(func() -> void:
+		show_card(card_instance, card_side, false, attack, health)
+		set_highlight(COLOR_STRANGE_FRAME)
+		rotation.z = -PI / 2.0)
+	tween.tween_property(self, "rotation:z", 0.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, "position", start, 0.15)
+	if strong:
+		for i: int in 2:
+			tween.tween_property(self, "scale", Vector3(1.2, 1.2, 1.2), 0.22).set_trans(Tween.TRANS_SINE)
+			tween.tween_property(self, "scale", Vector3.ONE, 0.22).set_trans(Tween.TRANS_SINE)
+	return tween
+
+
+## Tween au rythme du jeu (voir Tempo).
+func _tween() -> Tween:
+	return create_tween().set_speed_scale(1.0 / Tempo.FACTOR)
+
+
+func _set_text_color(color: Color) -> void:
+	for label: Label3D in [_name_label, _sigil_label, _state_label, _stats_label]:
+		label.modulate = color
+		label.outline_modulate = color
 
 
 ## Part vers `target` (ex. la défausse) puis disparaît.

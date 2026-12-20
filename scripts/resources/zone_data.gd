@@ -26,5 +26,8 @@ extends Resource
 ## Phrase d'accueil du marchand. Brouillon, à réécrire.
 @export var merchant_line: String = ""
 
+## Réplique sombre quand la première carte étrange arrive. Brouillon, à réécrire.
+@export var strange_line: String = ""
+
 ## Bonbons fixes gagnés à chaque victoire, en plus de money_earned() du combat.
 @export_range(0, 99) var win_bonus: int = 3

@@ -12,3 +12,4 @@ attack = 1
 health = 3
 sacrifice_cost = 0
 sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_human_shield")])
+strange_name = "Chevalier sans visage"

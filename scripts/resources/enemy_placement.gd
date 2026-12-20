@@ -9,3 +9,7 @@ extends Resource
 @export_range(0, 3) var lane: int = 0
 
 @export var card: CardData
+
+## Vrai : au lieu de `card`, l'ennemi pose une version étrange d'une carte
+## du deck du joueur, choisie au hasard (le vieux monsieur).
+@export var strange_copy: bool = false

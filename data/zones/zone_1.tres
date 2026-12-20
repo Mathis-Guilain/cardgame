@@ -24,3 +24,4 @@ merchant_cards = Array[ExtResource("3_card")]([ExtResource("7_ice_cream_seller")
 reward_card = ExtResource("6_ermine")
 defeat_lines = Array[String](["Une voix rit derrière le stand : « Allez, on recommence ! Aujourd'hui, c'est gratuit. »", "« Perdre, c'est apprendre. Et toi, tu apprends beaucoup. »", "« Encore une partie ? Le stand ne ferme jamais, tu sais… »"])
 merchant_line = "Un gamin ouvre son classeur : « J'échange ! Mais pas gratuit, hein. Une de tes cartes, plus des bonbons. »"
+strange_line = "Le vieux monsieur sourit sans lever les yeux. « Celle-là… je la connais. C'est un peu la tienne, non ? »"

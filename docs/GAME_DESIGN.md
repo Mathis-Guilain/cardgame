@@ -185,7 +185,9 @@ Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition
 
 **Marchand** (un enfant) : il apparaît après chacun des 3 combats normaux et propose 3 cartes de la zone 1. C'est un **échange** : le joueur donne une carte de son deck **et** le prix en bonbons, et reçoit la carte choisie. Il peut aussi ne rien échanger. Provisoire : un seul échange par visite ; l'hermine ne s'échange jamais.
 
-**Vieux monsieur (mini-boss)** : il joue des cartes normales au début. À partir du **tour 4**, il pose des **copies étranges** de cartes du deck du joueur : **+1 ATK et +1 PV**, un nom plus inquiétant (ex. « Chevalier sans visage ») et une couleur sombre. À l'arrivée de la première, la lumière baisse et une réplique sombre s'affiche.
+**Vieux monsieur (mini-boss)** : il commence avec des cartes normales. À partir du **tour 2** (changement de Mathis : plus tôt, pour qu'on ne les rate pas), il pose des **copies étranges** de cartes du deck du joueur, choisies au hasard (jamais l'hermine) : **+1 ATK et +1 PV**, mêmes sigils, un nom plus inquiétant (ex. « Chevalier sans visage ») et une couleur sombre. Chaque carte étrange **arrive d'abord sous l'apparence de la carte normale**, puis **mute** sous les yeux du joueur (Mathis). La **première** mute plus lentement et de façon plus marquée, la lumière baisse et une réplique sombre s'affiche ; les suivantes mutent plus vite (choix de Claude, à confirmer).
+
+**Rythme** (Mathis) : jeu ralenti pour mettre en valeur les animations et aider à comprendre ; chaque fin de tour annonce « Tes cartes attaquent ! » puis « Au tour de l'adversaire… ».
 
 **Hermine** : **1/2, coût 0, sans sigil**. Ne peut **pas être sacrifiée** (ni pour payer un coût, ni pour défausser la main) ni échangée. Si elle meurt en combat, elle va à la défausse comme une autre carte et revient au combat suivant.
 

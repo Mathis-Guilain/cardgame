@@ -13,3 +13,4 @@ health = 2
 sacrifice_cost = 1
 sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_gang_leader")])
 price = 3
+strange_name = "Caïd qui ne joue plus"

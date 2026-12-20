@@ -12,3 +12,4 @@ attack = 1
 health = 2
 sacrifice_cost = 1
 sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_hidden")])
+strange_name = "Voleur d'ombres"

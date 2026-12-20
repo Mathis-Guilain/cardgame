@@ -12,3 +12,4 @@ attack = 0
 health = 3
 sacrifice_cost = 0
 sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_nurse")])
+strange_name = "Soigneur qui recoud"

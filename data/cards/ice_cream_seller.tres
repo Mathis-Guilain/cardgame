@@ -13,3 +13,4 @@ health = 2
 sacrifice_cost = 0
 sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_stingy")])
 price = 2
+strange_name = "Marchande de glaces fondues"

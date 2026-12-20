@@ -147,3 +147,30 @@ func test_balance_tilts_with_value() -> void:
 	table._show_balance(-3)
 	check(table._scale_beam.rotation.z > 0.0, "−3 : le fléau penche côté ennemi")
 	table.queue_free()
+
+
+func test_first_strange_card_darkens_the_room() -> void:
+	var table := open_table()
+	for i: int in 3:
+		force_end(table, true)
+		table._merchant.left.emit()
+	check(table.run.is_boss_fight(), "combat contre le vieux monsieur")
+	var light_before: float = table._lamp.light_energy
+	var turns: int = 0
+	while not table._strange_seen and table.combat.phase != Combat.Phase.ENDED and turns < 4:
+		play_one_turn(table)
+		turns += 1
+	check(table._strange_seen, "la première carte étrange est arrivée")
+	check(table._lamp.light_energy < light_before, "la lumière a baissé")
+	check(table.journal.text().contains("Celle-là"), "la réplique sombre est dans le journal")
+	var found: bool = false
+	for card: CardInstance in table.combat.board.cards_of(E):
+		if card.data.is_strange:
+			found = true
+			var node: Card3D = table._nodes[card]
+			check(node._frame.visible, "cadre violet autour de la carte étrange")
+			check_eq(node._name_label.text, card.data.display_name, "après la mutation, elle porte son nom étrange")
+	check(found or table.combat.phase == Combat.Phase.ENDED, "la carte étrange est sur la table")
+	table._new_combat()
+	check_eq(table._lamp.light_energy, 3.0, "lumière normale au combat suivant")
+	table.queue_free()

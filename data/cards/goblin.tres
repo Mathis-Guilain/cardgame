@@ -9,3 +9,4 @@ display_name = "Gobelin"
 attack = 1
 health = 1
 sacrifice_cost = 0
+strange_name = "Gobelin aux yeux vides"

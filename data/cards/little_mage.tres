@@ -9,3 +9,4 @@ display_name = "Petit mage"
 attack = 2
 health = 1
 sacrifice_cost = 1
+strange_name = "Mage qui ne cligne pas"
