@@ -6,4 +6,4 @@
 script = ExtResource("1_script")
 id = &"nurse"
 display_name = "Infirmier"
-description = "Soigne les alliés."
+description = "Soigne 1 PV à ses deux voisines quand c'est son tour d'agir."

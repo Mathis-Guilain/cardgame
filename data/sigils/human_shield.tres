@@ -6,4 +6,4 @@
 script = ExtResource("1_script")
 id = &"human_shield"
 display_name = "Bouclier humain"
-description = "Contre Planqué : force l'ennemi à attaquer cette carte."
+description = "Attire les attaques qui visent une carte Planqué de son camp."

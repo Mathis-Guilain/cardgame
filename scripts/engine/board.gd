@@ -2,14 +2,18 @@ class_name Board
 extends RefCounted
 ## Le plateau : 4 couloirs face à face, un côté joueur et un côté ennemi.
 ##
-## Règles appliquées ici (GAME_DESIGN.md, section 2) :
+## Règles appliquées ici (GAME_DESIGN.md, sections 2 et 4) :
 ## - on ne peut pas poser une carte sur un couloir occupé ;
 ## - une carte attaque la carte en face dans son couloir ; sans carte en face,
 ##   ses dégâts vont dans la balance ;
 ## - si l'attaque tue la carte en face, les dégâts en trop vont dans la balance ;
-## - les cartes d'un camp attaquent de gauche à droite (couloir 0 → 3).
+## - les cartes d'un camp agissent de gauche à droite (couloir 0 → 3) ;
+## - une attaque contre une carte Planqué est redirigée vers le Bouclier humain
+##   le plus proche, ou va dans la balance s'il n'y en a pas (sauf Fouineur).
 ##
-## Le plateau ne décide pas QUAND attaquer : c'est le déroulé du tour (étape 1.4).
+## Le comportement propre à chaque sigil est dans scripts/sigils/ ; le plateau
+## se contente de les appeler aux bons moments.
+## Le plateau ne décide pas QUAND attaquer : c'est le déroulé du tour (combat.gd).
 
 ## Camp d'une carte. Les fonctions prennent un `int` (valeur de Side) : GDScript
 ## confond sinon « Side » et « Board.Side » quand on appelle depuis un autre script.
@@ -17,7 +21,10 @@ enum Side { PLAYER, ENEMY }
 
 signal card_placed(side: int, lane: int, card: CardInstance)
 signal card_removed(side: int, lane: int, card: CardInstance)
+signal card_moved(side: int, from_lane: int, to_lane: int, card: CardInstance)
 signal card_attacked(side: int, lane: int, attacker: CardInstance, target: CardInstance, damage: int)
+signal attack_redirected(side: int, from_lane: int, shield_lane: int)
+signal card_healed(side: int, lane: int, card: CardInstance, amount: int)
 signal card_died(side: int, lane: int, card: CardInstance)
 signal direct_damage(side: int, lane: int, amount: int)
 
@@ -51,12 +58,19 @@ func is_lane_free(side: int, lane: int) -> bool:
 	return is_valid_lane(lane) and get_card(side, lane) == null
 
 
+## Couloir où se trouve cette carte, ou -1 si elle n'est pas sur le plateau.
+func lane_of(side: int, card: CardInstance) -> int:
+	return (_lanes[side] as Array).find(card)
+
+
 ## Pose une carte. Renvoie false (et ne fait rien) si le couloir est occupé ou invalide.
 func place_card(side: int, lane: int, card: CardInstance) -> bool:
 	if card == null or not is_lane_free(side, lane):
 		return false
 	_lanes[side][lane] = card
 	card_placed.emit(side, lane, card)
+	for sigil: Sigil in card.sigils:
+		sigil.on_placed(self, card, side, lane)
 	return true
 
 
@@ -70,6 +84,27 @@ func remove_card(side: int, lane: int) -> CardInstance:
 	return card
 
 
+## Déplace une carte vers un couloir libre du même camp. Renvoie false si impossible.
+func move_card(side: int, from_lane: int, to_lane: int) -> bool:
+	var card: CardInstance = get_card(side, from_lane)
+	if card == null or not is_lane_free(side, to_lane):
+		return false
+	_lanes[side][from_lane] = null
+	_lanes[side][to_lane] = card
+	card_moved.emit(side, from_lane, to_lane, card)
+	return true
+
+
+## Soigne la carte du couloir `lane` (sans dépasser ses PV maximum).
+func heal_card(side: int, lane: int, amount: int) -> void:
+	var card: CardInstance = get_card(side, lane)
+	if card == null:
+		return
+	var healed: int = card.heal(amount)
+	if healed > 0:
+		card_healed.emit(side, lane, card, healed)
+
+
 ## Toutes les cartes posées par ce camp, de gauche à droite.
 func cards_of(side: int) -> Array[CardInstance]:
 	var result: Array[CardInstance] = []
@@ -80,20 +115,57 @@ func cards_of(side: int) -> Array[CardInstance]:
 	return result
 
 
-## Fait attaquer toutes les cartes de `side`, de gauche à droite.
+## Phase d'attaque de `side` : chaque carte agit puis attaque, de gauche à droite.
 func resolve_attacks(side: int) -> void:
-	for lane: int in LANE_COUNT:
-		_attack_from(side, lane)
+	# On fige la liste au départ : une carte qui se déplace (Crabe) n'agit qu'une fois.
+	var acting: Array[CardInstance] = cards_of(side)
+	for card: CardInstance in acting:
+		var lane: int = lane_of(side, card)
+		if lane != -1:
+			for sigil: Sigil in card.sigils:
+				sigil.on_attack_phase_start(self, card, side, lane)
+	for card: CardInstance in acting:
+		var lane: int = lane_of(side, card)
+		if lane == -1:
+			continue  # morte ou retirée entre-temps
+		for sigil: Sigil in card.sigils:
+			sigil.on_activate(self, card, side, lane)
+		if card.attack <= 0 or not card.can_attack():
+			continue
+		_attack_from(side, lane, card)
+		lane = lane_of(side, card)
+		if lane == -1:
+			continue
+		for sigil: Sigil in card.sigils:
+			sigil.after_attack(self, card, side, lane)
 
 
-## Attaque de la carte du couloir `lane` (s'il y en a une).
-func _attack_from(side: int, lane: int) -> void:
-	var attacker: CardInstance = get_card(side, lane)
-	if attacker == null or attacker.attack <= 0:
-		return
+## Bouclier humain du camp `side` le plus proche du couloir `lane` (à égalité : à gauche).
+## Un Bouclier planqué ne compte pas. Renvoie -1 s'il n'y en a pas.
+func closest_human_shield(side: int, lane: int) -> int:
+	var best: int = -1
+	for other: int in LANE_COUNT:
+		var card: CardInstance = get_card(side, other)
+		if other == lane or card == null or card.hidden or not card.is_human_shield():
+			continue
+		if best == -1 or absi(other - lane) < absi(best - lane):
+			best = other
+	return best
 
+
+func _attack_from(side: int, lane: int, attacker: CardInstance) -> void:
 	var defender_side: int = opponent(side)
+	var target_lane: int = lane
 	var target: CardInstance = get_card(defender_side, lane)
+
+	if target != null and target.hidden and not attacker.ignores_hidden():
+		target_lane = closest_human_shield(defender_side, lane)
+		if target_lane == -1:
+			_damage_balance(side, lane, attacker.attack)
+			return
+		target = get_card(defender_side, target_lane)
+		attack_redirected.emit(side, lane, target_lane)
+
 	if target == null:
 		_damage_balance(side, lane, attacker.attack)
 		return
@@ -101,8 +173,8 @@ func _attack_from(side: int, lane: int) -> void:
 	var overflow: int = target.take_damage(attacker.attack)
 	card_attacked.emit(side, lane, attacker, target, attacker.attack)
 	if target.is_dead():
-		_lanes[defender_side][lane] = null
-		card_died.emit(defender_side, lane, target)
+		_lanes[defender_side][target_lane] = null
+		card_died.emit(defender_side, target_lane, target)
 		if overflow > 0:
 			_damage_balance(side, lane, overflow)
 

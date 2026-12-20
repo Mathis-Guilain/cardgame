@@ -6,4 +6,4 @@
 script = ExtResource("1_script")
 id = &"crab"
 display_name = "Crabe"
-description = "Se déplace d'un couloir vers la droite quand elle attaque."
+description = "Après son attaque, se déplace d'un couloir vers la droite."

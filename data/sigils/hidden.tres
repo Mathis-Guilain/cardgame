@@ -6,4 +6,4 @@
 script = ExtResource("1_script")
 id = &"hidden"
 display_name = "Planqué"
-description = "Ne tape pas et ne prend pas de dégâts pendant un tour."
+description = "Pendant le tour où elle est posée : ne tape pas et ne prend pas de dégâts."
