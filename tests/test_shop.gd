@@ -263,3 +263,81 @@ func test_strange_copy_keeps_grafted_sigils() -> void:
 		if card.id == &"goblin" and card.has_sigil(&"human_shield"):
 			grafted = card
 	check(StrangeCards.make(grafted).has_sigil(&"human_shield"), "la copie étrange garde le sigil greffé")
+
+
+# --- Amélioration (étape 5.5) --------------------------------------------------
+
+func reach_upgrade(run: ZoneRun) -> void:
+	win_current(run)
+	var forced: Array[int] = [ZoneRun.EventType.UPGRADE]
+	run.event_choices = forced
+	run.choose_event(ZoneRun.EventType.UPGRADE)
+
+
+func test_upgrade_one_copy_only() -> void:
+	var run := new_run()
+	reach_upgrade(run)
+	check_eq(run.stage, ZoneRun.Stage.UPGRADE, "à l'établi")
+	var goblin: int = index_of(run, &"goblin")
+	var base: CardData = run.deck[goblin]
+	check(run.upgrade(goblin, ZoneRun.UpgradeStat.ATTACK), "amélioration acceptée")
+	check_eq(run.deck[goblin].attack, base.attack + 1, "+1 ATK")
+	check_eq(run.deck[goblin].health, base.health, "PV inchangés")
+	var plain: int = 0
+	for card: CardData in run.deck:
+		if card.id == &"goblin" and card.attack == base.attack:
+			plain += 1
+	check_eq(plain, 2, "les autres Gobelins sont inchangés")
+	check_eq(base.attack, (load("res://data/cards/goblin.tres") as CardData).attack, "le fichier de la carte n'est pas modifié")
+	check(not run.upgrade(goblin, ZoneRun.UpgradeStat.HEALTH), "une seule amélioration par visite")
+	check_eq(run.money, 3, "gratuit")
+
+
+func test_upgrade_health_and_ermine() -> void:
+	var run := new_run()
+	run.deck.append(load(ERMINE) as CardData)
+	reach_upgrade(run)
+	var ermine: int = index_of(run, &"ermine")
+	check(run.upgrade(ermine, ZoneRun.UpgradeStat.HEALTH), "l'hermine peut être améliorée")
+	check_eq(run.deck[ermine].health, 3, "hermine 1/3")
+	check(not run.deck[ermine].can_be_sacrificed, "elle reste insacrifiable")
+	check_eq(StrangeCards.make(run.deck[ermine]).health, 4, "la copie étrange garde l'amélioration (+1)")
+
+
+func test_upgrade_can_be_left() -> void:
+	var run := new_run()
+	reach_upgrade(run)
+	run.leave_event()
+	check_eq(run.stage, ZoneRun.Stage.COMBAT, "on peut partir sans améliorer")
+
+
+func test_altar_and_upgrade_always_offered_before_boss() -> void:
+	for seed_value: int in 40:
+		var random := RandomNumberGenerator.new()
+		random.seed = seed_value
+		var run := ZoneRun.new(load("res://data/zones/zone_test.tres") as ZoneData, load("res://data/decks/starter_deck.tres") as DeckData, random)
+		var offered: Array[int] = []
+		while not run.is_boss_fight():
+			win_current(run)
+			for event_type: int in run.event_choices:
+				offered.append(event_type)
+			run.choose_event(ZoneRun.EventType.SHOP if run.event_choices.has(ZoneRun.EventType.SHOP) else run.event_choices[0])
+			if run.stage == ZoneRun.Stage.CHEST:
+				run.take_chest_card(run.chest_offer[0])
+			run.leave_event()
+		if not (offered.has(ZoneRun.EventType.ALTAR) and offered.has(ZoneRun.EventType.UPGRADE)):
+			check(false, "graine %d : autel ou amélioration jamais proposé" % seed_value)
+			return
+	check(true, "toujours proposés")
+
+
+func test_guarantee_with_a_single_choice_left() -> void:
+	var zone: ZoneData = (load("res://data/zones/zone_test.tres") as ZoneData).duplicate() as ZoneData
+	var one: Array[EnemyPlan] = [zone.encounters[0]]
+	zone.encounters = one
+	for seed_value: int in 20:
+		var random := RandomNumberGenerator.new()
+		random.seed = seed_value
+		var run := ZoneRun.new(zone, load("res://data/decks/starter_deck.tres") as DeckData, random)
+		win_current(run)
+		check(run.event_choices.has(ZoneRun.EventType.ALTAR) and run.event_choices.has(ZoneRun.EventType.UPGRADE), "graine %d : autel + amélioration imposés" % seed_value)

@@ -166,6 +166,18 @@ Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition
 - Une **version étrange** d'une carte greffée garde les sigils greffés.
 - Affichage : un autel en pierre sur la table, avec deux emplacements (à gauche la carte sacrifiée, à droite celle qui reçoit). La carte sacrifiée brûle et le sigil passe sur l'autre carte avec une lueur.
 
+### Amélioration : détails (propositions de Claude validées par Mathis, étape 5)
+- Le joueur choisit **une carte** de son deck et lui donne **+1 ATK ou +1 PV** (au choix).
+- **Gratuit**, **une seule amélioration par visite**. Le joueur peut aussi partir sans rien améliorer.
+- **Pas de limite** par carte pour l'instant (à revoir si une carte devient trop forte).
+- **Toutes les cartes** peuvent être améliorées, hermine comprise. L'amélioration ne vaut que pour **l'exemplaire choisi** (pas pour les autres exemplaires de la même carte, Mathis).
+- Une **version étrange** d'une carte améliorée garde l'amélioration.
+- Affichage : un **établi de garage** sur la table ; la carte s'y pose, un marteau la frappe, le chiffre amélioré grossit.
+
+### Garantie « un autel et une amélioration avant le boss »
+- L'autel et l'amélioration sont chacun **proposés** au moins une fois avant le mini-boss (proposés, pas forcément choisis).
+- S'il ne reste pas assez de choix d'événements pour les proposer au hasard, ils sont imposés dans la paire proposée.
+
 ## 6. Défaite (intégrée au jeu, jamais une fin)
 
 - **Zone 1** : aucune pénalité, même combat relancé avec une réplique.

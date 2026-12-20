@@ -15,7 +15,7 @@ const DESCRIPTIONS := {
 	ZoneRun.EventType.SHOP: "Acheter des cartes, retirer une carte de ton deck ou acheter une Ordure dorée.",
 	ZoneRun.EventType.CHEST: "Un coffre t'attend : garde gratuitement 1 carte parmi 3.",
 	ZoneRun.EventType.ALTAR: "Sacrifie une carte de ton deck pour greffer son sigil sur une autre.",
-	ZoneRun.EventType.UPGRADE: "Bientôt.",
+	ZoneRun.EventType.UPGRADE: "Un établi de garage : +1 ATK ou +1 PV sur une de tes cartes.",
 }
 
 var _choices_box: HBoxContainer

@@ -16,13 +16,16 @@ extends RefCounted
 signal stage_changed(stage: int)
 signal money_changed(money: int)
 
-enum Stage { COMBAT, MERCHANT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR }
+enum Stage { COMBAT, MERCHANT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR, UPGRADE }
+enum UpgradeStat { ATTACK, HEALTH }
 
 ## Événements possibles entre deux combats (zones 2 à 6).
 enum EventType { SHOP, CHEST, ALTAR, UPGRADE }
 
 ## Événements déjà codés. Les autres arriveront dans la suite de l'étape 5.
-const IMPLEMENTED_EVENTS: Array[int] = [EventType.SHOP, EventType.CHEST, EventType.ALTAR]
+const IMPLEMENTED_EVENTS: Array[int] = [EventType.SHOP, EventType.CHEST, EventType.ALTAR, EventType.UPGRADE]
+## Événements proposés au moins une fois avant le mini-boss.
+const GUARANTEED_EVENTS: Array[int] = [EventType.ALTAR, EventType.UPGRADE]
 
 ## Nombre maximum de sigils sur une carte (autel).
 const MAX_SIGILS: int = 3
@@ -65,6 +68,12 @@ var chest_taken: CardData = null
 
 ## Autel : vrai une fois la greffe faite pendant cette visite (une seule, gratuite).
 var grafted_this_visit: bool = false
+
+## Amélioration : vrai une fois l'amélioration faite pendant cette visite.
+var upgraded_this_visit: bool = false
+
+## Événements déjà proposés dans cette zone (pour la garantie avant le boss).
+var offered_events: Array[int] = []
 
 
 func _init(zone_data: ZoneData, starting_deck: DeckData, random: RandomNumberGenerator = null) -> void:
@@ -133,14 +142,35 @@ func choose_event(event_type: int) -> bool:
 			grafted_this_visit = false
 			_set_stage(Stage.ALTAR)
 			return true
+		EventType.UPGRADE:
+			upgraded_this_visit = false
+			_set_stage(Stage.UPGRADE)
+			return true
 	return false
 
 
 func _open_event_choice() -> void:
 	var pool: Array[int] = IMPLEMENTED_EVENTS.duplicate()
 	event_choices.clear()
+	# Garantie : les événements pas encore proposés sont imposés s'il ne reste
+	# plus assez de choix avant le boss (celui-ci compris) pour les placer un par un.
+	var missing: Array[int] = []
+	for event_type: int in GUARANTEED_EVENTS:
+		if not offered_events.has(event_type) and pool.has(event_type):
+			missing.append(event_type)
+	var choices_left: int = zone.encounters.size() - encounter_index
+	var forced: int = mini(missing.size() - (choices_left - 1), EVENT_CHOICE_SIZE)
+	while forced > 0:
+		var event_type: int = missing.pop_at(rng.randi_range(0, missing.size() - 1))
+		event_choices.append(event_type)
+		pool.erase(event_type)
+		forced -= 1
 	while not pool.is_empty() and event_choices.size() < EVENT_CHOICE_SIZE:
 		event_choices.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+	event_choices.shuffle()
+	for event_type: int in event_choices:
+		if not offered_events.has(event_type):
+			offered_events.append(event_type)
 	_set_stage(Stage.EVENT_CHOICE)
 
 
@@ -248,6 +278,28 @@ func graft(sacrifice_index: int, receiver_index: int, sigil: SigilData) -> bool:
 	return true
 
 
+# --- Amélioration ---------------------------------------------------------------
+
+func can_upgrade(index: int) -> bool:
+	return stage == Stage.UPGRADE and not upgraded_this_visit and index >= 0 and index < deck.size()
+
+
+## +1 ATK ou +1 PV sur la carte n° `index`. Seul cet exemplaire est amélioré :
+## on en fait une copie modifiée (les fichiers .tres ne changent jamais).
+func upgrade(index: int, stat: int) -> bool:
+	if not can_upgrade(index):
+		return false
+	var upgraded: CardData = deck[index].duplicate() as CardData
+	upgraded.sigils = deck[index].sigils.duplicate()
+	if stat == UpgradeStat.ATTACK:
+		upgraded.attack += 1
+	else:
+		upgraded.health += 1
+	deck[index] = upgraded
+	upgraded_this_visit = true
+	return true
+
+
 # --- Coffre --------------------------------------------------------------------
 
 ## Garde une des cartes du coffre (gratuite, une seule).
@@ -268,10 +320,10 @@ func _open_chest() -> void:
 	_set_stage(Stage.CHEST)
 
 
-## Quitte l'événement en cours (marchand, boutique, coffre) : passe au combat suivant.
+## Quitte l'événement en cours (marchand, boutique, coffre, autel, amélioration) : passe au combat suivant.
 ## Le coffre ne se quitte qu'après avoir gardé une carte.
 func leave_event() -> void:
-	if stage != Stage.MERCHANT and stage != Stage.SHOP and stage != Stage.CHEST and stage != Stage.ALTAR:
+	if not [Stage.MERCHANT, Stage.SHOP, Stage.CHEST, Stage.ALTAR, Stage.UPGRADE].has(stage):
 		return
 	if stage == Stage.CHEST and chest_taken == null and not chest_offer.is_empty():
 		return

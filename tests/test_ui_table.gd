@@ -331,3 +331,31 @@ func test_altar_on_table() -> void:
 	check(not table._altar.visible, "l'autel disparaît")
 	check_eq(table.combat.phase, Combat.Phase.DRAW, "combat suivant")
 	table.queue_free()
+
+
+func test_upgrade_bench_on_table() -> void:
+	var table := open_table()
+	var no_cards: Array[CardData] = []
+	table._new_run(table.ZONE_TEST, no_cards, 0)
+	force_end(table, true)
+	var forced: Array[int] = [ZoneRun.EventType.UPGRADE]
+	table.run.event_choices = forced
+	table._on_event_chosen(ZoneRun.EventType.UPGRADE)
+	var panel: UpgradePanel = table._upgrade_panel
+	check(panel.visible and table._bench.visible, "l'établi apparaît")
+	check(panel._attack_button.disabled, "pas de carte choisie : boutons grisés")
+	var goblin: int = -1
+	for i: int in table.run.deck.size():
+		if table.run.deck[i].id == &"goblin":
+			goblin = i
+			break
+	panel.select_card(goblin)
+	check(table._bench_card != null, "la carte est posée sur l'établi")
+	var attack: int = table.run.deck[goblin].attack
+	table._on_upgrade_requested(ZoneRun.UpgradeStat.ATTACK)
+	check_eq(table.run.deck[goblin].attack, attack + 1, "+1 ATK")
+	check(panel._attack_button.disabled and panel._health_button.disabled, "une seule amélioration")
+	panel.left.emit()
+	check(not table._bench.visible, "l'établi disparaît")
+	check_eq(table.combat.phase, Combat.Phase.DRAW, "combat suivant")
+	table.queue_free()

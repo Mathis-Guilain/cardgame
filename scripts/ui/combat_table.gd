@@ -47,6 +47,12 @@ const CHEST_CARD_SPACING: float = 1.0
 const ALTAR_POS := Vector3(0, 0, -0.55)
 const ALTAR_TOP: float = 0.36
 const ALTAR_SLOT_X: float = 0.62
+## Établi (amélioration) : plateau de bois au milieu de la table, marteau à droite.
+const BENCH_POS := Vector3(0, 0, -0.55)
+const BENCH_TOP: float = 0.3
+## Rotation du marteau : levé, puis frappant la carte.
+const HAMMER_UP: float = -55.0
+const HAMMER_DOWN: float = 0.0
 
 const SLOT_NORMAL := Color(0.25, 0.2, 0.16)
 const SLOT_ENEMY := Color(0.28, 0.17, 0.15)
@@ -105,6 +111,11 @@ var _chest: Node3D
 var _chest_lid: Node3D
 var _altar: Node3D
 var _altar_panel: AltarPanel
+var _bench: Node3D
+var _hammer: Node3D
+var _upgrade_panel: UpgradePanel
+## Carte posée sur l'établi.
+var _bench_card: Card3D
 ## Cartes posées sur l'autel : à gauche la sacrifiée, à droite celle qui reçoit.
 var _altar_left: Card3D
 var _altar_right: Card3D
@@ -129,10 +140,10 @@ func _ready() -> void:
 	_build_world()
 	_build_hud()
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var demo: bool = args.has("--demo") or args.has("--demo-merchant") or args.has("--demo-boss") or args.has("--demo-outro") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar")
+	var demo: bool = args.has("--demo") or args.has("--demo-merchant") or args.has("--demo-boss") or args.has("--demo-outro") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade")
 	if demo:
 		instant = true
-	if args.has("--zone-test") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar"):
+	if args.has("--zone-test") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade"):
 		# Deck de départ, sans l'hermine : elle ne se gagne qu'après le vieux monsieur.
 		_new_run(ZONE_TEST, [], 10)
 	else:
@@ -184,6 +195,21 @@ func _ready() -> void:
 			if run.deck[i].id == &"goblin":
 				_altar_panel.select_receiver(i)
 				break
+	elif args.has("--demo-upgrade"):
+		# Capture d'écran : zone de test, premier combat gagné, puis l'établi (un Gobelin frappé).
+		combat.board.balance.add_player_damage(Balance.WIN_GAP)
+		combat._check_end()
+		_run_queue()
+		_on_continue_pressed()
+		var forced_upgrade: Array[int] = [ZoneRun.EventType.UPGRADE]
+		run.event_choices = forced_upgrade
+		_on_event_chosen(ZoneRun.EventType.UPGRADE)
+		instant = false
+		for i: int in run.deck.size():
+			if run.deck[i].id == &"goblin":
+				_upgrade_panel.select_card(i)
+				break
+		get_tree().create_timer(1.2).timeout.connect(_on_upgrade_requested.bind(ZoneRun.UpgradeStat.ATTACK))
 	elif args.has("--demo-outro"):
 		# Capture d'écran : on gagne toute la zone d'office pour voir la scène de l'hermine.
 		while not run.is_boss_fight():
@@ -237,6 +263,7 @@ func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int =
 	_shop.visible = false
 	_close_chest()
 	_close_altar()
+	_close_bench()
 	_dialogue.visible = false
 	if _ermine_node != null:
 		_ermine_node.queue_free()
@@ -351,7 +378,74 @@ func _on_event_chosen(event_type: int) -> void:
 		_open_chest_scene()
 	elif run.stage == ZoneRun.Stage.ALTAR:
 		_open_altar_scene()
+	elif run.stage == ZoneRun.Stage.UPGRADE:
+		_open_bench_scene()
 	_refresh_hud()
+
+
+# --- Amélioration (établi) -----------------------------------------------------
+
+func _open_bench_scene() -> void:
+	for node: Card3D in _nodes.values():
+		node.visible = false
+	_bench.visible = true
+	_hammer.rotation_degrees.z = HAMMER_UP
+	_upgrade_panel.open(run)
+	_update_bench_card()
+
+
+## Pose sur l'établi la carte choisie dans le panneau.
+func _update_bench_card() -> void:
+	_bench_card = _place_deck_card(_bench_card, _upgrade_panel.card_index, BENCH_POS + Vector3(0, BENCH_TOP, 0))
+	_refresh_hud()
+
+
+## Le marteau frappe la carte trois fois, puis elle montre ses nouvelles stats.
+func _on_upgrade_requested(stat: int) -> void:
+	var panel: UpgradePanel = _upgrade_panel
+	var index: int = panel.card_index
+	if _busy or not run.upgrade(index, stat):
+		return
+	var card: CardData = run.deck[index]
+	var what: String = "+1 ATK" if stat == ZoneRun.UpgradeStat.ATTACK else "+1 PV"
+	journal.add("%s : %s (%d/%d)" % [card.display_name, what, card.attack, card.health])
+	panel.refresh()
+	panel.set_status("Amélioré ! %s passe à %d ATK / %d PV." % [card.display_name, card.attack, card.health])
+	if not instant:
+		_busy = true
+		for i: int in 3:
+			var hit: Tween = create_tween()
+			hit.tween_property(_hammer, "rotation_degrees:z", HAMMER_DOWN, Tempo.of(0.12)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			hit.tween_property(_hammer, "rotation_degrees:z", HAMMER_UP, Tempo.of(0.22)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			await get_tree().create_timer(Tempo.of(0.12)).timeout
+			if _bench_card != null:
+				_bench_card.shake(Color(1.0, 0.9, 0.5))
+			await hit.finished
+		_busy = false
+	if _bench_card != null:
+		_bench_card.show_card(CardInstance.new(card), P, false, card.attack)
+		_bench_card.set_highlight(COLOR_SELECTED)
+		if not instant:
+			var pulse: Tween = create_tween()
+			pulse.tween_property(_bench_card, "scale", Vector3(1.35, 1.35, 1.35), Tempo.of(0.18)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			pulse.tween_property(_bench_card, "scale", Vector3.ONE, Tempo.of(0.3))
+	_refresh_hud()
+
+
+func _on_bench_left() -> void:
+	if _busy:
+		return
+	run.leave_event()
+	_close_bench()
+	_new_combat()
+
+
+func _close_bench() -> void:
+	_upgrade_panel.visible = false
+	_bench.visible = false
+	if _bench_card != null:
+		_bench_card.queue_free()
+	_bench_card = null
 
 
 # --- Autel de sacrifice --------------------------------------------------------
@@ -372,6 +466,11 @@ func _update_altar_cards() -> void:
 
 
 func _place_on_altar(node: Card3D, deck_index: int, x: float) -> Card3D:
+	return _place_deck_card(node, deck_index, ALTAR_POS + Vector3(x, ALTAR_TOP, 0))
+
+
+## Pose la carte n° `deck_index` du deck à `target` (la crée si besoin, l'enlève si -1).
+func _place_deck_card(node: Card3D, deck_index: int, target: Vector3) -> Card3D:
 	if deck_index == -1:
 		if node != null:
 			node.queue_free()
@@ -384,7 +483,7 @@ func _place_on_altar(node: Card3D, deck_index: int, x: float) -> Card3D:
 		node.hovered.connect(_on_card_hovered)
 		node.position = DECK_POS
 	node.show_card(CardInstance.new(data), P, false, data.attack)
-	node.move_to(ALTAR_POS + Vector3(x, ALTAR_TOP, 0))
+	node.move_to(target)
 	return node
 
 
@@ -930,6 +1029,8 @@ func _hint() -> String:
 		return "Choisis un événement."
 	if run.stage == ZoneRun.Stage.CHEST and not _chest_cards.is_empty():
 		return "Le coffre est ouvert : clique la carte que tu gardes (survole-les pour voir leurs sigils)."
+	if _upgrade_panel.visible:
+		return "Établi : choisis une carte, puis « +1 ATK » ou « +1 PV »."
 	if _altar_panel.visible:
 		return "Autel : choisis la carte à sacrifier, celle qui reçoit le sigil, puis « Greffer »."
 	if _shop.visible:
@@ -1074,6 +1175,7 @@ func _build_world() -> void:
 	_build_scale()
 	_build_chest()
 	_build_altar()
+	_build_bench()
 
 
 func _make_slot(side: int, lane: int) -> MeshInstance3D:
@@ -1159,6 +1261,38 @@ func _build_scale() -> void:
 	_scale_delta_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_scale_delta_label.visible = false
 	base.add_child(_scale_delta_label)
+
+
+## Établi en bois : un plateau sur quatre pieds, avec un marteau articulé à droite.
+func _build_bench() -> void:
+	_bench = Node3D.new()
+	_bench.position = BENCH_POS
+	_bench.visible = false
+	add_child(_bench)
+	var wood := Color(0.55, 0.36, 0.18)
+	var top := _box(Vector3(1.9, 0.08, 1.15), wood)
+	top.position = Vector3(0, BENCH_TOP - 0.04, 0)
+	_bench.add_child(top)
+	for x: float in [-0.85, 0.85]:
+		for z: float in [-0.5, 0.5]:
+			var leg := _box(Vector3(0.09, BENCH_TOP - 0.08, 0.09), wood.darkened(0.25))
+			leg.position = Vector3(x, (BENCH_TOP - 0.08) / 2.0, z)
+			_bench.add_child(leg)
+	var vise := _box(Vector3(0.28, 0.14, 0.2), Color(0.35, 0.37, 0.4))
+	vise.position = Vector3(-0.75, BENCH_TOP + 0.07, -0.38)
+	_bench.add_child(vise)
+	# Le marteau tourne autour de l'axe Z, au bout de son manche (à droite de la carte) :
+	# levé, sa tête monte ; baissé, elle tombe sur le centre de la carte.
+	_hammer = Node3D.new()
+	_hammer.position = Vector3(0.68, BENCH_TOP + 0.08, 0)
+	_hammer.rotation_degrees.z = HAMMER_UP
+	_bench.add_child(_hammer)
+	var handle := _box(Vector3(0.62, 0.06, 0.06), Color(0.75, 0.52, 0.28))
+	handle.position = Vector3(-0.31, 0, 0)
+	_hammer.add_child(handle)
+	var head := _box(Vector3(0.17, 0.16, 0.32), Color(0.38, 0.4, 0.44))
+	head.position = Vector3(-0.66, 0.0, 0)
+	_hammer.add_child(head)
 
 
 ## Autel en pierre : un gros bloc avec deux dalles (sacrifiée à gauche, receveuse à droite).
@@ -1350,6 +1484,13 @@ func _build_hud() -> void:
 	_event_panel.visible = false
 	_event_panel.chosen.connect(_on_event_chosen)
 	root.add_child(_event_panel)
+
+	_upgrade_panel = UpgradePanel.new()
+	_upgrade_panel.visible = false
+	_upgrade_panel.selection_changed.connect(_update_bench_card)
+	_upgrade_panel.upgrade_requested.connect(_on_upgrade_requested)
+	_upgrade_panel.left.connect(_on_bench_left)
+	root.add_child(_upgrade_panel)
 
 	_altar_panel = AltarPanel.new()
 	_altar_panel.visible = false
