@@ -10,7 +10,19 @@ extends SceneTree
 const TESTS_DIR: String = "res://tests"
 
 
-func _initialize() -> void:
+var _started: bool = false
+
+
+## On attend la première image : les scènes ajoutées à l'arbre sont alors
+## vraiment « prêtes » (leur _ready est appelé), ce qui sert aux tests d'interface.
+func _process(_delta: float) -> bool:
+	if not _started:
+		_started = true
+		_run_all()
+	return false
+
+
+func _run_all() -> void:
 	var passed: int = 0
 	var failed: int = 0
 

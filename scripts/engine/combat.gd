@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## Déroulé (GAME_DESIGN.md, section 2) :
 ##   start()             → main de départ + setup de l'ennemi (tour 0), puis tour 1
-##   phase DRAW          → le joueur pioche 1 carte : draw_card(false) deck, draw_card(true) Ordure
+##   phase DRAW          → draw_turn() : le joueur pioche 1 carte du deck + 1 Ordure
 ##   phase PLAY          → le joueur pose autant de cartes qu'il peut payer : play_card(...)
 ##                         (ou défausse sa main contre un sacrifice, sauf au tour 1)
 ##   end_turn()          → 2. le joueur attaque  3. vérification de la balance
@@ -59,15 +59,18 @@ func start() -> void:
 	_set_phase(Phase.DRAW)
 
 
-## Pioche de la carte du tour. Renvoie la carte, ou null si ce n'est pas le moment
-## (ou si le deck et la défausse sont vides : le joueur peut alors prendre une Ordure).
-func draw_card(from_trash: bool) -> CardInstance:
+## Pioche du tour : 1 carte du deck (s'il en reste) ET 1 Ordure, puis phase de pose.
+## Renvoie les cartes piochées, ou un tableau vide si ce n'est pas le moment.
+func draw_turn() -> Array[CardInstance]:
+	var drawn: Array[CardInstance] = []
 	if phase != Phase.DRAW:
-		return null
-	var card: CardInstance = player_cards.draw_trash() if from_trash else player_cards.draw_from_deck()
-	if card != null:
-		_set_phase(Phase.PLAY)
-	return card
+		return drawn
+	var from_deck: CardInstance = player_cards.draw_from_deck()
+	if from_deck != null:
+		drawn.append(from_deck)
+	drawn.append(player_cards.draw_trash())
+	_set_phase(Phase.PLAY)
+	return drawn
 
 
 ## Vrai si la carte peut être posée dans `lane` en sacrifiant les cartes des couloirs `sacrifice_lanes`.

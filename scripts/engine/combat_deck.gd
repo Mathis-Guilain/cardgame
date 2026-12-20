@@ -4,13 +4,13 @@ extends RefCounted
 ##
 ## Règles appliquées ici (GAME_DESIGN.md, section 2) :
 ## - main de départ : 5 cartes du deck ; la main n'a pas de limite ensuite ;
-## - on pioche dans le deck OU dans la pile d'Ordures (illimitée) ;
+## - on pioche dans le deck et dans la pile d'Ordures (illimitée) ;
 ## - si la pioche est vide, la défausse est mélangée et devient la pioche ;
 ## - les cartes mortes, sacrifiées ou défaussées vont dans la défausse,
 ##   sauf les Ordures, qui disparaissent (elles ne font pas partie du deck).
 ##
 ## Le DeckData d'origine n'est jamais modifié : le deck revient intact après le combat.
-## Le nombre de pioches par tour (1) est géré par le déroulé du tour (étape 1.4).
+## Ce qu'on pioche à chaque tour (1 du deck + 1 Ordure) est géré par Combat.draw_turn().
 
 signal card_drawn(card: CardInstance, from_trash: bool)
 signal card_discarded(card: CardInstance)

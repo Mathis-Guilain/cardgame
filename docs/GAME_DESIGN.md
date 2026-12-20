@@ -25,7 +25,7 @@ Histoire : un vieux monsieur a perdu un enfant et a essayé de le mettre dans un
 - Deux piles : le **deck** du joueur et une **pile d'Ordures** (cartes faites pour être sacrifiées, l'équivalent des écureuils d'Inscryption). La pile d'Ordures est **illimitée**.
 - Deck de départ : **15 cartes**, il grossit quand on récupère des cartes.
 - Main de départ : **5 cartes du deck**. Ensuite la main **n'a pas de limite**.
-- Pioche : **1 carte par tour**, au choix dans le deck ou dans la pile d'Ordures. Certains sigils peuvent faire piocher des cartes en plus.
+- Pioche : à chaque tour, **1 carte du deck ET 1 Ordure** (décision de Mathis après le premier test : le choix « deck ou Ordure » rendait le jeu trop dur). Si le deck et la défausse sont vides, seulement l'Ordure. Certains sigils peuvent faire piocher des cartes en plus.
   - On pioche **aussi au tour 1**, en plus de la main de départ.
 - On peut **défausser sa main** et repiocher 5 cartes en **sacrifiant une carte du terrain** (impossible au tour 1).
 - Si la pioche est vide, la défausse est mélangée et devient la pioche.
@@ -39,7 +39,7 @@ Histoire : un vieux monsieur a perdu un enfant et a essayé de le mettre dans un
   4. L'ennemi pose ses cartes.
   5. Les cartes de l'ennemi attaquent, **de gauche à droite**.
   6. Vérification de la balance. Puis on recommence.
-- Avant la phase 1, le joueur pioche sa carte du tour (deck ou Ordure).
+- Avant la phase 1, le joueur pioche ses cartes du tour (1 du deck + 1 Ordure).
 - L'ennemi n'a pas de deck : il joue une **suite de cartes écrite à l'avance** : pour chaque tour, quelles cartes il pose et dans quels couloirs. Ses cartes **attaquent dès le tour où elles sont posées**.
   - Le « tour 0 » de la suite sert au setup spécial : ces cartes sont posées avant le premier tour du joueur.
   - Choix provisoire de Claude (à confirmer) : si le couloir prévu est occupé, la carte **attend** et sera posée au premier tour où le couloir est libre.

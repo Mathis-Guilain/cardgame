@@ -83,13 +83,13 @@ func test_original_goes_to_discard_but_weak_copy_vanishes() -> void:
 	plan.add(1, 0, make_data(9, 9, [], "Brute"))
 	var combat := Combat.new(deck, load(TRASH_CARD) as CardData, null, plan)
 	combat.start()
-	combat.draw_card(false)
+	combat.draw_turn()
 	var original: CardInstance = combat.player_cards.hand[0]
 	combat.play_card(original, 0)
 	combat.end_turn()  # la Brute tue l'Héritier → copie faible (1/1)
 	var weak := combat.board.get_card(P, 0)
 	check(combat.player_cards.discard_pile.has(original), "l'original va dans la défausse")
-	combat.draw_card(false)
+	combat.draw_turn()
 	combat.end_turn()  # la Brute tue la copie
 	check(weak != null and not combat.player_cards.discard_pile.has(weak), "la copie disparaît")
 
@@ -189,10 +189,10 @@ func test_slow_enemy_card_waits_its_arrival_turn() -> void:
 		deck.cards.append(make_data(0, 9))
 	var combat := Combat.new(deck, load(TRASH_CARD) as CardData, null, plan)
 	combat.start()
-	combat.draw_card(false)
+	combat.draw_turn()
 	combat.end_turn()
 	check_eq(combat.board.balance.value, 0, "tour 1 : l'Escargot arrive et n'attaque pas")
-	combat.draw_card(false)
+	combat.draw_turn()
 	combat.end_turn()
 	check_eq(combat.board.balance.value, -3, "tour 2 : il attaque")
 
@@ -392,7 +392,7 @@ func won_combat_with(first_sigils: Array[String], second_sigils: Array[String]) 
 		deck.cards.append(make_data(0, 9))
 	var combat := Combat.new(deck, load(TRASH_CARD) as CardData)
 	combat.start()
-	combat.draw_card(false)
+	combat.draw_turn()
 	var first := CardInstance.new(make_data(4, 9, first_sigils))
 	var second := CardInstance.new(make_data(4, 9, second_sigils))
 	combat.player_cards.hand.append(first)
@@ -421,7 +421,7 @@ func test_no_stingy_bonus_without_victory() -> void:
 		deck.cards.append(make_data(0, 9, ["stingy"]))
 	var combat := Combat.new(deck, load(TRASH_CARD) as CardData)
 	combat.start()
-	combat.draw_card(false)
+	combat.draw_turn()
 	combat.play_card(combat.player_cards.hand[0], 0)
 	combat.end_turn()
 	check_eq(combat.money_earned(), 0, "combat pas gagné : rien")
@@ -435,7 +435,7 @@ func test_enemy_stingy_gives_nothing() -> void:
 		deck.cards.append(make_data(4, 9))
 	var combat := Combat.new(deck, load(TRASH_CARD) as CardData, null, plan)
 	combat.start()
-	combat.draw_card(false)
+	combat.draw_turn()
 	combat.play_card(combat.player_cards.hand[0], 0)
 	combat.play_card(combat.player_cards.hand[0], 1)
 	combat.end_turn()
@@ -453,7 +453,7 @@ func combat_with_patched_doll(doll_health: int = 2) -> Combat:
 	plan.add(1, 0, make_data(5, 99, [], "Brute"))
 	var combat := Combat.new(deck, load(TRASH_CARD) as CardData, null, plan)
 	combat.start()
-	combat.draw_card(false)
+	combat.draw_turn()
 	return combat
 
 
@@ -472,9 +472,9 @@ func test_patched_card_comes_back_only_once() -> void:
 	var doll: CardInstance = combat.player_cards.hand[0]
 	combat.play_card(doll, 0)
 	combat.end_turn()  # 1re mort
-	combat.draw_card(false)
+	combat.draw_turn()
 	combat.end_turn()  # 2e mort
-	combat.draw_card(false)
+	combat.draw_turn()
 	check(combat.board.is_lane_free(P, 0), "pas de deuxième retour")
 	check(combat.player_cards.discard_pile.has(doll), "elle reste dans la défausse")
 

@@ -33,7 +33,7 @@ func new_combat(deck: DeckData, plan: EnemyPlan = null) -> Combat:
 func combat_in_play_phase(deck: DeckData, plan: EnemyPlan = null) -> Combat:
 	var combat := new_combat(deck, plan)
 	combat.start()
-	combat.draw_card(false)
+	combat.draw_turn()
 	return combat
 
 
@@ -55,26 +55,30 @@ func test_enemy_setup_cards_are_placed_before_turn_one() -> void:
 	check(combat.board.get_card(E, 2) != null, "la carte du tour 0 est déjà posée")
 
 
-func test_turn_one_draw_from_deck() -> void:
+func test_turn_draw_gives_one_deck_card_and_one_trash() -> void:
 	var combat := new_combat(deck_of(make_data(1, 1)))
 	combat.start()
-	check(combat.draw_card(false) != null, "on pioche aussi au tour 1")
-	check_eq(combat.player_cards.hand.size(), 6, "5 + 1 cartes")
+	var drawn: Array[CardInstance] = combat.draw_turn()
+	check_eq(drawn.size(), 2, "on pioche 2 cartes, aussi au tour 1")
+	check(drawn.size() == 2 and not combat.player_cards.is_trash(drawn[0]), "une carte du deck")
+	check(drawn.size() == 2 and combat.player_cards.is_trash(drawn[1]), "et une Ordure")
+	check_eq(combat.player_cards.hand.size(), 7, "5 + 2 cartes")
 	check_eq(combat.phase, Combat.Phase.PLAY, "phase de pose")
 
 
-func test_turn_draw_can_be_trash() -> void:
-	var combat := new_combat(deck_of(make_data(1, 1)))
+func test_turn_draw_with_empty_deck_gives_only_trash() -> void:
+	var combat := new_combat(deck_of(make_data(1, 1), 5))
 	combat.start()
-	var card := combat.draw_card(true)
-	check(card != null and combat.player_cards.is_trash(card), "on a pioché une Ordure")
+	var drawn: Array[CardInstance] = combat.draw_turn()
+	check_eq(drawn.size(), 1, "deck vide : seulement l'Ordure")
+	check(drawn.size() == 1 and combat.player_cards.is_trash(drawn[0]), "c'est bien une Ordure")
+	check_eq(combat.phase, Combat.Phase.PLAY, "on peut quand même jouer")
 
 
 func test_only_one_draw_per_turn() -> void:
 	var combat := combat_in_play_phase(deck_of(make_data(1, 1)))
-	check(combat.draw_card(false) == null, "deuxième pioche refusée")
-	check(combat.draw_card(true) == null, "même pour une Ordure")
-	check_eq(combat.player_cards.hand.size(), 6, "toujours 6 cartes")
+	check(combat.draw_turn().is_empty(), "deuxième pioche refusée")
+	check_eq(combat.player_cards.hand.size(), 7, "toujours 7 cartes")
 
 
 func test_cannot_play_or_end_turn_before_drawing() -> void:
@@ -207,11 +211,11 @@ func test_enemy_card_waits_while_lane_is_occupied() -> void:
 	plan.add(2, 0, make_data(0, 1, 0, "Second"))
 	var combat := combat_in_play_phase(deck_of(make_data(0, 3)), plan)
 	combat.end_turn()  # tour 1 : « Premier » arrive
-	combat.draw_card(false)
+	combat.draw_turn()
 	combat.end_turn()  # tour 2 : couloir 0 occupé, « Second » attend
 	check_eq(combat.board.get_card(E, 0).data.display_name, "Premier", "Premier est toujours là")
 	# On tue « Premier » avec une carte à 1 d'attaque.
-	combat.draw_card(false)
+	combat.draw_turn()
 	var killer := CardInstance.new(make_data(1, 1, 0, "Tueur"))
 	combat.player_cards.hand.append(killer)
 	combat.play_card(killer, 0)
@@ -247,7 +251,7 @@ func test_no_action_after_combat_ended() -> void:
 	var plan := EnemyPlan.new().add(1, 0, make_data(7, 1, 0, "Brute"))
 	var combat := combat_in_play_phase(deck_of(make_data(1, 1)), plan)
 	combat.end_turn()
-	check(combat.draw_card(false) == null, "pas de pioche")
+	check(combat.draw_turn().is_empty(), "pas de pioche")
 	check(not combat.end_turn(), "pas de fin de tour")
 	check(not combat.play_card(combat.player_cards.hand[0], 1), "pas de pose")
 
@@ -270,13 +274,13 @@ func test_cannot_discard_hand_on_turn_one() -> void:
 	combat.play_card(card, 0)
 	check(not combat.discard_hand_for_sacrifice(0), "interdit au tour 1")
 	check(combat.board.get_card(P, 0) == card, "la carte reste sur le terrain")
-	check_eq(combat.player_cards.hand.size(), 5, "la main n'a pas changé")
+	check_eq(combat.player_cards.hand.size(), 6, "la main n'a pas changé (7 - 1 posée)")
 
 
 func test_cannot_discard_hand_without_card_on_lane() -> void:
 	var combat := combat_in_play_phase(deck_of(make_data(1, 1)))
 	combat.end_turn()
-	combat.draw_card(false)
+	combat.draw_turn()
 	var size_before: int = combat.player_cards.hand.size()
 	check(not combat.discard_hand_for_sacrifice(0), "rien à sacrifier dans le couloir 0")
 	check_eq(combat.player_cards.hand.size(), size_before, "la main n'a pas changé")
@@ -287,11 +291,14 @@ func test_discard_hand_for_sacrifice_from_turn_two() -> void:
 	var sacrificed: CardInstance = combat.player_cards.hand[0]
 	combat.play_card(sacrificed, 2)
 	combat.end_turn()
-	combat.draw_card(false)
+	combat.draw_turn()
 	var old_hand: Array[CardInstance] = combat.player_cards.hand.duplicate()
 	check(combat.discard_hand_for_sacrifice(2), "autorisé au tour 2")
 	check(combat.board.is_lane_free(P, 2), "la carte sacrifiée quitte le terrain")
 	check(combat.player_cards.discard_pile.has(sacrificed), "elle va dans la défausse")
 	check_eq(combat.player_cards.hand.size(), 5, "5 nouvelles cartes en main")
 	for card: CardInstance in old_hand:
-		check(combat.player_cards.discard_pile.has(card), "l'ancienne main est défaussée")
+		if combat.player_cards.is_trash(card):
+			check(not combat.player_cards.discard_pile.has(card), "les Ordures de l'ancienne main disparaissent")
+		else:
+			check(combat.player_cards.discard_pile.has(card), "l'ancienne main est défaussée")

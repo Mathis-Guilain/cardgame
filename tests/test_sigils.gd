@@ -98,7 +98,7 @@ func test_hidden_in_full_combat_lasts_the_turn_it_is_played() -> void:
 		deck.cards.append(thief_data)
 	var combat := Combat.new(deck, load(TRASH_CARD) as CardData, null, plan)
 	combat.start()
-	combat.draw_card(false)
+	combat.draw_turn()
 	var thief: CardInstance = combat.player_cards.hand[0]
 	var junk: CardInstance = combat.player_cards.draw_trash()
 	combat.play_card(junk, 3)
@@ -107,7 +107,7 @@ func test_hidden_in_full_combat_lasts_the_turn_it_is_played() -> void:
 	combat.end_turn()
 	check_eq(thief.health, 2, "tour 1 : la Brute ne blesse pas le Voleur planqué")
 	check_eq(combat.board.balance.value, -2, "ses 2 dégâts vont dans la balance")
-	combat.draw_card(false)
+	combat.draw_turn()
 	combat.end_turn()
 	check_eq(combat.board.get_card(E, 0).health, 8, "tour 2 : le Voleur n'est plus planqué et tape la Brute")
 	check(combat.board.get_card(P, 0) == null, "puis la Brute le touche : le Voleur (2 PV) meurt")
@@ -131,11 +131,11 @@ func test_enemy_hidden_card_is_protected_during_player_attack() -> void:
 		deck.cards.append(mage)
 	var combat := Combat.new(deck, load(TRASH_CARD) as CardData, null, plan)
 	combat.start()
-	combat.draw_card(false)
+	combat.draw_turn()
 	combat.play_card(combat.player_cards.hand[0], 0)
 	combat.end_turn()  # tour 1 : le joueur tape le couloir vide (+2), le Fourbe arrive planqué
 	check_eq(combat.board.balance.value, 2, "tour 1 : +2, le Fourbe ne tape pas")
-	combat.draw_card(false)
+	combat.draw_turn()
 	combat.end_turn()  # tour 2 : le Mage tape le Fourbe planqué → balance ; le Fourbe tape le Mage
 	var fourbe := combat.board.get_card(E, 0)
 	check(fourbe != null and fourbe.health == 2, "le Fourbe planqué ne prend rien")
