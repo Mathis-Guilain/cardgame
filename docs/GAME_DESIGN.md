@@ -128,9 +128,9 @@ Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition
 
 ## 5. Structure d'une zone (zones 2 à 6)
 
-- **7 combats puis un mini-boss.**
+- **5 combats puis un mini-boss** (Mathis, après test : 7 combats, c'était trop long).
 - Entre deux combats : **choix entre 2 événements** (coffre, boutique, autel, amélioration). Au moins **un autel et une amélioration garantis avant le boss**.
-- Indicateur de progression : **7 lumières** (pas de plan de la zone).
+- Indicateur de progression : **une lumière par combat, soit 5** (pas de plan de la zone).
 - **Un allié par zone**, libéré après le combat 4, unique.
 - **Une seule spécificité de gameplay par zone**, jamais cumulée.
 - Adversaires normaux : cartes de la zone + cartes **corrompues** des zones précédentes.
@@ -145,7 +145,7 @@ Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition
   - **retirer une carte** de son deck (jamais l'hermine) ;
   - acheter une **Ordure dorée** : une Ordure (0/1, coût 0, sans sigil) qui fait **partie du deck** : elle se pioche avec les autres cartes et, quand elle meurt, va dans la défausse comme une carte normale.
 - Provisoire (choix de Claude) : chaque service **une fois par visite**, au prix de **2**.
-- **Pas de revente** (différence avec le marchand de la zone 1, qui échange).
+- **Pas de revente**.
 - Pour tester avant la zone 2 : une **zone de test** utilise la structure des zones 2 à 6 avec les cartes de la zone 1.
 
 ### Coffre (propositions de Claude validées par Mathis, étape 5)
@@ -198,7 +198,7 @@ Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition
    - **2 combats** puis le vieux monsieur (Mathis : 3 combats, c'était trop long). Visiteurs : « Un enfant curieux » puis « Un collectionneur ».
    - Adversaires : des **enfants et des adultes qui visitent le stand**. Ils jouent **les mêmes cartes que le joueur** (cartes de base).
    - Récompense d'un combat gagné : **seulement des bonbons**.
-   - Les bonbons servent chez un **marchand** : un enfant qui échange ses cartes (voir « Zone 1 : détails »).
+   - Les bonbons servent chez un **marchand** : un enfant qui vend ses cartes (voir « Zone 1 : détails »).
    - Le **vieux monsieur** n'est pas une carte : c'est l'adversaire. Il joue des cartes normales, puis **ajoute des versions étranges des cartes que le joueur possède**, et le ton du combat change (plus sombre).
    - L'**hermine** est récupérée **après** la victoire contre le vieux monsieur. Elle n'est pas très forte, on pourra l'améliorer plus tard. Elle ne quitte jamais le deck (elle ne part que par l'histoire).
    - Dialogues (hermine, répliques après défaite) : brouillons écrits par Claude, à réécrire plus tard.
@@ -221,9 +221,9 @@ Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition
 | Ballon perdu | 1/1 | 1 | Fantôme | 3 |
 | Grand frère costaud | 3/2 | 2 | — | 4 |
 
-**Bonbons** : une victoire rapporte **+3 bonbons fixes**, en plus de l'écart au-delà de 7 et des Radin.
+**Bonbons** (Mathis, après test) : **aucun bonbon fixe** par victoire. On ne gagne que l'écart au-delà de 7 et les bonbons des Radin. Vaut pour toutes les zones.
 
-**Marchand** (un enfant) : il apparaît après chacun des combats normaux et propose 3 cartes de la zone 1. C'est un **échange** : le joueur donne une carte de son deck **et** le prix en bonbons, et reçoit la carte choisie. Il peut aussi ne rien échanger. Provisoire : un seul échange par visite ; l'hermine ne s'échange jamais.
+**Marchand** (un enfant) : il apparaît après chacun des combats normaux et propose 3 cartes de la zone 1. On les **achète** avec des bonbons, **sans échange** (Mathis, après test : l'échange était superflu). Comme à la boutique : chaque carte proposée ne s'achète qu'une fois, et on achète autant que l'argent le permet. Il peut aussi ne rien acheter.
 
 **Vieux monsieur (mini-boss)** : plus coriace (Mathis) : il commence avec deux Chevaliers à la casserole qui bloquent. Il pose ensuite des cartes normales. À partir du **tour 2** (changement de Mathis : plus tôt, pour qu'on ne les rate pas), il pose des **copies étranges** de cartes du deck du joueur, choisies au hasard (jamais l'hermine) : **+1 ATK et +1 PV**, mêmes sigils, un nom plus inquiétant (ex. « Chevalier sans visage ») et une couleur sombre. Chaque carte étrange **arrive d'abord sous l'apparence de la carte normale**, puis **mute** sous les yeux du joueur (Mathis). La **première** mute plus lentement et de façon plus marquée, la lumière baisse et une réplique sombre s'affiche ; les suivantes mutent plus vite (choix de Claude, à confirmer).
 

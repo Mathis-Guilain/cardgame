@@ -50,8 +50,6 @@ var defeats_on_current: int = 0
 ## Cartes proposées par le marchand pendant la visite en cours.
 var merchant_offer: Array[CardData] = []
 
-## Vrai si un échange a déjà été fait pendant cette visite (un seul par visite, provisoire).
-var traded_this_visit: bool = false
 
 ## Événements proposés au choix (EventType).
 var event_choices: Array[int] = []
@@ -338,25 +336,18 @@ func leave_event() -> void:
 
 # --- Marchand -----------------------------------------------------------------
 
-## Vrai si le joueur peut donner `given` (une carte de son deck) contre `wanted`.
-func can_trade(given: CardData, wanted: CardData) -> bool:
-	return stage == Stage.MERCHANT \
-		and not traded_this_visit \
-		and merchant_offer.has(wanted) \
-		and deck.has(given) \
-		and given.can_be_sacrificed \
-		and money >= wanted.price
+## Vrai si le joueur peut acheter `card` au marchand (proposée, assez d'argent).
+func can_buy_from_merchant(card: CardData) -> bool:
+	return stage == Stage.MERCHANT and merchant_offer.has(card) and money >= card.price
 
 
-## Échange : le joueur donne `given` et le prix en bonbons, et reçoit `wanted`.
-func trade(given: CardData, wanted: CardData) -> bool:
-	if not can_trade(given, wanted):
+## Achat au marchand : la carte rejoint le deck, chaque carte proposée une seule fois.
+func buy_from_merchant(card: CardData) -> bool:
+	if not can_buy_from_merchant(card):
 		return false
-	deck.erase(given)
-	deck.append(wanted)
-	merchant_offer.erase(wanted)
-	traded_this_visit = true
-	_add_money(-wanted.price)
+	deck.append(card)
+	merchant_offer.erase(card)
+	_add_money(-card.price)
 	return true
 
 
@@ -369,7 +360,6 @@ func leave_merchant() -> void:
 func _open_merchant() -> void:
 	var pool: Array[CardData] = zone.merchant_cards.duplicate()
 	merchant_offer.clear()
-	traded_this_visit = false
 	while not pool.is_empty() and merchant_offer.size() < zone.merchant_offer_size:
 		merchant_offer.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
 	_set_stage(Stage.MERCHANT)

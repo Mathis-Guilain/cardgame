@@ -31,9 +31,9 @@ func reach_shop(run: ZoneRun) -> void:
 	run.choose_event(ZoneRun.EventType.SHOP)
 
 
-func test_test_zone_has_seven_combats_and_events() -> void:
+func test_test_zone_has_five_combats_and_events() -> void:
 	var zone := load(ZONE_TEST) as ZoneData
-	check_eq(zone.encounters.size(), 7, "7 combats avant le mini-boss")
+	check_eq(zone.encounters.size(), 5, "5 combats avant le mini-boss")
 	check_eq(zone.between_combats, ZoneData.BetweenCombats.EVENTS, "événements entre les combats")
 	check(zone.golden_trash_card != null, "la boutique vend l'Ordure dorée")
 
@@ -127,8 +127,8 @@ func test_full_test_zone_reaches_boss() -> void:
 	for i: int in 7:
 		reach_shop(run)
 		run.leave_event()
-	check(run.is_boss_fight(), "mini-boss après 7 combats")
-	check_eq(run.combats_won(), 7, "7 lumières")
+	check(run.is_boss_fight(), "mini-boss après 5 combats")
+	check_eq(run.combats_won(), 5, "5 lumières")
 	win_current(run)
 	check_eq(run.stage, ZoneRun.Stage.ZONE_DONE, "zone terminée")
 
@@ -158,7 +158,7 @@ func test_chest_gives_one_free_card_among_three() -> void:
 	var card: CardData = run.chest_offer[1]
 	var deck_size: int = run.deck.size()
 	check(run.take_chest_card(card), "carte gardée")
-	check_eq(run.money, 3, "gratuit : seul le gain du combat compte")
+	check_eq(run.money, 0, "gratuit : on n'a rien payé")
 	check_eq(run.deck.size(), deck_size + 1, "une carte de plus")
 	check(run.deck.has(card), "c'est la bonne")
 	check(not run.take_chest_card(run.chest_offer[0]), "une seule carte")
@@ -290,7 +290,7 @@ func test_upgrade_one_copy_only() -> void:
 	check_eq(plain, 2, "les autres Gobelins sont inchangés")
 	check_eq(base.attack, (load("res://data/cards/goblin.tres") as CardData).attack, "le fichier de la carte n'est pas modifié")
 	check(not run.upgrade(goblin, ZoneRun.UpgradeStat.HEALTH), "une seule amélioration par visite")
-	check_eq(run.money, 3, "gratuit")
+	check_eq(run.money, 0, "gratuit")
 
 
 func test_upgrade_health_and_ermine() -> void:

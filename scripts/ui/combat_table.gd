@@ -307,7 +307,7 @@ func _on_continue_pressed() -> void:
 		return
 	var won: bool = combat.outcome == Balance.Outcome.PLAYER_WON
 	if won:
-		journal.add("+%d %s" % [run.zone.win_bonus + combat.money_earned(), run.zone.currency_name])
+		journal.add(_win_money_text())
 	run.finish_combat(combat)
 	_defeat_line = ""
 	match run.stage:
@@ -381,6 +381,14 @@ func _on_event_chosen(event_type: int) -> void:
 	elif run.stage == ZoneRun.Stage.UPGRADE:
 		_open_bench_scene()
 	_refresh_hud()
+
+
+## Texte des bonbons gagnés à la victoire (on n'en gagne qu'au-delà de l'écart de 7).
+func _win_money_text() -> String:
+	var gain: int = run.zone.win_bonus + combat.money_earned()
+	if gain <= 0:
+		return "Aucun %s : dépasse l'écart de 7 pour en gagner." % run.zone.currency_name.trim_suffix("s")
+	return "+%d %s" % [gain, run.zone.currency_name]
 
 
 # --- Amélioration (établi) -----------------------------------------------------
@@ -1022,7 +1030,7 @@ func _refresh_hud() -> void:
 
 func _hint() -> String:
 	if _merchant.visible:
-		return "Chez le marchand : échange une carte, ou pars vers le combat suivant."
+		return "Chez le marchand : achète ses cartes avec tes bonbons, ou pars vers le combat suivant."
 	if _dialogue.visible:
 		return "Clique sur la boîte de dialogue pour continuer."
 	if _event_panel.visible:
@@ -1040,7 +1048,7 @@ func _hint() -> String:
 	if combat.phase != Combat.Phase.ENDED:
 		return input.hint()
 	if combat.outcome == Balance.Outcome.PLAYER_WON:
-		return "Victoire ! Tu gagnes %d %s. Clique « Continuer »." % [run.zone.win_bonus + combat.money_earned(), run.zone.currency_name]
+		return "Victoire ! %s Clique « Continuer »." % _win_money_text()
 	return "Défaite… Pas grave : clique « Continuer » pour rejouer ce combat."
 
 
@@ -1454,7 +1462,7 @@ func _build_hud() -> void:
 
 	_merchant = MerchantPanel.new()
 	_merchant.left.connect(_on_merchant_left)
-	_merchant.traded.connect(_refresh_hud)
+	_merchant.bought.connect(_refresh_hud)
 	_merchant.visible = false
 	root.add_child(_merchant)
 

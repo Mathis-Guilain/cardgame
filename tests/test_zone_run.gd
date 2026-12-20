@@ -32,7 +32,7 @@ func test_zone_1_data() -> void:
 	check_eq(zone.encounters.size(), 2, "2 combats avant le vieux monsieur")
 	check(zone.boss != null and zone.boss.opponent_name == "Le vieux monsieur", "mini-boss : le vieux monsieur")
 	check_eq(zone.merchant_cards.size(), 6, "6 cartes chez le marchand")
-	check_eq(zone.win_bonus, 3, "+3 bonbons par victoire")
+	check_eq(zone.win_bonus, 0, "aucun bonbon fixe par victoire")
 	for card: CardData in zone.merchant_cards:
 		check(card.price > 0, "%s a un prix" % card.display_name)
 		for sigil: SigilData in card.sigils:
@@ -60,7 +60,7 @@ func test_run_starts_on_first_combat_with_starter_deck() -> void:
 func test_win_gives_candies_and_opens_merchant() -> void:
 	var run := new_run()
 	finish_current(run, true, 2)
-	check_eq(run.money, 3 + 2, "3 fixes + 2 d'écart au-delà de 7")
+	check_eq(run.money, 2, "seulement les 2 points d'écart au-delà de 7")
 	check_eq(run.stage, ZoneRun.Stage.MERCHANT, "le marchand arrive")
 	check_eq(run.merchant_offer.size(), 3, "il propose 3 cartes")
 
@@ -78,36 +78,27 @@ func test_defeat_replays_same_combat_without_penalty() -> void:
 	check_eq(run.defeats_on_current, 1, "défaite comptée")
 
 
-func test_trade_gives_card_and_costs_candies() -> void:
+func test_merchant_sells_cards() -> void:
 	var run := new_run()
 	run.money = 10
 	finish_current(run, true)
-	var wanted: CardData = run.merchant_offer[0]
-	var given: CardData = run.deck[0]
-	var money_before: int = run.money
-	check(run.trade(given, wanted), "échange accepté")
-	check(run.deck.has(wanted), "la carte reçue est dans le deck")
-	check_eq(run.deck.size(), 15, "une carte donnée, une reçue")
-	check_eq(run.money, money_before - wanted.price, "le prix est payé")
-	var other: CardData = run.merchant_offer[0]
-	check(not run.trade(run.deck[0], other), "un seul échange par visite")
+	var first: CardData = run.merchant_offer[0]
+	var second: CardData = run.merchant_offer[1]
+	check(run.buy_from_merchant(first), "achat accepté")
+	check(run.deck.has(first), "la carte achetée est dans le deck")
+	check_eq(run.deck.size(), 16, "une carte de plus, rien n'est donné")
+	check_eq(run.money, 10 - first.price, "le prix est payé")
+	check(not run.buy_from_merchant(first), "chaque carte une seule fois")
+	check(run.buy_from_merchant(second), "on peut en acheter plusieurs")
+	check_eq(run.deck.size(), 17, "deux cartes achetées")
 
 
-func test_trade_refused_without_enough_candies() -> void:
+func test_merchant_refuses_without_enough_candies() -> void:
 	var run := new_run()
 	finish_current(run, true)
 	run.money = 0
-	check(not run.trade(run.deck[0], run.merchant_offer[0]), "pas assez de bonbons")
+	check(not run.buy_from_merchant(run.merchant_offer[0]), "pas assez de bonbons")
 	check_eq(run.deck.size(), 15, "rien n'a changé")
-
-
-func test_ermine_cannot_be_traded() -> void:
-	var run := new_run()
-	var ermine := load(ERMINE) as CardData
-	run.deck.append(ermine)
-	run.money = 10
-	finish_current(run, true)
-	check(not run.trade(ermine, run.merchant_offer[0]), "l'hermine ne s'échange pas")
 
 
 func test_full_zone_ends_with_ermine_in_deck() -> void:
@@ -122,7 +113,7 @@ func test_full_zone_ends_with_ermine_in_deck() -> void:
 	finish_current(run, true)
 	check_eq(run.stage, ZoneRun.Stage.ZONE_DONE, "zone terminée")
 	check(run.deck.has(load(ERMINE) as CardData), "l'hermine rejoint le deck")
-	check_eq(run.money, 3 * 3, "3 victoires × 3 bonbons")
+	check_eq(run.money, 0, "victoires juste à 7 d'écart : aucun bonbon")
 
 
 # --- L'hermine en combat ------------------------------------------------------

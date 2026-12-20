@@ -2,7 +2,7 @@ class_name ZoneData
 extends Resource
 
 ## Ce qui se passe entre deux combats.
-## MERCHANT : le marchand de la zone 1 (échange).
+## MERCHANT : le marchand de la zone 1 (il vend ses cartes).
 ## EVENTS : choix entre 2 événements (boutique, coffre, autel, amélioration), zones 2 à 6.
 enum BetweenCombats { MERCHANT, EVENTS }
 ## Description d'une zone : ses combats dans l'ordre, son mini-boss,
@@ -52,4 +52,4 @@ enum BetweenCombats { MERCHANT, EVENTS }
 @export var outro_dialogue: DialogueData
 
 ## Bonbons fixes gagnés à chaque victoire, en plus de money_earned() du combat.
-@export_range(0, 99) var win_bonus: int = 3
+@export_range(0, 99) var win_bonus: int = 0

@@ -91,7 +91,7 @@ func test_defeat_replays_same_combat_with_a_line() -> void:
 	table.queue_free()
 
 
-func test_whole_zone_through_table_with_a_trade() -> void:
+func test_whole_zone_through_table_with_a_purchase() -> void:
 	var table := open_table()
 	table.run.money = 20
 	var count: int = table.run.zone.encounters.size()
@@ -102,11 +102,11 @@ func test_whole_zone_through_table_with_a_trade() -> void:
 		check(merchant.visible, "le marchand s'ouvre après le combat %d" % (i + 1))
 		if i == 0:
 			var wanted: CardData = table.run.merchant_offer[0]
-			merchant.select_wanted(wanted)
-			merchant.select_given(table.run.deck[0])
-			check(not merchant._trade_button.disabled, "échange possible")
-			merchant._on_trade_pressed()
+			var size_before: int = table.run.deck.size()
+			merchant.buy(wanted)
 			check(table.run.deck.has(wanted), "la carte achetée est dans le deck")
+			check_eq(table.run.deck.size(), size_before + 1, "rien n'est donné en échange")
+			check_eq(table._money_label.text.contains(str(table.run.money)), true, "l'argent affiché est à jour")
 		merchant.left.emit()
 		check(not merchant.visible, "le marchand se ferme")
 		check_eq(table.combat.phase, Combat.Phase.DRAW, "le combat suivant commence")
@@ -198,7 +198,7 @@ func test_test_zone_events_shop_and_lights() -> void:
 	for bulb: MeshInstance3D in table._lights:
 		if bulb.visible:
 			lit.append(1)
-	check_eq(lit.size(), 7, "7 lumières sur la table")
+	check_eq(lit.size(), 5, "5 lumières sur la table")
 	force_end(table, true)
 	var events: EventChoicePanel = table._event_panel
 	check(events.visible, "choix d'événement après la victoire")
