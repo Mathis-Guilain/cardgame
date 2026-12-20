@@ -21,6 +21,16 @@ var max_health: int
 ## Vrai tant que la carte est planquée : elle ne tape pas et ne prend pas de dégâts.
 var hidden: bool = false
 
+## Nombre de phases de son camp pendant lesquelles la carte est gelée (n'agit pas).
+var frozen_phases: int = 0
+
+## Vrai pour une carte créée pendant le combat (pas issue du deck) : elle disparaît
+## au lieu d'aller dans la défausse. Ex. la version faible d'un Fils à papa.
+var is_token: bool = false
+
+## Vrai pour la version faible invoquée par Fils à papa (l'affichage la dessine différemment).
+var is_weak_copy: bool = false
+
 ## Comportements des sigils de la carte (ceux qui ont un script).
 var sigils: Array[Sigil] = []
 

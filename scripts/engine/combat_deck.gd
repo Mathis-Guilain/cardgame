@@ -77,7 +77,7 @@ func take_from_hand(card: CardInstance) -> bool:
 func discard(card: CardInstance) -> void:
 	if card == null:
 		return
-	if not is_trash(card):
+	if not is_trash(card) and not card.is_token:
 		discard_pile.append(card)
 	card_discarded.emit(card)
 

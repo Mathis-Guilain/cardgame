@@ -25,12 +25,17 @@ signal card_moved(side: int, from_lane: int, to_lane: int, card: CardInstance)
 signal card_attacked(side: int, lane: int, attacker: CardInstance, target: CardInstance, damage: int)
 signal attack_redirected(side: int, from_lane: int, shield_lane: int)
 signal card_healed(side: int, lane: int, card: CardInstance, amount: int)
+signal card_damaged(side: int, lane: int, card: CardInstance, amount: int)
+signal card_frozen(side: int, lane: int, card: CardInstance)
 signal card_died(side: int, lane: int, card: CardInstance)
 signal direct_damage(side: int, lane: int, amount: int)
 
 const LANE_COUNT: int = 4
 
 var balance: Balance = Balance.new()
+
+## Hasard du plateau (Incontrôlable). Le combat y met son propre générateur.
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 ## Une liste de LANE_COUNT cases par camp ; null = couloir vide.
 var _lanes: Dictionary = {
@@ -117,7 +122,8 @@ func cards_of(side: int) -> Array[CardInstance]:
 
 ## Phase d'attaque de `side` : chaque carte agit puis attaque, de gauche à droite.
 func resolve_attacks(side: int) -> void:
-	# On fige la liste au départ : une carte qui se déplace (Crabe) n'agit qu'une fois.
+	# On fige la liste au départ : une carte qui se déplace (Crabe) n'agit qu'une fois,
+	# et une carte invoquée pendant la phase (Fils à papa) attend la suivante.
 	var acting: Array[CardInstance] = cards_of(side)
 	for card: CardInstance in acting:
 		var lane: int = lane_of(side, card)
@@ -128,16 +134,57 @@ func resolve_attacks(side: int) -> void:
 		var lane: int = lane_of(side, card)
 		if lane == -1:
 			continue  # morte ou retirée entre-temps
+		if card.frozen_phases > 0:
+			card.frozen_phases -= 1  # gelée : elle n'agit pas cette fois
+			continue
 		for sigil: Sigil in card.sigils:
 			sigil.on_activate(self, card, side, lane)
-		if card.attack <= 0 or not card.can_attack():
+		if lane_of(side, card) == -1:
+			continue
+		if attack_of(side, lane) <= 0 or not card.can_attack():
 			continue
 		_attack_from(side, lane, card)
 		lane = lane_of(side, card)
 		if lane == -1:
-			continue
+			continue  # morte pendant son attaque (Rancunier)
 		for sigil: Sigil in card.sigils:
 			sigil.after_attack(self, card, side, lane)
+
+
+## Attaque effective de la carte du couloir `lane` : la sienne + les bonus de ses voisines.
+func attack_of(side: int, lane: int) -> int:
+	var card: CardInstance = get_card(side, lane)
+	if card == null:
+		return 0
+	var total: int = card.attack
+	for neighbour_lane: int in [lane - 1, lane + 1]:
+		var neighbour: CardInstance = get_card(side, neighbour_lane)
+		if neighbour == null:
+			continue
+		for sigil: Sigil in neighbour.sigils:
+			total += sigil.neighbour_attack_bonus()
+	return total
+
+
+## Gèle la carte du couloir `lane` : elle n'agira pas pendant les `phases` prochaines phases de son camp.
+func freeze_card(side: int, lane: int, phases: int = 1) -> void:
+	var card: CardInstance = get_card(side, lane)
+	if card == null:
+		return
+	card.frozen_phases = maxi(card.frozen_phases, phases)
+	card_frozen.emit(side, lane, card)
+
+
+## Inflige des dégâts hors attaque (ex. Rancunier). Ne déclenche pas les réactions
+## aux attaques, mais une carte tuée meurt normalement. Les dégâts en trop sont perdus.
+func deal_damage(side: int, lane: int, amount: int) -> void:
+	var card: CardInstance = get_card(side, lane)
+	if card == null or amount <= 0:
+		return
+	card.take_damage(amount)
+	card_damaged.emit(side, lane, card, amount)
+	if card.is_dead():
+		_kill(side, lane, card)
 
 
 ## Bouclier humain du camp `side` le plus proche du couloir `lane` (à égalité : à gauche).
@@ -154,29 +201,42 @@ func closest_human_shield(side: int, lane: int) -> int:
 
 
 func _attack_from(side: int, lane: int, attacker: CardInstance) -> void:
+	var damage: int = attack_of(side, lane)
 	var defender_side: int = opponent(side)
 	var target_lane: int = lane
-	var target: CardInstance = get_card(defender_side, lane)
+	for sigil: Sigil in attacker.sigils:
+		target_lane = sigil.choose_target_lane(self, attacker, side, target_lane)
+	var target: CardInstance = get_card(defender_side, target_lane)
 
 	if target != null and target.hidden and not attacker.ignores_hidden():
-		target_lane = closest_human_shield(defender_side, lane)
-		if target_lane == -1:
-			_damage_balance(side, lane, attacker.attack)
+		var shield_lane: int = closest_human_shield(defender_side, target_lane)
+		if shield_lane == -1:
+			_damage_balance(side, lane, damage)
 			return
+		target_lane = shield_lane
 		target = get_card(defender_side, target_lane)
 		attack_redirected.emit(side, lane, target_lane)
 
 	if target == null:
-		_damage_balance(side, lane, attacker.attack)
+		_damage_balance(side, lane, damage)
 		return
 
-	var overflow: int = target.take_damage(attacker.attack)
-	card_attacked.emit(side, lane, attacker, target, attacker.attack)
+	var overflow: int = target.take_damage(damage)
+	card_attacked.emit(side, lane, attacker, target, damage)
 	if target.is_dead():
-		_lanes[defender_side][target_lane] = null
-		card_died.emit(defender_side, target_lane, target)
+		_kill(defender_side, target_lane, target)
 		if overflow > 0:
 			_damage_balance(side, lane, overflow)
+	for sigil: Sigil in target.sigils:
+		sigil.on_hit_by_attack(self, target, defender_side, target_lane, attacker, lane, damage)
+
+
+## Retire une carte morte, prévient l'affichage, puis déclenche ses sigils de mort.
+func _kill(side: int, lane: int, card: CardInstance) -> void:
+	_lanes[side][lane] = null
+	card_died.emit(side, lane, card)
+	for sigil: Sigil in card.sigils:
+		sigil.on_death(self, card, side, lane)
 
 
 func _damage_balance(side: int, lane: int, amount: int) -> void:

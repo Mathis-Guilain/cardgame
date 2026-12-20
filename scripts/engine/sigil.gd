@@ -40,6 +40,28 @@ func after_attack(_board: Board, _card: CardInstance, _side: int, _lane: int) ->
 	pass
 
 
+## La carte vient de mourir ; son couloir est déjà libre.
+func on_death(_board: Board, _card: CardInstance, _side: int, _lane: int) -> void:
+	pass
+
+
+## Une attaque vient de toucher la carte (elle a peut-être succombé).
+## `attacker_lane` est le couloir de l'attaquant, dans le camp adverse.
+func on_hit_by_attack(_board: Board, _card: CardInstance, _side: int, _lane: int,
+		_attacker: CardInstance, _attacker_lane: int, _damage: int) -> void:
+	pass
+
+
+## Couloir (du camp adverse) que la carte attaque. Par défaut : celui d'en face.
+func choose_target_lane(_board: Board, _card: CardInstance, _side: int, lane: int) -> int:
+	return lane
+
+
+## Bonus d'attaque donné à chacune des deux voisines directes.
+func neighbour_attack_bonus() -> int:
+	return 0
+
+
 ## Les attaques de cette carte touchent-elles quand même une carte Planqué ?
 func ignores_hidden() -> bool:
 	return false

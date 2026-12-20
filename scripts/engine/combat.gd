@@ -40,7 +40,9 @@ var _enemy_plan: EnemyPlan
 
 
 func _init(deck: DeckData, trash_card: CardData, rng: RandomNumberGenerator = null, enemy_plan: EnemyPlan = null) -> void:
-	player_cards = CombatDeck.new(deck, trash_card, rng)
+	var combat_rng: RandomNumberGenerator = rng if rng != null else RandomNumberGenerator.new()
+	player_cards = CombatDeck.new(deck, trash_card, combat_rng)
+	board.rng = combat_rng
 	_enemy_plan = enemy_plan if enemy_plan != null else EnemyPlan.new()
 	board.card_died.connect(_on_card_died)
 

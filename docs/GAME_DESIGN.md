@@ -97,31 +97,31 @@ Se pioche dans la pile d'Ordures (illimitée), ne fait pas partie du deck. Une O
 
 | Sigil | Effet |
 |---|---|
-| Fils à papa | À sa mort, invoque une version plus faible de la carte |
+| Fils à papa | À sa mort, invoque dans le même couloir une version plus faible de la carte : moitié de l'attaque et des PV (arrondi vers le bas, au moins 1 PV), mêmes sigils sauf Fils à papa. La version faible a un **design de carte différent** pour qu'on la reconnaisse |
 | Crabe | Après son attaque, se déplace d'un couloir vers la droite. Reste sur place si elle est déjà tout à droite ou si le couloir de droite est occupé |
 | Planqué | Pendant le tour où elle est posée : ne tape pas et ne prend pas de dégâts. Une attaque contre elle va directement dans la balance (sauf Bouclier humain, voir ci-dessous) |
-| Rancunier | Renvoie les dégâts subis |
-| Chef de bande | Donne un bonus de dégâts à ses voisines |
+| Rancunier | Quand une attaque le touche, renvoie tous les dégâts de cette attaque à l'attaquant, même s'il meurt du coup |
+| Chef de bande | +1 d'attaque à ses deux voisines directes tant qu'il est en vie (des variantes avec un meilleur bonus pourront être créées) |
 | Infirmier | Quand c'est son tour d'agir (ordre gauche → droite), soigne 1 PV à ses deux voisines directes, sans dépasser leurs PV de départ |
 | Bouclier humain | Contre Planqué : une attaque qui vise une carte Planqué est redirigée vers le Bouclier humain le plus proche, où qu'il soit sur le plateau. N'attire **que** ces attaques-là |
 | Fantôme | À définir précisément avec Mathis avant de coder |
 | Radin | À définir |
 | Fouineur | Ignore Planqué et Bouclier humain : touche toujours la carte en face, même Planqué. Le Fouineur est lui-même toujours attaquable |
-| Lent | Attend un tour avant d'attaquer |
-| Givrant | Gèle une carte (alliée ou ennemie) |
+| Lent | Posée au tour N, attaque pour la première fois au tour N+1 |
+| Givrant | Quand c'est son tour d'agir, gèle la carte ennemie en face, puis attaque normalement. Une carte gelée n'agit pas (ni attaque ni sigil) pendant la prochaine phase de son camp. Ne gèle que des ennemies |
 | Rapiécée | Revient / se répare (à préciser) |
 | Tourbillon | À définir |
 | Berceuse | À définir |
-| Incontrôlable | Attaque le couloir en face ou un couloir voisin, au hasard. Réservé aux cartes agressives les plus fortes (première : Mécano furieux) |
+| Incontrôlable | Attaque le couloir en face ou un couloir voisin, au hasard (chances égales ; au bord, 2 choix seulement). Réservé aux cartes agressives les plus fortes (première : Mécano furieux) |
 
 Précisions de mise en œuvre :
 - **Planqué**, côté ennemi : une carte ennemie posée pendant la phase de l'ennemi reste planquée jusqu'au début de la phase d'attaque suivante de l'ennemi, pour qu'elle soit protégée pendant une attaque du joueur (sinon le sigil ne servirait à rien chez l'ennemi). Côté joueur, cela revient bien au « tour où elle est posée ».
 - **Bouclier humain le plus proche** : à égalité de distance, celui de gauche. Un Bouclier lui-même planqué ne protège pas.
 - **Crabe** : il se déplace seulement s'il a vraiment attaqué (pas s'il est planqué ou à 0 d'attaque), et il n'attaque pas une deuxième fois dans son nouveau couloir.
 
-Variantes d'Infirmier proposées par Mathis (à créer plus tard, comme sigils séparés) :
-- un Infirmier qui soigne **un seul** de ses deux voisins, **un tour sur deux** ;
-- un Infirmier qui soigne **toutes** les cartes alliées.
+Variantes d'Infirmier proposées par Mathis (noms provisoires) :
+- **Infirmier à mi-temps** : un tour sur deux, soigne 1 PV à la voisine la plus blessée ;
+- **Infirmier en chef** : soigne 1 PV à toutes les cartes alliées.
 
 **La mécanique « Cage » a été refusée. Ne pas l'implémenter.**
 Pour les sigils marqués « à définir », demande la définition à Mathis avant de les coder.

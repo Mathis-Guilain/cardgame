@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="SigilData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"part_time_nurse"
+display_name = "Infirmier à mi-temps"
+description = "Un tour sur deux, soigne 1 PV à la voisine la plus blessée."
