@@ -40,9 +40,9 @@ func _init(combat: Combat) -> void:
 
 
 func _on_combat_ended(outcome: int) -> void:
-	var combat: Combat = _combat_ref.get_ref() as Combat
-	if outcome == Balance.Outcome.PLAYER_WON and combat != null:
-		add("VICTOIRE ! +%d bonbon(s)" % combat.money_earned())
+	# Les bonbons sont annoncés par l'interface : le bonus de zone n'est pas connu ici.
+	if outcome == Balance.Outcome.PLAYER_WON:
+		add("VICTOIRE !")
 	else:
 		add("Défaite… Rejoue le combat !")
 

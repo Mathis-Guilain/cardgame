@@ -22,3 +22,5 @@ encounters = Array[ExtResource("2_plan")]([ExtResource("4_visitor_1"), ExtResour
 boss = ExtResource("5_boss")
 merchant_cards = Array[ExtResource("3_card")]([ExtResource("7_ice_cream_seller"), ExtResource("7_stand_mascot"), ExtResource("7_playground_boss"), ExtResource("7_grumpy_grandpa"), ExtResource("7_lost_balloon"), ExtResource("7_big_brother")])
 reward_card = ExtResource("6_ermine")
+defeat_lines = Array[String](["Une voix rit derrière le stand : « Allez, on recommence ! Aujourd'hui, c'est gratuit. »", "« Perdre, c'est apprendre. Et toi, tu apprends beaucoup. »", "« Encore une partie ? Le stand ne ferme jamais, tu sais… »"])
+merchant_line = "Un gamin ouvre son classeur : « J'échange ! Mais pas gratuit, hein. Une de tes cartes, plus des bonbons. »"

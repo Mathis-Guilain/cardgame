@@ -20,5 +20,11 @@ extends Resource
 ## Carte ajoutée au deck après la victoire contre le mini-boss (zone 1 : l'hermine).
 @export var reward_card: CardData
 
+## Répliques après une défaite (une au hasard). Brouillons, à réécrire.
+@export var defeat_lines: Array[String] = []
+
+## Phrase d'accueil du marchand. Brouillon, à réécrire.
+@export var merchant_line: String = ""
+
 ## Bonbons fixes gagnés à chaque victoire, en plus de money_earned() du combat.
 @export_range(0, 99) var win_bonus: int = 3

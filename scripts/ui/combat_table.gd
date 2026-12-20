@@ -1,5 +1,8 @@
 extends Node3D
-## Table de combat en 3D (étape 3). Affichage seulement : aucune règle ici.
+## Table de combat en 3D (étapes 3 et 4.2). Affichage seulement : aucune règle ici.
+##
+## Elle joue la zone 1 grâce à ZoneRun : combat → « Continuer » → marchand → combat
+## suivant… jusqu'au vieux monsieur. Une défaite fait rejouer le même combat.
 ##
 ## Tout est construit en code (la scène ne contient qu'un nœud) :
 ## la table, la lumière, la caméra, les couloirs, les piles, la balance,
@@ -11,7 +14,7 @@ extends Node3D
 
 const STARTER_DECK: DeckData = preload("res://data/decks/starter_deck.tres")
 const TRASH_CARD: CardData = preload("res://data/cards/trash.tres")
-const ENEMY_PLAN: EnemyPlan = preload("res://data/enemies/training_enemy.tres")
+const ZONE: ZoneData = preload("res://data/zones/zone_1.tres")
 
 const P: int = Board.Side.PLAYER
 const E: int = Board.Side.ENEMY
@@ -44,6 +47,7 @@ const COLOR_SELECTED := Color(1.0, 0.85, 0.3)
 ## Vrai : pas d'animation (tests). Les étapes de la file s'enchaînent sans attendre.
 var instant: bool = false
 
+var run: ZoneRun
 var combat: Combat
 var input: PlayInput
 var journal: CombatLog
@@ -70,19 +74,33 @@ var _draw_button: Button
 var _end_turn_button: Button
 var _discard_button: Button
 var _cancel_button: Button
-var _restart_button: Button
+var _continue_button: Button
+var _opponent_label: Label
+var _money_label: Label
+var _merchant: MerchantPanel
+var _zone_done_panel: PanelContainer
+## Réplique affichée au début d'un combat rejoué après une défaite.
+var _defeat_line: String = ""
 
 
 func _ready() -> void:
 	get_viewport().physics_object_picking = true
 	_build_world()
 	_build_hud()
-	var demo: bool = OS.get_cmdline_user_args().has("--demo")
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var demo: bool = args.has("--demo") or args.has("--demo-merchant")
 	if demo:
 		instant = true
-	_new_combat()
-	if demo:
+	_new_run()
+	if args.has("--demo"):
 		_play_demo_turns(2)
+	elif args.has("--demo-merchant"):
+		# Capture d'écran du marchand : on gagne le premier combat d'office.
+		combat.board.balance.add_player_damage(Balance.WIN_GAP)
+		combat._check_end()
+		_run_queue()
+		_on_continue_pressed()
+		instant = false
 
 
 func _process(_delta: float) -> void:
@@ -92,19 +110,69 @@ func _process(_delta: float) -> void:
 
 # --- Combat --------------------------------------------------------------------
 
+## Recommence la zone depuis le début, avec le deck de départ.
+func _new_run() -> void:
+	run = ZoneRun.new(ZONE, STARTER_DECK)
+	_zone_done_panel.visible = false
+	_merchant.visible = false
+	_defeat_line = ""
+	_new_combat()
+
+
 func _new_combat() -> void:
 	for node: Card3D in _nodes.values():
 		node.queue_free()
 	_nodes.clear()
 	_queue.clear()
 	_end_label.visible = false
-	combat = Combat.new(STARTER_DECK, TRASH_CARD, null, ENEMY_PLAN)
+	combat = run.create_combat(TRASH_CARD)
 	input = PlayInput.new(combat)
 	journal = CombatLog.new(combat)
 	journal.changed.connect(_show_journal)
 	_connect_engine_signals()
+	journal.add("— %s —" % _encounter_title())
+	if _defeat_line != "":
+		journal.add(_defeat_line)
 	combat.start()
 	_run_queue()
+
+
+## « Combat 2/3 : Une maman pressée » ou « Mini-boss : Le vieux monsieur ».
+func _encounter_title() -> String:
+	var enemy_name: String = run.current_enemy().opponent_name
+	if run.is_boss_fight():
+		return "Mini-boss : %s" % enemy_name
+	return "Combat %d/%d : %s" % [run.encounter_index + 1, run.zone.encounters.size(), enemy_name]
+
+
+## Après la fin d'un combat : le parcours de zone décide de la suite.
+func _on_continue_pressed() -> void:
+	if _busy or combat.phase != Combat.Phase.ENDED:
+		return
+	var won: bool = combat.outcome == Balance.Outcome.PLAYER_WON
+	if won:
+		journal.add("+%d bonbon(s)" % (run.zone.win_bonus + combat.money_earned()))
+	run.finish_combat(combat)
+	_defeat_line = ""
+	match run.stage:
+		ZoneRun.Stage.COMBAT:
+			if not won and not run.zone.defeat_lines.is_empty():
+				_defeat_line = run.zone.defeat_lines[(run.defeats_on_current - 1) % run.zone.defeat_lines.size()]
+			_new_combat()
+		ZoneRun.Stage.MERCHANT:
+			_end_label.visible = false
+			_merchant.open(run)
+			_refresh_hud()
+		ZoneRun.Stage.ZONE_DONE:
+			_end_label.visible = false
+			_zone_done_panel.visible = true
+			_refresh_hud()
+
+
+func _on_merchant_left() -> void:
+	_merchant.visible = false
+	run.leave_merchant()
+	_new_combat()
 
 
 func _connect_engine_signals() -> void:
@@ -405,13 +473,29 @@ func _show_balance(value: int) -> void:
 func _refresh_hud() -> void:
 	var ended: bool = combat.phase == Combat.Phase.ENDED
 	_turn_label.text = "Tour %d" % combat.turn
-	_hint_label.text = "…" if _busy else input.hint()
+	_opponent_label.text = _encounter_title()
+	_money_label.text = "Bonbons : %d" % run.money
+	_hint_label.text = "…" if _busy else _hint()
 	_draw_button.disabled = _busy or not input.can_draw()
 	_end_turn_button.disabled = _busy or not input.can_end_turn()
 	_discard_button.disabled = _busy or not input.can_discard_hand()
 	_cancel_button.disabled = _busy or input.mode == PlayInput.Mode.NONE
-	_restart_button.visible = ended and not _busy
+	_continue_button.visible = ended and not _busy and run.stage == ZoneRun.Stage.COMBAT and not _merchant.visible
+	for button: Button in [_draw_button, _end_turn_button, _discard_button, _cancel_button]:
+		button.visible = not ended
 	_show_journal()
+
+
+func _hint() -> String:
+	if _merchant.visible:
+		return "Chez le marchand : échange une carte, ou pars vers le combat suivant."
+	if _zone_done_panel.visible:
+		return "Zone terminée !"
+	if combat.phase != Combat.Phase.ENDED:
+		return input.hint()
+	if combat.outcome == Balance.Outcome.PLAYER_WON:
+		return "Victoire ! Tu gagnes %d bonbon(s). Clique « Continuer »." % (run.zone.win_bonus + combat.money_earned())
+	return "Défaite… Pas grave : clique « Continuer » pour rejouer ce combat."
 
 
 ## Le panneau du journal est petit : on n'affiche que les dernières lignes.
@@ -591,9 +675,19 @@ func _build_hud() -> void:
 	top.custom_minimum_size = Vector2(900, 0)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(top)
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 24)
+	top.add_child(title_row)
 	_turn_label = Label.new()
 	_turn_label.add_theme_font_size_override("font_size", 24)
-	top.add_child(_turn_label)
+	title_row.add_child(_turn_label)
+	_opponent_label = Label.new()
+	_opponent_label.add_theme_font_size_override("font_size", 20)
+	title_row.add_child(_opponent_label)
+	_money_label = Label.new()
+	_money_label.add_theme_font_size_override("font_size", 20)
+	_money_label.add_theme_color_override("font_color", Color(1.0, 0.7, 0.85))
+	title_row.add_child(_money_label)
 	_hint_label = Label.new()
 	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint_label.add_theme_color_override("font_color", COLOR_SELECTED)
@@ -623,7 +717,7 @@ func _build_hud() -> void:
 	_end_turn_button = _button(buttons, "Fin du tour", _on_end_turn_pressed)
 	_discard_button = _button(buttons, "Défausser ma main (sacrifice)", _on_discard_pressed)
 	_cancel_button = _button(buttons, "Annuler", _on_cancel_pressed)
-	_restart_button = _button(buttons, "Rejouer", _new_combat)
+	_continue_button = _button(buttons, "Continuer", _on_continue_pressed)
 
 	_end_label = Label.new()
 	_end_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -636,6 +730,31 @@ func _build_hud() -> void:
 	_end_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_end_label.visible = false
 	root.add_child(_end_label)
+
+	_merchant = MerchantPanel.new()
+	_merchant.left.connect(_on_merchant_left)
+	_merchant.traded.connect(_refresh_hud)
+	_merchant.visible = false
+	root.add_child(_merchant)
+
+	_zone_done_panel = _panel()
+	_zone_done_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_zone_done_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_zone_done_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_zone_done_panel.visible = false
+	root.add_child(_zone_done_panel)
+	var done_box := VBoxContainer.new()
+	done_box.add_theme_constant_override("separation", 12)
+	_zone_done_panel.add_child(done_box)
+	var done_label := Label.new()
+	done_label.text = "Zone 1 terminée !\nL'hermine rejoint ton deck.\n\n(La suite arrive dans une prochaine étape.)"
+	done_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	done_label.add_theme_font_size_override("font_size", 22)
+	done_box.add_child(done_label)
+	var again := Button.new()
+	again.text = "Recommencer la zone"
+	again.pressed.connect(_new_run)
+	done_box.add_child(again)
 
 	_tooltip = _panel()
 	_tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE

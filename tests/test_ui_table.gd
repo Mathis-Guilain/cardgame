@@ -60,11 +60,62 @@ func test_full_combat_on_table_ends() -> void:
 		check_nodes_match(table, "tour %d" % (turns + 1))
 		turns += 1
 	check_eq(table.combat.phase, Combat.Phase.ENDED, "le combat se termine (en %d tours)" % turns)
-	check(table._restart_button.visible, "le bouton Rejouer apparaît")
+	check(table._continue_button.visible, "le bouton Continuer apparaît")
 	check(table._end_label.visible, "le message de fin s'affiche")
-	table._new_combat()
-	check_eq(table.combat.turn, 1, "Rejouer : retour au tour 1")
-	check_nodes_match(table, "après Rejouer")
+	table._on_continue_pressed()
+	check(table.combat.phase != Combat.Phase.ENDED or table._merchant.visible, "on passe à la suite")
+	table.queue_free()
+
+
+## Termine le combat en cours en forçant la balance, puis clique « Continuer ».
+func force_end(table: Node3D, player_wins: bool) -> void:
+	var balance: Balance = table.combat.board.balance
+	if player_wins:
+		balance.add_player_damage(Balance.WIN_GAP)
+	else:
+		balance.add_enemy_damage(Balance.WIN_GAP)
+	table.combat._check_end()
+	table._run_queue()
+	table._on_continue_pressed()
+
+
+func test_defeat_replays_same_combat_with_a_line() -> void:
+	var table := open_table()
+	var first: Combat = table.combat
+	force_end(table, false)
+	check(table.combat != first, "nouveau combat")
+	check_eq(table.run.encounter_index, 0, "même adversaire")
+	check(table._defeat_line != "", "une réplique après la défaite")
+	check(table.journal.text().contains(table._defeat_line), "la réplique est dans le journal")
+	check_nodes_match(table, "après la défaite")
+	table.queue_free()
+
+
+func test_whole_zone_through_table_with_a_trade() -> void:
+	var table := open_table()
+	table.run.money = 20
+	for i: int in 3:
+		check(table._opponent_label.text.begins_with("Combat %d/3" % (i + 1)), "titre du combat %d" % (i + 1))
+		force_end(table, true)
+		var merchant: MerchantPanel = table._merchant
+		check(merchant.visible, "le marchand s'ouvre après le combat %d" % (i + 1))
+		if i == 0:
+			var wanted: CardData = table.run.merchant_offer[0]
+			merchant.select_wanted(wanted)
+			merchant.select_given(table.run.deck[0])
+			check(not merchant._trade_button.disabled, "échange possible")
+			merchant._on_trade_pressed()
+			check(table.run.deck.has(wanted), "la carte achetée est dans le deck")
+		merchant.left.emit()
+		check(not merchant.visible, "le marchand se ferme")
+		check_eq(table.combat.phase, Combat.Phase.DRAW, "le combat suivant commence")
+	check(table._opponent_label.text.begins_with("Mini-boss"), "puis le mini-boss")
+	force_end(table, true)
+	check(table._zone_done_panel.visible, "zone terminée")
+	check(table.run.deck.has(load("res://data/cards/ermine.tres") as CardData), "l'hermine est dans le deck")
+	table._new_run()
+	check_eq(table.run.encounter_index, 0, "Recommencer : retour au premier combat")
+	check(not table._zone_done_panel.visible, "le panneau de fin disparaît")
 	table.queue_free()
 
 
