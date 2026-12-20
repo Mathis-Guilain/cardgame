@@ -402,3 +402,60 @@ func test_pile_viewer_shows_deck_and_discard() -> void:
 	check(viewer._title_label.text.begins_with("Ton deck (%d cartes)" % table.run.deck.size()), "hors combat : tout le deck")
 	viewer.hide()
 	table.queue_free()
+
+
+func choice_node(table: Node, card_id: StringName) -> Card3D:
+	for node: Card3D in table._choice_nodes:
+		if table.run.deck[node.get_meta("deck_index")].id == card_id:
+			return node
+	return null
+
+
+func test_altar_by_clicking_cards_on_table() -> void:
+	var table := open_table()
+	var no_cards: Array[CardData] = []
+	table._new_run(table.ZONE_TEST, no_cards, 0)
+	force_end(table, true)
+	var forced: Array[int] = [ZoneRun.EventType.ALTAR]
+	table.run.event_choices = forced
+	table._on_event_chosen(ZoneRun.EventType.ALTAR)
+	check_eq(table._choice_nodes.size(), 6, "6 cartes différentes posées sur la table")
+	var goblin: Card3D = choice_node(table, &"goblin")
+	var knight: Card3D = choice_node(table, &"pan_knight")
+	table._on_choice_clicked(goblin)
+	check_eq(table._altar_panel.sacrifice_index, -1, "un Gobelin (sans sigil) ne peut pas être sacrifié")
+	check(goblin._body_material.albedo_color != goblin._base_color, "il est assombri")
+	table._on_choice_clicked(knight)
+	check_eq(table._altar_panel.sacrifice_index, knight.get_meta("deck_index"), "1er clic : le sacrifice")
+	check(table._altar_left != null, "il se pose sur l'autel")
+	table._on_choice_clicked(goblin)
+	check_eq(table._altar_panel.receiver_index, goblin.get_meta("deck_index"), "2e clic : celle qui reçoit")
+	table._on_graft_requested()
+	var grafted: int = 0
+	for card: CardData in table.run.deck:
+		if card.id == &"goblin" and card.has_sigil(&"human_shield"):
+			grafted += 1
+	check_eq(grafted, 1, "greffe faite")
+	check_eq(table._choice_nodes.size(), 7, "les cartes sont reposées : le Gobelin greffé est une carte à part")
+	table._altar_panel.left.emit()
+	check(table._choice_nodes.is_empty(), "les cartes sont rangées en partant")
+	table.queue_free()
+
+
+func test_bench_by_clicking_cards_on_table() -> void:
+	var table := open_table()
+	var no_cards: Array[CardData] = []
+	table._new_run(table.ZONE_TEST, no_cards, 0)
+	force_end(table, true)
+	var forced: Array[int] = [ZoneRun.EventType.UPGRADE]
+	table.run.event_choices = forced
+	table._on_event_chosen(ZoneRun.EventType.UPGRADE)
+	var mage: Card3D = choice_node(table, &"little_mage")
+	table._on_choice_clicked(mage)
+	check_eq(table._upgrade_panel.card_index, mage.get_meta("deck_index"), "clic : carte choisie")
+	check(table._bench_card != null, "elle se pose sur l'établi")
+	table._on_upgrade_requested(ZoneRun.UpgradeStat.HEALTH)
+	check_eq(table.run.deck[mage.get_meta("deck_index")].health_bonus, 1, "+1 PV")
+	table._upgrade_panel.left.emit()
+	check(table._choice_nodes.is_empty(), "les cartes sont rangées en partant")
+	table.queue_free()

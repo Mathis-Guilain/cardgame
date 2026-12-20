@@ -1,12 +1,12 @@
 class_name AltarPanel
 extends PanelContainer
-## Panneau de l'autel de sacrifice (en bas de l'écran ; l'autel 3D est au-dessus).
+## Panneau de l'autel de sacrifice (en bas de l'écran). Les cartes du deck sont
+## posées sur la table et on clique dessus (voir combat_table.gd).
 ## Affichage seulement : les règles de la greffe sont dans ZoneRun.
 ##
-## 1. Choisis la carte à sacrifier (elle doit avoir un sigil).
-## 2. Choisis la carte qui reçoit le sigil.
-## 3. Choisis le sigil si la carte sacrifiée en a plusieurs.
-## 4. « Greffer » (ou « Partir » sans rien faire).
+## 1er clic : la carte à sacrifier (elle doit avoir un sigil).
+## 2e clic : la carte qui reçoit le sigil.
+## Puis le sigil si la carte sacrifiée en a plusieurs, et « Greffer ».
 
 signal selection_changed()
 signal graft_requested()
@@ -20,8 +20,7 @@ var sacrifice_index: int = -1
 var receiver_index: int = -1
 var sigil: SigilData = null
 
-var _sacrifice_box: HFlowContainer
-var _receiver_box: HFlowContainer
+var _sigil_row: HBoxContainer
 var _sigil_box: HBoxContainer
 var _status_label: Label
 var _graft_button: Button
@@ -42,22 +41,21 @@ func _init() -> void:
 	add_theme_stylebox_override("panel", style)
 
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 3)
+	box.add_theme_constant_override("separation", 4)
 	add_child(box)
 	var title := Label.new()
 	title.text = "L'autel de sacrifice"
 	title.add_theme_font_size_override("font_size", 19)
 	box.add_child(title)
-	box.add_child(_section("1. La carte à sacrifier (elle doit avoir un sigil) :"))
-	_sacrifice_box = _flow()
-	box.add_child(_sacrifice_box)
-	box.add_child(_section("2. La carte qui reçoit le sigil :"))
-	_receiver_box = _flow()
-	box.add_child(_receiver_box)
-	box.add_child(_section("3. Le sigil à greffer :"))
+	_sigil_row = HBoxContainer.new()
+	_sigil_row.add_theme_constant_override("separation", 6)
+	box.add_child(_sigil_row)
+	var sigil_title := Label.new()
+	sigil_title.text = "Sigil à greffer :"
+	_sigil_row.add_child(sigil_title)
 	_sigil_box = HBoxContainer.new()
 	_sigil_box.add_theme_constant_override("separation", 6)
-	box.add_child(_sigil_box)
+	_sigil_row.add_child(_sigil_box)
 	_status_label = Label.new()
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status_label.add_theme_color_override("font_color", COLOR_SELECTED)
@@ -69,6 +67,12 @@ func _init() -> void:
 	_graft_button.text = "Greffer"
 	_graft_button.pressed.connect(func() -> void: graft_requested.emit())
 	buttons.add_child(_graft_button)
+	var reset := Button.new()
+	reset.text = "Recommencer le choix"
+	reset.pressed.connect(func() -> void:
+		clear_selection()
+		selection_changed.emit())
+	buttons.add_child(reset)
 	var leave := Button.new()
 	leave.text = "Partir (combat suivant)"
 	leave.pressed.connect(func() -> void: left.emit())
@@ -86,6 +90,38 @@ func clear_selection() -> void:
 	receiver_index = -1
 	sigil = null
 	refresh()
+
+
+## Clic sur une carte du deck posée sur la table : 1er clic = sacrifice,
+## 2e clic = celle qui reçoit. Recliquer une carte choisie l'enlève.
+func click_card(index: int) -> void:
+	if run.grafted_this_visit:
+		return
+	if index == sacrifice_index:
+		select_sacrifice(index)
+	elif index == receiver_index:
+		select_receiver(index)
+	elif sacrifice_index == -1:
+		if run.can_sacrifice_at_altar(index):
+			select_sacrifice(index)
+	elif can_pick(index):
+		select_receiver(index)
+
+
+## Vrai si cliquer la carte n° `index` ferait quelque chose maintenant.
+func can_pick(index: int) -> bool:
+	if run.grafted_this_visit:
+		return false
+	if index == sacrifice_index or index == receiver_index:
+		return true
+	if sacrifice_index == -1:
+		return run.can_sacrifice_at_altar(index)
+	if sigil != null:
+		return run.can_receive_sigil(index, sigil)
+	for option: SigilData in run.deck[sacrifice_index].sigils:
+		if run.can_receive_sigil(index, option):
+			return true
+	return false
 
 
 func select_sacrifice(index: int) -> void:
@@ -108,6 +144,7 @@ func select_receiver(index: int) -> void:
 func select_sigil(chosen: SigilData) -> void:
 	sigil = chosen
 	refresh()
+	selection_changed.emit()
 
 
 func set_status(text: String) -> void:
@@ -115,77 +152,31 @@ func set_status(text: String) -> void:
 
 
 func refresh() -> void:
-	for child: Node in _sacrifice_box.get_children() + _receiver_box.get_children() + _sigil_box.get_children():
-		child.get_parent().remove_child(child)
+	for child: Node in _sigil_box.get_children():
+		_sigil_box.remove_child(child)
 		child.queue_free()
 	var done: bool = run.grafted_this_visit
-	# Une seule ligne par carte identique (les 3 Gobelins = « Gobelin ×3 »).
-	var seen: Dictionary = {}
-	for i: int in run.deck.size():
-		var card: CardData = run.deck[i]
-		if seen.has(card):
-			seen[card] += 1
-			continue
-		seen[card] = 1
-	var first_index: Dictionary = {}
-	for i: int in run.deck.size():
-		if not first_index.has(run.deck[i]):
-			first_index[run.deck[i]] = i
-	for card: CardData in first_index.keys():
-		var index: int = first_index[card]
-		var label: String = "%s ×%d" % [card.display_name, seen[card]]
-		var sacrifice := _card_button(label, card, index == sacrifice_index)
-		sacrifice.disabled = done or not run.can_sacrifice_at_altar(index)
-		sacrifice.pressed.connect(select_sacrifice.bind(index))
-		_sacrifice_box.add_child(sacrifice)
-		var receiver := _card_button(label, card, index == receiver_index)
-		receiver.disabled = done or index == sacrifice_index or (sigil != null and not run.can_receive_sigil(index, sigil))
-		receiver.pressed.connect(select_receiver.bind(index))
-		_receiver_box.add_child(receiver)
-	if sacrifice_index != -1:
+	_sigil_row.visible = sacrifice_index != -1 and run.deck[sacrifice_index].sigils.size() > 1 and not done
+	if _sigil_row.visible:
 		for option: SigilData in run.deck[sacrifice_index].sigils:
 			var button := Button.new()
 			button.text = option.display_name
 			button.tooltip_text = option.description
 			button.modulate = COLOR_SELECTED if option == sigil else Color.WHITE
-			button.disabled = done
 			button.pressed.connect(select_sigil.bind(option))
 			_sigil_box.add_child(button)
 	_graft_button.disabled = done or sigil == null or not run.can_graft(sacrifice_index, receiver_index, sigil)
 	if done:
 		return
 	if sacrifice_index == -1:
-		_status_label.text = "Choisis la carte à sacrifier."
+		_status_label.text = "Clique sur la table la carte à sacrifier (elle doit avoir un sigil)."
 	elif sigil == null:
 		_status_label.text = "Choisis le sigil à greffer."
 	elif receiver_index == -1:
-		_status_label.text = "Choisis la carte qui reçoit « %s »." % sigil.display_name
+		_status_label.text = "%s sera sacrifié(e). Clique la carte qui reçoit « %s »." % [run.deck[sacrifice_index].display_name, sigil.display_name]
 	elif not run.can_receive_sigil(receiver_index, sigil):
 		_status_label.text = "%s ne peut pas recevoir « %s » (déjà ce sigil, ou déjà %d sigils)." % [
 			run.deck[receiver_index].display_name, sigil.display_name, ZoneRun.MAX_SIGILS]
 	else:
-		_status_label.text = "%s sera sacrifié(e) : « %s » passe sur %s." % [
+		_status_label.text = "%s sera sacrifié(e) : « %s » passe sur %s. Clique « Greffer »." % [
 			run.deck[sacrifice_index].display_name, sigil.display_name, run.deck[receiver_index].display_name]
-
-
-func _card_button(text: String, card: CardData, selected: bool) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.tooltip_text = CardText.tooltip(CardInstance.new(card))
-	button.modulate = COLOR_SELECTED if selected else Color.WHITE
-	button.add_theme_font_size_override("font_size", 14)
-	return button
-
-
-func _flow() -> HFlowContainer:
-	var flow := HFlowContainer.new()
-	flow.add_theme_constant_override("h_separation", 5)
-	flow.add_theme_constant_override("v_separation", 2)
-	return flow
-
-
-func _section(text: String) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", 13)
-	return label

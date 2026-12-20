@@ -43,6 +43,11 @@ const LIGHTS_Z: float = -1.55
 const CHEST_POS := Vector3(0, 0, -0.5)
 const CHEST_CARD_Z: float = 0.75
 const CHEST_CARD_SPACING: float = 1.0
+## Autel et établi : les cartes du deck sont posées sur deux rangées devant le joueur.
+const CHOICE_ROWS_Z: Array[float] = [0.7, 1.75]
+const CHOICE_MAX_WIDTH: float = 4.6
+const CHOICE_SPACING: float = 0.74
+const COLOR_SACRIFICE := Color(1.0, 0.4, 0.15)
 ## Autel de sacrifice : bloc de pierre au milieu de la table, deux emplacements.
 const ALTAR_POS := Vector3(0, 0, -0.55)
 const ALTAR_TOP: float = 0.36
@@ -116,6 +121,8 @@ var _altar_panel: AltarPanel
 var _bench: Node3D
 var _hammer: Node3D
 var _upgrade_panel: UpgradePanel
+## Cartes du deck posées sur la table pendant l'autel ou l'établi (une par carte différente).
+var _choice_nodes: Array[Card3D] = []
 ## Carte posée sur l'établi.
 var _bench_card: Card3D
 ## Cartes posées sur l'autel : à gauche la sacrifiée, à droite celle qui reçoit.
@@ -404,12 +411,14 @@ func _open_bench_scene() -> void:
 	_bench.visible = true
 	_hammer.rotation_degrees.z = HAMMER_UP
 	_upgrade_panel.open(run)
+	_lay_out_choices()
 	_update_bench_card()
 
 
 ## Pose sur l'établi la carte choisie dans le panneau.
 func _update_bench_card() -> void:
 	_bench_card = _place_deck_card(_bench_card, _upgrade_panel.card_index, BENCH_POS + Vector3(0, BENCH_TOP, 0))
+	_refresh_choices()
 	_refresh_hud()
 
 
@@ -442,6 +451,7 @@ func _on_upgrade_requested(stat: int) -> void:
 			var pulse: Tween = create_tween()
 			pulse.tween_property(_bench_card, "scale", Vector3(1.35, 1.35, 1.35), Tempo.of(0.18)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			pulse.tween_property(_bench_card, "scale", Vector3.ONE, Tempo.of(0.3))
+	_lay_out_choices()
 	_refresh_hud()
 
 
@@ -454,11 +464,94 @@ func _on_bench_left() -> void:
 
 
 func _close_bench() -> void:
+	_clear_choices()
 	_upgrade_panel.visible = false
 	_bench.visible = false
 	if _bench_card != null:
 		_bench_card.queue_free()
 	_bench_card = null
+
+
+# --- Cartes du deck à choisir (autel, établi) ----------------------------------
+
+## Pose les cartes du deck sur la table, une par carte différente, avec « ×N ».
+func _lay_out_choices() -> void:
+	_clear_choices()
+	var first_index: Dictionary = {}
+	var counts: Dictionary = {}
+	var order: Array[CardData] = []
+	for i: int in run.deck.size():
+		var data: CardData = run.deck[i]
+		if not first_index.has(data):
+			first_index[data] = i
+			counts[data] = 0
+			order.append(data)
+		counts[data] += 1
+	var columns: int = maxi(6, ceili(order.size() / float(CHOICE_ROWS_Z.size())))
+	var spacing: float = minf(CHOICE_SPACING, CHOICE_MAX_WIDTH / maxf(columns - 1, 1))
+	for i: int in order.size():
+		var data: CardData = order[i]
+		var row: int = i / columns
+		var in_row: int = mini(columns, order.size() - row * columns)
+		var column: int = i % columns
+		var target := Vector3((column - (in_row - 1) / 2.0) * spacing, 0.0, CHOICE_ROWS_Z[mini(row, CHOICE_ROWS_Z.size() - 1)])
+		var node := Card3D.new()
+		node.instant = instant
+		node.position = DECK_POS
+		add_child(node)
+		node.show_card(CardInstance.new(data), P, false, data.attack)
+		node.set_meta("deck_index", first_index[data])
+		var count := Label3D.new()
+		count.text = "×%d" % counts[data]
+		count.font_size = 40
+		count.pixel_size = 0.004
+		count.outline_size = 8
+		count.modulate = Color(1.0, 0.92, 0.7)
+		count.rotation_degrees = Vector3(-90, 0, 0)
+		count.position = Vector3(Card3D.WIDTH / 2.0 - 0.06, Card3D.THICKNESS + 0.01, Card3D.LENGTH / 2.0 - 0.02)
+		node.add_child(count)
+		node.clicked.connect(_on_choice_clicked)
+		node.hovered.connect(_on_card_hovered)
+		node.move_to(target, 0.0, 0.25 + 0.03 * i)
+		_choice_nodes.append(node)
+	_refresh_choices()
+
+
+## Cadre doré (choisie), orange (sacrifiée) ; carte assombrie si on ne peut pas la choisir.
+func _refresh_choices() -> void:
+	for node: Card3D in _choice_nodes:
+		var index: int = node.get_meta("deck_index")
+		var color := Color.TRANSPARENT
+		var can_pick: bool = true
+		if _altar_panel.visible:
+			if index == _altar_panel.sacrifice_index:
+				color = COLOR_SACRIFICE
+			elif index == _altar_panel.receiver_index:
+				color = COLOR_SELECTED
+			can_pick = _altar_panel.can_pick(index)
+		elif _upgrade_panel.visible:
+			if index == _upgrade_panel.card_index:
+				color = COLOR_SELECTED
+			can_pick = _upgrade_panel.can_pick(index)
+		node.set_highlight(color)
+		node.set_dimmed(not can_pick and color == Color.TRANSPARENT)
+
+
+func _on_choice_clicked(node: Card3D) -> void:
+	if _busy:
+		return
+	var index: int = node.get_meta("deck_index")
+	if _altar_panel.visible:
+		_altar_panel.click_card(index)
+	elif _upgrade_panel.visible:
+		_upgrade_panel.click_card(index)
+
+
+func _clear_choices() -> void:
+	for node: Card3D in _choice_nodes:
+		node.queue_free()
+	_choice_nodes.clear()
+	_tooltip.visible = false
 
 
 # --- Autel de sacrifice --------------------------------------------------------
@@ -468,6 +561,7 @@ func _open_altar_scene() -> void:
 		node.visible = false
 	_altar.visible = true
 	_altar_panel.open(run)
+	_lay_out_choices()
 	_update_altar_cards()
 
 
@@ -475,6 +569,7 @@ func _open_altar_scene() -> void:
 func _update_altar_cards() -> void:
 	_altar_left = _place_on_altar(_altar_left, _altar_panel.sacrifice_index, -ALTAR_SLOT_X)
 	_altar_right = _place_on_altar(_altar_right, _altar_panel.receiver_index, ALTAR_SLOT_X)
+	_refresh_choices()
 	_refresh_hud()
 
 
@@ -522,8 +617,11 @@ func _on_graft_requested() -> void:
 		_altar_right.show_card(CardInstance.new(grafted), P, false, grafted.attack)
 		_altar_right.set_highlight(COLOR_SELECTED)
 		_altar_right.shake(Color(1.0, 0.9, 0.5))
+	panel.sacrifice_index = -1
+	panel.receiver_index = receiver_index
 	panel.refresh()
 	panel.set_status("Greffe réussie ! %s porte maintenant « %s »." % [grafted.display_name, sigil.display_name])
+	_lay_out_choices()
 	_refresh_hud()
 
 
@@ -534,6 +632,7 @@ func _on_altar_left() -> void:
 
 
 func _close_altar() -> void:
+	_clear_choices()
 	_altar_panel.visible = false
 	_altar.visible = false
 	for node: Card3D in [_altar_left, _altar_right]:
@@ -1043,9 +1142,9 @@ func _hint() -> String:
 	if run.stage == ZoneRun.Stage.CHEST and not _chest_cards.is_empty():
 		return "Le coffre est ouvert : clique la carte que tu gardes (survole-les pour voir leurs sigils)."
 	if _upgrade_panel.visible:
-		return "Établi : choisis une carte, puis « +1 ATK » ou « +1 PV »."
+		return "Établi : clique une de tes cartes posées sur la table, puis « +1 ATK » ou « +1 PV »."
 	if _altar_panel.visible:
-		return "Autel : choisis la carte à sacrifier, celle qui reçoit le sigil, puis « Greffer »."
+		return "Autel : clique la carte à sacrifier, puis celle qui reçoit le sigil, puis « Greffer »."
 	if _shop.visible:
 		return "Boutique : achète des cartes ou utilise un service, puis pars vers le combat suivant."
 	if _zone_done_panel.visible:

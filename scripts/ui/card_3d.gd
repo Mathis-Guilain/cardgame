@@ -50,6 +50,8 @@ var _badge_material: StandardMaterial3D
 var _state_label: Label3D
 var _body_material: StandardMaterial3D
 var _frame_material: StandardMaterial3D
+## Couleur normale du corps de la carte (pour revenir après set_dimmed).
+var _base_color: Color = COLOR_PLAYER
 
 
 func _init() -> void:
@@ -80,6 +82,12 @@ func show_card(card_instance: CardInstance, card_side: int, is_trash: bool, atta
 		_body_material.albedo_color = COLOR_ENEMY
 	else:
 		_body_material.albedo_color = COLOR_PLAYER
+	_base_color = _body_material.albedo_color
+
+
+## Assombrit la carte : elle ne peut pas être choisie pour le moment.
+func set_dimmed(dimmed: bool) -> void:
+	_body_material.albedo_color = _base_color.darkened(0.55) if dimmed else _base_color
 
 
 ## Cadre coloré autour de la carte ; Color.TRANSPARENT pour l'enlever.
