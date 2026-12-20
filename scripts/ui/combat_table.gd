@@ -127,7 +127,8 @@ var _continue_button: Button
 var _opponent_label: Label
 var _money_label: Label
 ## Fenêtre qui liste les cartes du deck ou de la défausse (clic sur la pile).
-var _pile_viewer: PileViewer
+## Cartes du deck ou de la défausse étalées sur un tapis (clic sur la pile).
+var _pile_display: PileDisplay
 var _zone_done_panel: PanelContainer
 var _zone_done_label: Label
 var _event_panel: EventChoicePanel
@@ -1409,6 +1410,9 @@ func _build_world() -> void:
 	_build_chest()
 	_build_altar()
 	_build_bench()
+	_pile_display = PileDisplay.new()
+	_pile_display.on_hover = _on_card_hovered
+	add_child(_pile_display)
 
 
 func _make_slot(side: int, lane: int) -> MeshInstance3D:
@@ -1478,20 +1482,21 @@ func _make_pile(key: String, at: Vector3, color: Color) -> void:
 
 ## Montre les cartes du deck (triées : l'ordre de pioche reste secret) ou de la défausse.
 func open_pile(key: String) -> void:
+	_pile_display.instant = instant
 	var in_combat: bool = combat != null and run.stage == ZoneRun.Stage.COMBAT and combat.phase != Combat.Phase.ENDED
 	var cards: Array[CardInstance] = []
 	if key == "discard":
 		if in_combat:
 			cards = combat.player_cards.discard_pile.duplicate()
-		_pile_viewer.show_pile("Ta défausse", cards)
+		_pile_display.show_pile("Ta défausse", cards, DISCARD_POS)
 		return
 	if in_combat:
 		cards = combat.player_cards.draw_pile.duplicate()
-		_pile_viewer.show_pile("Ton deck : cartes encore à piocher (ordre caché)", cards)
+		_pile_display.show_pile("Ton deck : cartes encore à piocher (ordre caché)", cards, DECK_POS)
 		return
 	for data: CardData in run.deck:
 		cards.append(CardInstance.new(data))
-	_pile_viewer.show_pile("Ton deck", cards)
+	_pile_display.show_pile("Ton deck", cards, DECK_POS)
 
 
 ## Balance : un poteau, un fléau qui penche, deux plateaux (Ennemi à gauche, Toi à droite).
@@ -1837,11 +1842,6 @@ func _build_hud() -> void:
 	_strange_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_strange_label.visible = false
 	root.add_child(_strange_label)
-
-	_pile_viewer = PileViewer.new()
-	_pile_viewer.visible = false
-
-	root.add_child(_pile_viewer)  # ajouté en dernier : passe devant les autres panneaux
 
 	_zone_done_panel = _panel()
 	_zone_done_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)

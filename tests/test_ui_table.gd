@@ -362,24 +362,28 @@ func test_card_shows_upgrades_and_grafts() -> void:
 	node.free()
 
 
-func test_pile_viewer_shows_deck_and_discard() -> void:
+func test_pile_display_shows_deck_and_discard() -> void:
 	var table := open_table()
-	var viewer: PileViewer = table._pile_viewer
-	check(not viewer.visible, "fermée au départ")
+	var display: PileDisplay = table._pile_display
+	check(not display.visible, "fermé au départ")
 	table.open_pile("deck")
-	check(viewer.visible, "clic sur le deck : la fenêtre s'ouvre")
-	check(viewer._title_label.text.contains("(%d cartes)" % table.combat.player_cards.draw_pile.size()), "nombre de cartes à piocher")
+	check(display.visible, "clic sur le deck : les cartes sont étalées")
+	check(display.title_text().contains("%d cartes" % table.combat.player_cards.draw_pile.size()), "nombre de cartes à piocher")
 	var distinct: Dictionary = {}
 	for card: CardInstance in table.combat.player_cards.draw_pile:
 		distinct[card.data] = true
-	check_eq(viewer.tile_count(), distinct.size(), "une case par carte différente")
+	check_eq(display.card_count(), distinct.size(), "une carte 3D par carte différente")
+	check_nodes_match(table, "pendant l'affichage du deck")
 	table.open_pile("discard")
-	check(viewer._title_label.text.begins_with("Ta défausse (0 carte)"), "défausse vide au début")
-	check(viewer._empty_label.visible, "« Aucune carte. »")
+	check(display.title_text().begins_with("Ta défausse — 0 carte"), "défausse vide au début")
+	check(display.is_empty_shown(), "« Aucune carte. »")
+	check_eq(display.card_count(), 0, "aucune carte posée")
+	display.close()
+	check(not display.visible, "fermé")
 	force_end(table, true)
 	table.open_pile("deck")
-	check(viewer._title_label.text.begins_with("Ton deck (%d cartes)" % table.run.deck.size()), "hors combat : tout le deck")
-	viewer.hide()
+	check(display.title_text().begins_with("Ton deck — %d cartes" % table.run.deck.size()), "hors combat : tout le deck")
+	display.close()
 	table.queue_free()
 
 
