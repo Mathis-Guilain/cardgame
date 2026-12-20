@@ -381,3 +381,24 @@ func test_card_shows_upgrades_and_grafts() -> void:
 	check(not node._badge.visible, "carte normale : pas de losange")
 	check(node._attack_label.modulate == Card3D.TEXT_DARK, "carte normale : ATK normale")
 	node.free()
+
+
+func test_pile_viewer_shows_deck_and_discard() -> void:
+	var table := open_table()
+	var viewer: PileViewer = table._pile_viewer
+	check(not viewer.visible, "fermée au départ")
+	table.open_pile("deck")
+	check(viewer.visible, "clic sur le deck : la fenêtre s'ouvre")
+	check(viewer._title_label.text.contains("(%d cartes)" % table.combat.player_cards.draw_pile.size()), "nombre de cartes à piocher")
+	var distinct: Dictionary = {}
+	for card: CardInstance in table.combat.player_cards.draw_pile:
+		distinct[card.data] = true
+	check_eq(viewer.tile_count(), distinct.size(), "une case par carte différente")
+	table.open_pile("discard")
+	check(viewer._title_label.text.begins_with("Ta défausse (0 carte)"), "défausse vide au début")
+	check(viewer._empty_label.visible, "« Aucune carte. »")
+	force_end(table, true)
+	table.open_pile("deck")
+	check(viewer._title_label.text.begins_with("Ton deck (%d cartes)" % table.run.deck.size()), "hors combat : tout le deck")
+	viewer.hide()
+	table.queue_free()

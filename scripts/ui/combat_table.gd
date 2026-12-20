@@ -102,6 +102,8 @@ var _continue_button: Button
 var _opponent_label: Label
 var _money_label: Label
 var _merchant: MerchantPanel
+## Fenêtre qui liste les cartes du deck ou de la défausse (clic sur la pile).
+var _pile_viewer: PileViewer
 var _zone_done_panel: PanelContainer
 var _zone_done_label: Label
 var _event_panel: EventChoicePanel
@@ -140,7 +142,7 @@ func _ready() -> void:
 	_build_world()
 	_build_hud()
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var demo: bool = args.has("--demo") or args.has("--demo-merchant") or args.has("--demo-boss") or args.has("--demo-outro") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade")
+	var demo: bool = args.has("--demo") or args.has("--demo-merchant") or args.has("--demo-boss") or args.has("--demo-outro") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade") or args.has("--demo-pile")
 	if demo:
 		instant = true
 	if args.has("--zone-test") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade"):
@@ -210,6 +212,9 @@ func _ready() -> void:
 				_upgrade_panel.select_card(i)
 				break
 		get_tree().create_timer(1.2).timeout.connect(_on_upgrade_requested.bind(ZoneRun.UpgradeStat.ATTACK))
+	elif args.has("--demo-pile"):
+		# Capture d'écran : la fenêtre du deck, au début du premier combat.
+		open_pile("deck")
 	elif args.has("--demo-outro"):
 		# Capture d'écran : on gagne toute la zone d'office pour voir la scène de l'hermine.
 		while not run.is_boss_fight():
@@ -1225,6 +1230,48 @@ func _make_pile(key: String, at: Vector3, color: Color) -> void:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(label)
 	_pile_labels[key] = label
+	if key == "trash":
+		return
+	# Deck et défausse : un clic sur la pile montre ses cartes.
+	var hint := Label3D.new()
+	hint.text = "(clic : voir)"
+	hint.position = at + Vector3(0, 0.125, 0.36)
+	hint.rotation_degrees = Vector3(-90, 0, 0)
+	hint.pixel_size = 0.004
+	hint.font_size = 18
+	hint.modulate = Color(0.25, 0.2, 0.15)
+	hint.outline_size = 0
+	add_child(hint)
+	var area := Area3D.new()
+	var shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = Vector3(Card3D.WIDTH, 0.14, Card3D.LENGTH)
+	shape.shape = box_shape
+	area.position = at + Vector3(0, 0.07, 0)
+	area.add_child(shape)
+	area.input_event.connect(func(_camera: Node, event: InputEvent, _pos: Vector3, _normal: Vector3, _shape: int) -> void:
+		var click := event as InputEventMouseButton
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+			open_pile(key))
+	add_child(area)
+
+
+## Montre les cartes du deck (triées : l'ordre de pioche reste secret) ou de la défausse.
+func open_pile(key: String) -> void:
+	var in_combat: bool = combat != null and run.stage == ZoneRun.Stage.COMBAT and combat.phase != Combat.Phase.ENDED
+	var cards: Array[CardInstance] = []
+	if key == "discard":
+		if in_combat:
+			cards = combat.player_cards.discard_pile.duplicate()
+		_pile_viewer.show_pile("Ta défausse", cards)
+		return
+	if in_combat:
+		cards = combat.player_cards.draw_pile.duplicate()
+		_pile_viewer.show_pile("Ton deck : cartes encore à piocher (ordre caché)", cards)
+		return
+	for data: CardData in run.deck:
+		cards.append(CardInstance.new(data))
+	_pile_viewer.show_pile("Ton deck", cards)
 
 
 ## Balance : un poteau, un fléau qui penche, deux plateaux (Ennemi à gauche, Toi à droite).
@@ -1460,11 +1507,15 @@ func _build_hud() -> void:
 	_strange_label.visible = false
 	root.add_child(_strange_label)
 
+	_pile_viewer = PileViewer.new()
+	_pile_viewer.visible = false
+
 	_merchant = MerchantPanel.new()
 	_merchant.left.connect(_on_merchant_left)
 	_merchant.bought.connect(_refresh_hud)
 	_merchant.visible = false
 	root.add_child(_merchant)
+	root.add_child(_pile_viewer)  # ajouté en dernier : passe devant les autres panneaux
 
 	_zone_done_panel = _panel()
 	_zone_done_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
