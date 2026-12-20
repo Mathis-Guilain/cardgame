@@ -54,6 +54,7 @@ Histoire : un vieux monsieur a perdu un enfant et a essayé de le mettre dans un
 
 ### Monnaie
 Bonbons → dents (zones 3-4) → doigts (zone 5) → yeux (zone 6). La monnaie devient plus sombre.
+Quand la monnaie change de nom en passant à la zone suivante, **on garde le montant** (Mathis) : 5 bonbons deviennent 5 dents.
 
 ## 3. Cartes
 
@@ -260,7 +261,7 @@ Les easter eggs (nom au pied de la plante, photo du garage, reflet dans le miroi
 
 - ~~Cartes récupérées en zone 1~~ : définies (section 7, « Zone 1 : détails »).
 - Taux exact de perte d'argent et seuil de cartes.
-- Changement de monnaie entre zones (bonbons → dents…) : même somme renommée, ou retour à zéro ?
+- ~~Changement de monnaie entre zones~~ : on garde le montant (Mathis).
 - Nom de l'enfant, nom du jeu, noms des personnages secondaires.
 - Détails des combats bonus (naine corrompue, apparition du vieux monsieur, PV de la carte de l'enfant, deck du boss final).
 - Scènes d'histoire à écrire, équilibrage, musique, dialogues.

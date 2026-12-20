@@ -312,7 +312,8 @@ func _process(_delta: float) -> void:
 
 ## Recommence la zone depuis le début, avec le deck de départ.
 ## `zone` : la zone à jouer. `cards` / `money` : ce que le joueur garde de la zone
-## précédente (vide = deck de départ). Garder l'argent est provisoire (question ouverte).
+## précédente (vide = deck de départ). L'argent est gardé d'une zone à l'autre, même
+## quand la monnaie change de nom (GAME_DESIGN.md, « Monnaie »).
 func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int = 0) -> void:
 	var deck: DeckData = STARTER_DECK
 	if not cards.is_empty():
