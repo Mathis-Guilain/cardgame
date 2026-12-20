@@ -359,3 +359,25 @@ func test_upgrade_bench_on_table() -> void:
 	check(not table._bench.visible, "l'établi disparaît")
 	check_eq(table.combat.phase, Combat.Phase.DRAW, "combat suivant")
 	table.queue_free()
+
+
+func test_card_shows_upgrades_and_grafts() -> void:
+	var base := load("res://data/cards/goblin.tres") as CardData
+	var shield := load("res://data/cards/pan_knight.tres") as CardData
+	var card: CardData = base.duplicate() as CardData
+	card.attack += 1
+	card.attack_bonus = 1
+	var sigils: Array[SigilData] = [shield.sigils[0]]
+	card.sigils = sigils
+	card.grafted_sigils = sigils.duplicate()
+	var node := Card3D.new()
+	node.show_card(CardInstance.new(card), Board.Side.PLAYER, false, card.attack)
+	check(node._badge.visible, "losange doré visible")
+	check(node._attack_label.modulate == Card3D.TEXT_UPGRADED, "ATK en vert")
+	check(node._health_label.modulate == Card3D.TEXT_DARK, "PV normaux")
+	check_eq(node._graft_label.text, shield.sigils[0].display_name, "sigil greffé sur sa ligne dorée")
+	check_eq(node._sigil_label.text, "", "pas en double sur la ligne normale")
+	node.show_card(CardInstance.new(base), Board.Side.PLAYER, false, base.attack)
+	check(not node._badge.visible, "carte normale : pas de losange")
+	check(node._attack_label.modulate == Card3D.TEXT_DARK, "carte normale : ATK normale")
+	node.free()

@@ -23,6 +23,12 @@ const COLOR_STRANGE := Color(0.2, 0.15, 0.22)
 const COLOR_STRANGE_FRAME := Color(0.55, 0.2, 0.7)
 const TEXT_DARK := Color(0.12, 0.1, 0.08)
 const TEXT_LIGHT := Color(0.9, 0.85, 0.95)
+## Carte améliorée : stat améliorée en vert, sigil greffé et étoile en doré
+## (versions claires pour les cartes étranges, qui sont sombres).
+const TEXT_UPGRADED := Color(0.1, 0.55, 0.15)
+const TEXT_UPGRADED_ON_DARK := Color(0.5, 1.0, 0.5)
+const TEXT_GRAFTED := Color(0.78, 0.5, 0.02)
+const TEXT_GRAFTED_ON_DARK := Color(1.0, 0.82, 0.3)
 
 ## La carte du moteur que ce nœud représente.
 var card: CardInstance
@@ -35,7 +41,12 @@ var _body: MeshInstance3D
 var _frame: MeshInstance3D
 var _name_label: Label3D
 var _sigil_label: Label3D
-var _stats_label: Label3D
+var _attack_label: Label3D
+var _health_label: Label3D
+var _graft_label: Label3D
+## Petit losange doré dans le coin : la carte a été améliorée ou greffée.
+var _badge: MeshInstance3D
+var _badge_material: StandardMaterial3D
 var _state_label: Label3D
 var _body_material: StandardMaterial3D
 var _frame_material: StandardMaterial3D
@@ -51,14 +62,14 @@ func show_card(card_instance: CardInstance, card_side: int, is_trash: bool, atta
 	card = card_instance
 	side = card_side
 	_name_label.text = card.data.display_name
-	var sigils: String = CardText.sigil_names(card.data)
-	_sigil_label.text = sigils
-	_stats_label.text = "ATK %d   PV %d" % [attack, card.health if health < 0 else health]
+	_attack_label.text = "ATK %d" % attack
+	_health_label.text = "PV %d" % (card.health if health < 0 else health)
 	var states: String = CardText.states(card)
 	if card.data.sacrifice_cost > 0 and states == "":
 		states = "Coût : %d" % card.data.sacrifice_cost
 	_state_label.text = states
 	_set_text_color(TEXT_LIGHT if card.data.is_strange else TEXT_DARK)
+	_show_modifications(card.data, card.data.is_strange)
 	if is_trash:
 		_body_material.albedo_color = COLOR_TRASH
 	elif card.data.is_strange:
@@ -136,10 +147,11 @@ func die() -> Tween:
 func show_disguised(original: CardData, card_side: int) -> void:
 	side = card_side
 	_name_label.text = original.display_name
-	_sigil_label.text = CardText.sigil_names(original)
-	_stats_label.text = "ATK %d   PV %d" % [original.attack, original.health]
+	_attack_label.text = "ATK %d" % original.attack
+	_health_label.text = "PV %d" % original.health
 	_state_label.text = ""
 	_set_text_color(TEXT_DARK)
+	_show_modifications(original, false)
 	_body_material.albedo_color = COLOR_ENEMY if side == Board.Side.ENEMY else COLOR_PLAYER
 	set_highlight(Color.TRANSPARENT)
 
@@ -178,9 +190,36 @@ func _tween() -> Tween:
 
 
 func _set_text_color(color: Color) -> void:
-	for label: Label3D in [_name_label, _sigil_label, _state_label, _stats_label]:
+	for label: Label3D in [_name_label, _sigil_label, _state_label, _attack_label, _health_label]:
 		label.modulate = color
 		label.outline_modulate = color
+
+
+## Montre ce qui a été modifié sur la carte : stat améliorée en vert, sigils
+## greffés en doré (sur leur propre ligne), étoile dorée dans le coin.
+func _show_modifications(data: CardData, dark: bool) -> void:
+	var normal: Array[String] = []
+	var grafted: Array[String] = []
+	for sigil_data: SigilData in data.sigils:
+		if sigil_data == null:
+			continue
+		if data.grafted_sigils.has(sigil_data):
+			grafted.append(sigil_data.display_name)
+		else:
+			normal.append(sigil_data.display_name)
+	_sigil_label.text = ", ".join(normal)
+	_graft_label.text = ", ".join(grafted)
+	var gold: Color = TEXT_GRAFTED_ON_DARK if dark else TEXT_GRAFTED
+	var green: Color = TEXT_UPGRADED_ON_DARK if dark else TEXT_UPGRADED
+	_graft_label.modulate = gold
+	_graft_label.outline_modulate = gold
+	_badge.visible = data.is_modified()
+	if data.attack_bonus > 0:
+		_attack_label.modulate = green
+		_attack_label.outline_modulate = green
+	if data.health_bonus > 0:
+		_health_label.modulate = green
+		_health_label.outline_modulate = green
 
 
 ## Part vers `target` (ex. la défausse) puis disparaît.
@@ -222,9 +261,27 @@ func _build() -> void:
 
 	var top: float = THICKNESS + 0.002
 	_name_label = _make_label(Vector3(0, top, -0.3), 34, true)
-	_sigil_label = _make_label(Vector3(0, top, 0.0), 28, false)
+	_sigil_label = _make_label(Vector3(0, top, -0.03), 28, false)
+	_graft_label = _make_label(Vector3(0, top, 0.07), 28, true)
 	_state_label = _make_label(Vector3(0, top, 0.19), 24, false)
-	_stats_label = _make_label(Vector3(0, top, 0.34), 34, true)
+	_attack_label = _make_label(Vector3(-0.14, top, 0.34), 34, true)
+	_attack_label.width = (WIDTH / 2.0 - 0.02) / _attack_label.pixel_size
+	_health_label = _make_label(Vector3(0.14, top, 0.34), 34, true)
+	_health_label.width = (WIDTH / 2.0 - 0.02) / _health_label.pixel_size
+	_badge_material = StandardMaterial3D.new()
+	_badge_material.albedo_color = Color(0.95, 0.72, 0.15)
+	_badge_material.emission_enabled = true
+	_badge_material.emission = Color(0.95, 0.72, 0.15)
+	_badge_material.emission_energy_multiplier = 0.4
+	_badge = MeshInstance3D.new()
+	var diamond := BoxMesh.new()
+	diamond.size = Vector3(0.085, 0.012, 0.085)
+	diamond.material = _badge_material
+	_badge.mesh = diamond
+	_badge.position = Vector3(-WIDTH / 2.0 + 0.07, THICKNESS + 0.006, -LENGTH / 2.0 + 0.07)
+	_badge.rotation_degrees.y = 45.0
+	_badge.visible = false
+	add_child(_badge)
 
 	var area := Area3D.new()
 	var shape := CollisionShape3D.new()

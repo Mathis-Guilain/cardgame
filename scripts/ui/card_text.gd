@@ -40,7 +40,15 @@ static func tooltip(card: CardInstance) -> String:
 		lines.append("Aucun sigil.")
 	for sigil_data: SigilData in card.data.sigils:
 		if sigil_data != null:
-			lines.append("• %s : %s" % [sigil_data.display_name, sigil_data.description])
+			var grafted: String = " (greffé)" if card.data.grafted_sigils.has(sigil_data) else ""
+			lines.append("• %s%s : %s" % [sigil_data.display_name, grafted, sigil_data.description])
+	var bonus: Array[String] = []
+	if card.data.attack_bonus > 0:
+		bonus.append("+%d ATK" % card.data.attack_bonus)
+	if card.data.health_bonus > 0:
+		bonus.append("+%d PV" % card.data.health_bonus)
+	if not bonus.is_empty():
+		lines.append("Améliorée : %s" % ", ".join(bonus))
 	if card.hidden:
 		lines.append("[Planqué] ne tape pas et ne prend pas de dégâts ce tour-ci.")
 	if card.frozen_phases > 0:

@@ -341,3 +341,36 @@ func test_guarantee_with_a_single_choice_left() -> void:
 		var run := ZoneRun.new(zone, load("res://data/decks/starter_deck.tres") as DeckData, random)
 		win_current(run)
 		check(run.event_choices.has(ZoneRun.EventType.ALTAR) and run.event_choices.has(ZoneRun.EventType.UPGRADE), "graine %d : autel + amélioration imposés" % seed_value)
+
+
+func test_upgrade_and_graft_are_remembered_for_display() -> void:
+	var run := new_run()
+	reach_upgrade(run)
+	var goblin: int = index_of(run, &"goblin")
+	run.upgrade(goblin, ZoneRun.UpgradeStat.ATTACK)
+	var card: CardData = run.deck[goblin]
+	check_eq(card.attack_bonus, 1, "bonus d'attaque noté")
+	check_eq(card.health_bonus, 0, "pas de bonus de PV")
+	check(card.is_modified(), "carte marquée comme modifiée")
+	run.leave_event()
+	win_current(run)
+	var forced: Array[int] = [ZoneRun.EventType.ALTAR]
+	run.event_choices = forced
+	run.choose_event(ZoneRun.EventType.ALTAR)
+	goblin = -1
+	for i: int in run.deck.size():
+		if run.deck[i].attack_bonus > 0:
+			goblin = i
+	var knight: int = index_of(run, &"pan_knight")
+	var shield: SigilData = run.deck[knight].sigils[0]
+	check(run.graft(knight, goblin, shield), "greffe sur le Gobelin amélioré")
+	var grafted: CardData = null
+	for c: CardData in run.deck:
+		if c.attack_bonus > 0:
+			grafted = c
+	check(grafted.grafted_sigils.has(shield), "sigil greffé noté")
+	check_eq(grafted.attack_bonus, 1, "l'amélioration est gardée après la greffe")
+	var strange: CardData = StrangeCards.make(grafted)
+	check(strange.grafted_sigils.has(shield) and strange.attack_bonus == 1, "la copie étrange garde les marques")
+	var tip: String = CardText.tooltip(CardInstance.new(grafted))
+	check(tip.contains("(greffé)") and tip.contains("Améliorée : +1 ATK"), "infobulle à jour")

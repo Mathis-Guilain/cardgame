@@ -270,6 +270,9 @@ func graft(sacrifice_index: int, receiver_index: int, sigil: SigilData) -> bool:
 	var sigils: Array[SigilData] = receiver.sigils.duplicate()
 	sigils.append(sigil)
 	grafted.sigils = sigils
+	var marks: Array[SigilData] = receiver.grafted_sigils.duplicate()
+	marks.append(sigil)
+	grafted.grafted_sigils = marks
 	deck[receiver_index] = grafted
 	deck.remove_at(sacrifice_index)
 	grafted_this_visit = true
@@ -289,10 +292,13 @@ func upgrade(index: int, stat: int) -> bool:
 		return false
 	var upgraded: CardData = deck[index].duplicate() as CardData
 	upgraded.sigils = deck[index].sigils.duplicate()
+	upgraded.grafted_sigils = deck[index].grafted_sigils.duplicate()
 	if stat == UpgradeStat.ATTACK:
 		upgraded.attack += 1
+		upgraded.attack_bonus += 1
 	else:
 		upgraded.health += 1
+		upgraded.health_bonus += 1
 	deck[index] = upgraded
 	upgraded_this_visit = true
 	return true

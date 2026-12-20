@@ -173,6 +173,7 @@ Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition
 - **Toutes les cartes** peuvent être améliorées, hermine comprise. L'amélioration ne vaut que pour **l'exemplaire choisi** (pas pour les autres exemplaires de la même carte, Mathis).
 - Une **version étrange** d'une carte améliorée garde l'amélioration.
 - Affichage : un **établi de garage** sur la table ; la carte s'y pose, un marteau la frappe, le chiffre amélioré grossit.
+- Une carte améliorée ou greffée se reconnaît partout (Mathis, après test) : **stat améliorée en vert**, **sigil greffé en doré** sur sa propre ligne, **petit losange doré** dans le coin ; l'infobulle indique « Améliorée : +1 ATK » et « (greffé) ».
 
 ### Garantie « un autel et une amélioration avant le boss »
 - L'autel et l'amélioration sont chacun **proposés** au moins une fois avant le mini-boss (proposés, pas forcément choisis).

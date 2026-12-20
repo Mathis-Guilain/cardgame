@@ -36,8 +36,21 @@ extends Resource
 ## Vrai pour une version étrange (créée par StrangeCards, jamais un fichier .tres).
 @export var is_strange: bool = false
 
+## Amélioration (établi) : bonus déjà compris dans `attack` / `health`.
+## Servent seulement à montrer au joueur ce qui a été amélioré.
+@export var attack_bonus: int = 0
+@export var health_bonus: int = 0
+
+## Sigils greffés à l'autel (ils sont aussi dans `sigils`).
+@export var grafted_sigils: Array[SigilData] = []
+
 ## Pour une version étrange : la carte d'origine (pas sauvegardé).
 var original: CardData = null
+
+
+## Vrai si la carte a été améliorée ou a reçu un sigil greffé.
+func is_modified() -> bool:
+	return attack_bonus > 0 or health_bonus > 0 or not grafted_sigils.is_empty()
 
 
 ## Vrai si la carte possède le sigil d'identifiant `sigil_id`.

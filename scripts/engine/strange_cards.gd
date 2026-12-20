@@ -12,6 +12,7 @@ const HEALTH_BONUS: int = 1
 static func make(original: CardData) -> CardData:
 	var strange: CardData = original.duplicate() as CardData
 	strange.sigils = original.sigils.duplicate()  # garde aussi les sigils greffés
+	strange.grafted_sigils = original.grafted_sigils.duplicate()
 	strange.attack = original.attack + ATTACK_BONUS
 	strange.health = original.health + HEALTH_BONUS
 	strange.display_name = original.strange_name if original.strange_name != "" else "%s ?" % original.display_name
