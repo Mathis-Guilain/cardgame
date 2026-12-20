@@ -1,41 +1,169 @@
 class_name Combat
 extends RefCounted
-## Un combat : relie le plateau, la balance et les cartes du joueur.
+## Un combat complet : plateau, balance, cartes du joueur, suite de cartes de l'ennemi.
 ##
-## Pour l'instant (étape 1.3), il gère :
-## - le numéro du tour ;
-## - l'envoi des cartes du joueur mortes à la défausse ;
-## - la défausse de la main contre le sacrifice d'une carte du terrain.
-## Le déroulé complet du tour (6 phases) viendra à l'étape 1.4.
+## Déroulé (GAME_DESIGN.md, section 2) :
+##   start()             → main de départ + setup de l'ennemi (tour 0), puis tour 1
+##   phase DRAW          → le joueur pioche 1 carte : draw_card(false) deck, draw_card(true) Ordure
+##   phase PLAY          → le joueur pose autant de cartes qu'il peut payer : play_card(...)
+##                         (ou défausse sa main contre un sacrifice, sauf au tour 1)
+##   end_turn()          → 2. le joueur attaque  3. vérification de la balance
+##                         4. l'ennemi pose      5. l'ennemi attaque  6. vérification
+##                         puis tour suivant, phase DRAW
+## Dès qu'un camp atteint ±7 lors d'une vérification, le combat passe en phase ENDED.
+##
+## Le moteur ne fait qu'émettre des signaux ; l'affichage les écoute.
+
+signal phase_changed(phase: int)
+signal turn_started(turn: int)
+signal card_played(card: CardInstance, lane: int, sacrificed: Array[CardInstance])
+signal combat_ended(outcome: int)
+
+enum Phase { NOT_STARTED, DRAW, PLAY, ENDED }
+
+const P: int = Board.Side.PLAYER
+const E: int = Board.Side.ENEMY
 
 var board: Board = Board.new()
 var player_cards: CombatDeck
 
 ## Numéro du tour en cours, à partir de 1.
 var turn: int = 1
+var phase: int = Phase.NOT_STARTED
+
+## Résultat final (Balance.Outcome), NONE tant que le combat continue.
+var outcome: int = Balance.Outcome.NONE
+
+## Cartes ennemies prévues mais pas encore posées (couloir occupé), dans l'ordre.
+var _pending_enemy: Array[EnemyPlacement] = []
+var _enemy_plan: EnemyPlan
 
 
-func _init(deck: DeckData, trash_card: CardData, rng: RandomNumberGenerator = null) -> void:
+func _init(deck: DeckData, trash_card: CardData, rng: RandomNumberGenerator = null, enemy_plan: EnemyPlan = null) -> void:
 	player_cards = CombatDeck.new(deck, trash_card, rng)
+	_enemy_plan = enemy_plan if enemy_plan != null else EnemyPlan.new()
 	board.card_died.connect(_on_card_died)
+
+
+## Lance le combat : main de départ, setup de l'ennemi, début du tour 1.
+func start() -> void:
+	if phase != Phase.NOT_STARTED:
+		return
+	player_cards.draw_starting_hand()
+	_enemy_places_cards(0)
+	turn = 1
+	turn_started.emit(turn)
+	_set_phase(Phase.DRAW)
+
+
+## Pioche de la carte du tour. Renvoie la carte, ou null si ce n'est pas le moment
+## (ou si le deck et la défausse sont vides : le joueur peut alors prendre une Ordure).
+func draw_card(from_trash: bool) -> CardInstance:
+	if phase != Phase.DRAW:
+		return null
+	var card: CardInstance = player_cards.draw_trash() if from_trash else player_cards.draw_from_deck()
+	if card != null:
+		_set_phase(Phase.PLAY)
+	return card
+
+
+## Vrai si la carte peut être posée dans `lane` en sacrifiant les cartes des couloirs `sacrifice_lanes`.
+func can_play_card(card: CardInstance, lane: int, sacrifice_lanes: Array[int] = []) -> bool:
+	if phase != Phase.PLAY or card == null or not player_cards.hand.has(card):
+		return false
+	if not Board.is_valid_lane(lane):
+		return false
+	if sacrifice_lanes.size() != card.data.sacrifice_cost:
+		return false
+	var seen: Array[int] = []
+	for sacrifice_lane: int in sacrifice_lanes:
+		if seen.has(sacrifice_lane) or board.get_card(P, sacrifice_lane) == null:
+			return false
+		seen.append(sacrifice_lane)
+	# Le couloir doit être libre, ou libéré par un des sacrifices.
+	return board.is_lane_free(P, lane) or sacrifice_lanes.has(lane)
+
+
+## Pose une carte de la main, après avoir sacrifié les cartes des couloirs `sacrifice_lanes`.
+## Renvoie false (et ne fait rien) si c'est interdit.
+func play_card(card: CardInstance, lane: int, sacrifice_lanes: Array[int] = []) -> bool:
+	if not can_play_card(card, lane, sacrifice_lanes):
+		return false
+	var sacrificed: Array[CardInstance] = []
+	for sacrifice_lane: int in sacrifice_lanes:
+		var victim: CardInstance = board.remove_card(P, sacrifice_lane)
+		player_cards.discard(victim)
+		sacrificed.append(victim)
+	player_cards.take_from_hand(card)
+	board.place_card(P, lane, card)
+	card_played.emit(card, lane, sacrificed)
+	return true
 
 
 ## Vrai si le joueur peut défausser sa main en sacrifiant la carte du couloir `lane`.
 func can_discard_hand_for_sacrifice(lane: int) -> bool:
-	return turn > 1 and board.get_card(Board.Side.PLAYER, lane) != null
+	return phase == Phase.PLAY and turn > 1 and board.get_card(P, lane) != null
 
 
 ## Sacrifie la carte du joueur dans `lane`, défausse la main et repioche 5 cartes.
-## Renvoie false (et ne fait rien) si c'est interdit : tour 1, ou couloir vide.
+## Renvoie false (et ne fait rien) si c'est interdit : tour 1, mauvaise phase, ou couloir vide.
 func discard_hand_for_sacrifice(lane: int) -> bool:
 	if not can_discard_hand_for_sacrifice(lane):
 		return false
-	var sacrificed: CardInstance = board.remove_card(Board.Side.PLAYER, lane)
+	var sacrificed: CardInstance = board.remove_card(P, lane)
 	player_cards.discard(sacrificed)
 	player_cards.discard_hand_and_redraw()
 	return true
 
 
+## Termine la phase de pose du joueur et joue la fin du tour (phases 2 à 6).
+## Renvoie false si ce n'est pas le moment (il faut d'abord piocher).
+func end_turn() -> bool:
+	if phase != Phase.PLAY:
+		return false
+	# 2-3. Le joueur attaque, puis vérification.
+	board.resolve_attacks(P)
+	if _check_end():
+		return true
+	# 4-6. L'ennemi pose, attaque, puis vérification.
+	_enemy_places_cards(turn)
+	board.resolve_attacks(E)
+	if _check_end():
+		return true
+	turn += 1
+	turn_started.emit(turn)
+	_set_phase(Phase.DRAW)
+	return true
+
+
+## Pose les cartes ennemies prévues jusqu'au tour `for_turn` inclus.
+## Une carte dont le couloir est occupé attend un tour où il sera libre.
+func _enemy_places_cards(for_turn: int) -> void:
+	for placement: EnemyPlacement in _enemy_plan.placements:
+		if placement.turn == for_turn and placement.card != null:
+			_pending_enemy.append(placement)
+	var still_waiting: Array[EnemyPlacement] = []
+	for placement: EnemyPlacement in _pending_enemy:
+		if not board.place_card(E, placement.lane, CardInstance.new(placement.card)):
+			still_waiting.append(placement)
+	_pending_enemy = still_waiting
+
+
+## Vérification de la balance. Renvoie true si le combat est terminé.
+func _check_end() -> bool:
+	outcome = board.balance.check_outcome()
+	if outcome == Balance.Outcome.NONE:
+		return false
+	_set_phase(Phase.ENDED)
+	combat_ended.emit(outcome)
+	return true
+
+
+func _set_phase(new_phase: int) -> void:
+	phase = new_phase
+	phase_changed.emit(phase)
+
+
 func _on_card_died(side: int, _lane: int, card: CardInstance) -> void:
-	if side == Board.Side.PLAYER:
+	if side == P:
 		player_cards.discard(card)

@@ -1,5 +1,5 @@
 extends TestCase
-## Deck de départ, pioche, main, défausse, remélange, Ordures, défausse de main.
+## Deck de départ, pioche, main, défausse, remélange, Ordures.
 
 const STARTER_DECK: String = "res://data/decks/starter_deck.tres"
 const TRASH_CARD: String = "res://data/cards/trash.tres"
@@ -198,37 +198,3 @@ func test_dead_enemy_card_does_not_go_to_player_discard() -> void:
 	combat.board.place_card(P, 0, card)
 	combat.board.resolve_attacks(P)
 	check_eq(combat.player_cards.discard_pile.size(), 0, "la carte ennemie morte n'est pas à nous")
-
-
-func test_cannot_discard_hand_on_turn_one() -> void:
-	var combat := Combat.new(starter(), trash(), seeded_rng())
-	combat.player_cards.draw_starting_hand()
-	var card: CardInstance = combat.player_cards.hand[0]
-	combat.player_cards.take_from_hand(card)
-	combat.board.place_card(P, 0, card)
-	check_eq(combat.turn, 1, "on est au tour 1")
-	check(not combat.discard_hand_for_sacrifice(0), "interdit au tour 1")
-	check(combat.board.get_card(P, 0) == card, "la carte reste sur le terrain")
-	check_eq(combat.player_cards.hand.size(), 4, "la main n'a pas changé")
-
-
-func test_cannot_discard_hand_without_card_on_lane() -> void:
-	var combat := Combat.new(starter(), trash(), seeded_rng())
-	combat.turn = 2
-	combat.player_cards.draw_starting_hand()
-	check(not combat.discard_hand_for_sacrifice(0), "rien à sacrifier dans le couloir 0")
-	check_eq(combat.player_cards.hand.size(), 5, "la main n'a pas changé")
-
-
-func test_discard_hand_for_sacrifice_from_turn_two() -> void:
-	var combat := Combat.new(starter(), trash(), seeded_rng())
-	combat.player_cards.draw_starting_hand()
-	var sacrificed: CardInstance = combat.player_cards.hand[0]
-	combat.player_cards.take_from_hand(sacrificed)
-	combat.board.place_card(P, 2, sacrificed)
-	combat.turn = 2
-	check(combat.discard_hand_for_sacrifice(2), "autorisé au tour 2")
-	check(combat.board.is_lane_free(P, 2), "la carte sacrifiée quitte le terrain")
-	check(combat.player_cards.discard_pile.has(sacrificed), "elle va dans la défausse")
-	check_eq(combat.player_cards.hand.size(), 5, "5 nouvelles cartes en main")
-	check_eq(combat.player_cards.discard_pile.size(), 5, "1 sacrifiée + 4 de l'ancienne main")

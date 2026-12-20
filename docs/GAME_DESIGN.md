@@ -39,10 +39,15 @@ Histoire : un vieux monsieur a perdu un enfant et a essayé de le mettre dans un
   4. L'ennemi pose ses cartes.
   5. Les cartes de l'ennemi attaquent, **de gauche à droite**.
   6. Vérification de la balance. Puis on recommence.
-- L'ennemi n'a pas de deck : il joue une **suite de cartes écrite à l'avance**.
+- Avant la phase 1, le joueur pioche sa carte du tour (deck ou Ordure).
+- L'ennemi n'a pas de deck : il joue une **suite de cartes écrite à l'avance** : pour chaque tour, quelles cartes il pose et dans quels couloirs. Ses cartes **attaquent dès le tour où elles sont posées**.
+  - Le « tour 0 » de la suite sert au setup spécial : ces cartes sont posées avant le premier tour du joueur.
+  - Choix provisoire de Claude (à confirmer) : si le couloir prévu est occupé, la carte **attend** et sera posée au premier tour où le couloir est libre.
+- Si le joueur atteint +7 après ses attaques, le combat s'arrête tout de suite : l'ennemi ne joue pas.
 - **Nombre de cartes posées par tour illimité**, tant qu'on peut payer le coût.
 - Une carte posée **attaque à la fin du tour où elle est posée**.
 - Certaines cartes coûtent des **sacrifices** de cartes du terrain, y compris des cartes de base. Pas toutes.
+  - Les cartes sacrifiées vont dans la défausse (une Ordure disparaît). On peut poser la nouvelle carte **dans un couloir libéré par un sacrifice**.
 
 ### Autel de sacrifice (hors combat)
 - On retire une carte du deck pour **greffer son sigil** sur une autre carte.
