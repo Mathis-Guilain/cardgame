@@ -15,6 +15,8 @@ extends Node3D
 const STARTER_DECK: DeckData = preload("res://data/decks/starter_deck.tres")
 const TRASH_CARD: CardData = preload("res://data/cards/trash.tres")
 const ZONE_1: ZoneData = preload("res://data/zones/zone_1.tres")
+## L'hermine explique la première défaite avec pénalités (brouillon, à réécrire).
+const FIRST_DEFEAT_DIALOGUE: DialogueData = preload("res://data/dialogues/ermine_first_defeat.tres")
 ## Zone de test (structure des zones 2 à 6, étape 5), en attendant la zone 2.
 const LIGHT_ON := Color(1.0, 0.8, 0.35)
 const LIGHT_OFF := Color(0.12, 0.1, 0.09)
@@ -190,6 +192,10 @@ var _strange_seen: bool = false
 var _room_tween: Tween
 ## Réplique affichée au début d'un combat rejoué après une défaite.
 var _defeat_line: String = ""
+## Vrai une fois que l'hermine a expliqué la défaite avec pénalités (une seule fois par partie).
+var _defeat_explained: bool = false
+## À appeler quand le dialogue en cours se termine (sinon : fin de zone).
+var _after_dialogue: Callable
 
 
 func _ready() -> void:
@@ -284,11 +290,12 @@ func _ready() -> void:
 		_on_event_chosen(ZoneRun.EventType.SHOP)
 		_on_shop_card_clicked(_shop_cards[0])
 		_on_shop_left()
-		combat.board.balance.add_enemy_damage(Balance.WIN_GAP)
+		combat.board.balance.add_player_damage(3)
+		combat.board.balance.add_enemy_damage(Balance.WIN_GAP + 3)
 		combat._check_end()
 		_run_queue()
-		_on_continue_pressed()
 		instant = false
+		_on_continue_pressed()  # la défaite est animée
 	elif args.has("--demo-pile"):
 		# Capture d'écran : la fenêtre du deck, au début du premier combat.
 		open_pile("deck")
@@ -405,6 +412,8 @@ func _on_continue_pressed() -> void:
 	var won: bool = combat.outcome == Balance.Outcome.PLAYER_WON
 	if won:
 		journal.add(_win_money_text())
+	var lit_before: int = run.combats_won()
+	var money_before: int = run.money
 	run.finish_combat(combat)
 	_defeat_line = ""
 	match run.stage:
@@ -421,7 +430,7 @@ func _on_continue_pressed() -> void:
 			journal.add("Défaite : retour au début de la zone.")
 			if run.last_defeat_money_lost > 0:
 				journal.add("−%d %s." % [run.last_defeat_money_lost, run.zone.currency_name])
-			_open_forge_scene()
+			_play_defeat(lit_before, money_before)
 		ZoneRun.Stage.ZONE_DONE:
 			_end_label.visible = false
 			_play_outro()
@@ -449,6 +458,15 @@ func _play_outro() -> void:
 		_refresh_hud()
 	else:
 		_on_outro_finished()
+
+
+func _on_dialogue_finished() -> void:
+	if _after_dialogue.is_valid():
+		var next: Callable = _after_dialogue
+		_after_dialogue = Callable()
+		next.call()
+		return
+	_on_outro_finished()
 
 
 func _on_outro_finished() -> void:
@@ -786,6 +804,76 @@ func _close_shop() -> void:
 
 
 # --- Création de carte (après une défaite, zones 2 à 6) -------------------------
+
+## Défaite avec pénalités : les cartes gagnées dans la zone noircissent et s'enfoncent,
+## les bonbons tombent de la balance, l'argent baisse, les lumières s'éteignent.
+## Puis l'hermine explique (la première fois) et la création de carte s'ouvre.
+func _play_defeat(lit_before: int, money_before: int) -> void:
+	for node: Card3D in _nodes.values():
+		node.visible = false
+	_refresh_hud()
+	if not instant:
+		_busy = true
+		var duration: float = _animate_defeat(lit_before, money_before)
+		await get_tree().create_timer(Tempo.of(duration)).timeout
+		_busy = false
+		_refresh_hud()
+	if not _defeat_explained:
+		_defeat_explained = true
+		_after_dialogue = _open_forge_scene
+		_dialogue.instant = instant
+		_dialogue.play(FIRST_DEFEAT_DIALOGUE)
+		return
+	_open_forge_scene()
+
+
+## Lance les animations de la défaite ; rend leur durée (sans Tempo).
+func _animate_defeat(lit_before: int, money_before: int) -> float:
+	var lost: Array[CardData] = run.last_defeat_cards_lost
+	# Les cartes perdues sortent du deck, se rangent au milieu, puis sombrent.
+	for i: int in lost.size():
+		var node := Card3D.new()
+		add_child(node)
+		node.position = DECK_POS
+		node.show_card(CardInstance.new(lost[i]), P, false, lost[i].attack)
+		node.move_to(Vector3((i - (lost.size() - 1) / 2.0) * 0.8, 0.02, 0.2), 0.0, 0.4)
+		node.sink_into_shadow(0.6 + 0.15 * i)
+	# Les bonbons de la balance tombent et roulent hors de la table.
+	var all_candies: Array[Node3D] = []
+	for pile: Array in _candies:
+		for candy: Node3D in pile:
+			all_candies.append(candy)
+	all_candies.append_array(_floor_candies)
+	for i: int in all_candies.size():
+		var candy: Node3D = all_candies[i]
+		var fall: Tween = create_tween()
+		fall.tween_interval(Tempo.of(0.2 + 0.03 * i))
+		fall.tween_property(candy, "position", candy.position + Vector3(randf_range(-0.6, 0.2), -1.6, randf_range(0.3, 1.2)), Tempo.of(0.7)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	var candy_time: float = 0.9 + 0.03 * all_candies.size()
+	get_tree().create_timer(Tempo.of(candy_time)).timeout.connect(_clear_candies)
+	# L'argent descend petit à petit.
+	var count_down: Tween = create_tween()
+	count_down.tween_method(func(shown: int) -> void:
+		_money_label.text = "%s : %d" % [run.zone.currency_name.capitalize(), shown],
+		money_before, run.money, Tempo.of(1.0)).set_delay(Tempo.of(0.3))
+	# Les lumières de progression s'éteignent une à une, de la dernière à la première.
+	for i: int in lit_before:
+		_set_light(i, true)
+	for i: int in lit_before:
+		var bulb: int = lit_before - 1 - i
+		get_tree().create_timer(Tempo.of(0.5 + 0.35 * i)).timeout.connect(_set_light.bind(bulb, false))
+	var lights_time: float = 0.5 + 0.35 * lit_before
+	var cards_time: float = 0.6 + 0.15 * lost.size() + 1.8
+	return maxf(maxf(candy_time, lights_time), maxf(cards_time if not lost.is_empty() else 0.0, 1.4)) + 0.2
+
+
+func _set_light(index: int, lit: bool) -> void:
+	if index < 0 or index >= _lights.size():
+		return
+	var material := _lights[index].mesh.surface_get_material(0) as StandardMaterial3D
+	material.albedo_color = LIGHT_ON if lit else LIGHT_OFF
+	material.emission = LIGHT_ON if lit else Color.BLACK
+	material.emission_energy_multiplier = 2.5 if lit else 0.0
 
 func _open_forge_scene() -> void:
 	for node: Card3D in _nodes.values():
@@ -1541,6 +1629,8 @@ func _hint() -> String:
 		return "Boutique : clique une carte du comptoir pour l'acheter (prix sur l'étiquette), ou la poubelle pour jeter une carte."
 	if _zone_done_panel.visible:
 		return "Zone terminée !"
+	if run.stage == ZoneRun.Stage.CARD_CREATION:
+		return "Défaite : la maison reprend ce qu'elle t'a prêté…"
 	if combat.phase != Combat.Phase.ENDED:
 		return input.hint()
 	if combat.outcome == Balance.Outcome.PLAYER_WON:
@@ -2262,7 +2352,7 @@ func _build_hud() -> void:
 
 	_dialogue = DialoguePanel.new()
 	_dialogue.visible = false
-	_dialogue.finished.connect(_on_outro_finished)
+	_dialogue.finished.connect(_on_dialogue_finished)
 	root.add_child(_dialogue)
 
 	_tooltip = CardPreview.new()

@@ -283,3 +283,12 @@ func test_created_card_uses_upgraded_stats_and_is_always_kept() -> void:
 	check(card.sigils.is_empty(), "pas de sigil si la carte source n'en a pas")
 	finish_current(run, false)
 	check(run.deck.has(card), "la carte créée est gardée après une nouvelle défaite")
+
+
+func test_lights_are_off_after_a_hard_defeat() -> void:
+	var run := new_hard_run(0)
+	finish_current(run, true)
+	skip_event(run)
+	check_eq(run.combats_won(), 1, "une lumière allumée")
+	finish_current(run, false)
+	check_eq(run.combats_won(), 0, "après la défaite, toutes les lumières sont éteintes")

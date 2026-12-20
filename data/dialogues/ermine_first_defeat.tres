@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/dialogue_data.gd" id="1_dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Aïe. Ça, c'est la maison qui reprend ce qu'elle t'a prêté."
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Tout ce que tu as trouvé dans cette pièce retourne dans l'ombre. Et la moitié de tes bonbons roule sous les meubles. Ne me regarde pas comme ça, ce n'est pas moi qui fais les règles."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Mais tes anciennes cartes restent avec toi. Ce qui a été amélioré reste amélioré."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Et puis… la maison adore les défaites. Elle te laisse coudre une nouvelle carte avec des morceaux des tiennes : l'attaque de l'une, les PV d'une autre, les sigils d'une troisième."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Choisis bien, et trouve-lui un joli nom. On ne pourra plus le changer, les cartes sont très susceptibles."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Ensuite, on recommence la pièce depuis le début. Allez, je te suis."
+
+[resource]
+script = ExtResource("1_dialogue")
+lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5")])

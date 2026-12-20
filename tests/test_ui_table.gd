@@ -572,6 +572,13 @@ func test_card_creation_after_a_hard_defeat() -> void:
 	table._new_run(hard_zone, no_cards, 10)
 	force_end(table, false)
 	var panel: CreationPanel = table._creation_panel
+	check(table._dialogue.visible, "première défaite : l'hermine explique")
+	check(not panel.visible, "la création attend la fin du dialogue")
+	var speakers: Array[String] = []
+	while table._dialogue.visible:
+		speakers.append(table._dialogue._speaker_label.text)
+		table._dialogue.advance()
+	check(speakers.has("Hermine"), "c'est l'hermine qui parle")
 	check(panel.visible and table._forge.visible, "la création de carte s'ouvre après la défaite")
 	check(table._choice_nodes.size() > 0, "le deck est posé sur la table")
 	check(panel._intro_label.text.contains("Tu perds 5 bonbons"), "la défaite explique la perte d'argent")
@@ -602,4 +609,25 @@ func test_card_creation_after_a_hard_defeat() -> void:
 	check(not panel.visible and not table._forge.visible, "la scène se ferme")
 	check_eq(table.run.encounter_index, 0, "retour au premier combat")
 	check_eq(table.combat.phase, Combat.Phase.DRAW, "le combat commence")
+	table.queue_free()
+
+
+func test_ermine_explains_only_the_first_defeat() -> void:
+	var table := open_table()
+	var hard_zone := (table.ZONE_1 as ZoneData).duplicate() as ZoneData
+	hard_zone.defeat_resets_zone = true
+	var no_cards: Array[CardData] = []
+	table._new_run(hard_zone, no_cards, 0)
+	force_end(table, false)
+	while table._dialogue.visible:
+		table._dialogue.advance()
+	var panel: CreationPanel = table._creation_panel
+	for i: int in 3:
+		panel.click_card(0)
+	panel.set_card_name("Une")
+	panel.create_requested.emit()
+	force_end(table, false)
+	check(not table._dialogue.visible, "deuxième défaite : pas de nouvelle explication")
+	check(panel.visible, "la création s'ouvre directement")
+	check(not table._zone_done_panel.visible, "pas de fin de zone par erreur")
 	table.queue_free()

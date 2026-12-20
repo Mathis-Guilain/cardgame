@@ -232,7 +232,7 @@ func _remove_from_deck(index: int) -> void:
 
 ## Nombre de combats normaux gagnés (= lumières allumées).
 func combats_won() -> int:
-	if stage == Stage.COMBAT:
+	if stage == Stage.COMBAT or stage == Stage.CARD_CREATION:
 		return encounter_index
 	return mini(encounter_index + 1, zone.encounters.size())
 

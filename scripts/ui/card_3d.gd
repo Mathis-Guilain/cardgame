@@ -267,6 +267,21 @@ func leave_to(target: Vector3) -> Tween:
 	return tween
 
 
+## Défaite : la carte devient noire puis s'enfonce dans la table, et disparaît.
+func sink_into_shadow(delay: float = 0.0) -> Tween:
+	if instant:
+		queue_free()
+		return null
+	var tween: Tween = _tween()
+	tween.tween_interval(delay)
+	tween.tween_property(_body_material, "albedo_color", Color(0.03, 0.02, 0.04), 0.6)
+	tween.parallel().tween_method(_set_text_color, TEXT_DARK, Color(0.1, 0.05, 0.12), 0.6)
+	tween.tween_interval(0.25)
+	tween.tween_property(self, "position:y", position.y - 0.6, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_callback(queue_free)
+	return tween
+
+
 # --- Construction --------------------------------------------------------------
 
 func _build() -> void:
