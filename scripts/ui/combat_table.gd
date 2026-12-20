@@ -144,6 +144,10 @@ var _upgrade_panel: UpgradePanel
 var _choice_nodes: Array[Card3D] = []
 ## Carte posée sur l'établi.
 var _bench_card: Card3D
+## Les deux stats de la carte posée sur l'établi, mises en évidence et cliquables
+## (indice ZoneRun.UpgradeStat : ATTACK, HEALTH).
+var _stat_buttons: Array[Node3D] = []
+var _stat_pulse: Tween
 ## Cartes posées sur l'autel : à gauche la sacrifiée, à droite celle qui reçoit.
 var _altar_left: Card3D
 var _altar_right: Card3D
@@ -230,7 +234,7 @@ func _ready() -> void:
 			if run.deck[i].id == &"goblin":
 				_upgrade_panel.select_card(i)
 				break
-		get_tree().create_timer(1.2).timeout.connect(_on_upgrade_requested.bind(ZoneRun.UpgradeStat.ATTACK))
+		get_tree().create_timer(2.5).timeout.connect(_on_upgrade_requested.bind(ZoneRun.UpgradeStat.ATTACK))
 	elif args.has("--demo-scale"):
 		# Capture d'écran : l'ennemi a 4 points, le joueur passe de 6 à 9 (écart +5).
 		var before: Array[int] = [4, 6]
@@ -445,6 +449,7 @@ func _open_bench_scene() -> void:
 ## Pose sur l'établi la carte choisie dans le panneau.
 func _update_bench_card() -> void:
 	_bench_card = _place_deck_card(_bench_card, _upgrade_panel.card_index, BENCH_POS + Vector3(0, BENCH_TOP, 0))
+	_refresh_stat_buttons()
 	_refresh_choices()
 	_refresh_hud()
 
@@ -460,6 +465,7 @@ func _on_upgrade_requested(stat: int) -> void:
 	journal.add("%s : %s (%d/%d)" % [card.display_name, what, card.attack, card.health])
 	panel.refresh()
 	panel.set_status("Amélioré ! %s passe à %d ATK / %d PV." % [card.display_name, card.attack, card.health])
+	_refresh_stat_buttons()
 	if not instant:
 		_busy = true
 		for i: int in 3:
@@ -494,6 +500,7 @@ func _close_bench() -> void:
 	_clear_choices()
 	_upgrade_panel.visible = false
 	_bench.visible = false
+	_refresh_stat_buttons()
 	if _bench_card != null:
 		_bench_card.queue_free()
 	_bench_card = null
@@ -1255,7 +1262,7 @@ func _hint() -> String:
 	if run.stage == ZoneRun.Stage.CHEST and not _chest_cards.is_empty():
 		return "Le coffre est ouvert : clique la carte que tu gardes (survole-les pour voir leurs sigils)."
 	if _upgrade_panel.visible:
-		return "Établi : clique une de tes cartes posées sur la table, puis « +1 ATK » ou « +1 PV »."
+		return "Établi : clique une de tes cartes posées sur la table, puis son ATK ou ses PV, en doré sur l'établi."
 	if _altar_panel.visible:
 		return "Autel : clique la carte à sacrifier, puis celle qui reçoit le sigil, puis « Greffer »."
 	if _shop.visible:
@@ -1584,6 +1591,87 @@ func _build_bench() -> void:
 	var head := _box(Vector3(0.17, 0.16, 0.32), Color(0.38, 0.4, 0.44))
 	head.position = Vector3(-0.66, 0.0, 0)
 	_hammer.add_child(head)
+	for stat: int in [ZoneRun.UpgradeStat.ATTACK, ZoneRun.UpgradeStat.HEALTH]:
+		_stat_buttons.append(_make_stat_button(stat))
+
+
+## Zone dorée posée sur une stat de la carte de l'établi, avec « +1 » au-dessus :
+## un clic augmente cette stat.
+func _make_stat_button(stat: int) -> Node3D:
+	var button := Node3D.new()
+	var x: float = -0.14 if stat == ZoneRun.UpgradeStat.ATTACK else 0.14
+	button.position = Vector3(x, BENCH_TOP + Card3D.THICKNESS + 0.006, 0.34)
+	button.visible = false
+	_bench.add_child(button)
+	var glow := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(0.29, 0.14)
+	var material := StandardMaterial3D.new()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(1.0, 0.75, 0.1, 0.55)
+	plane.material = material
+	glow.mesh = plane
+	button.add_child(glow)
+	var plus := Label3D.new()
+	plus.text = "+1 ATK" if stat == ZoneRun.UpgradeStat.ATTACK else "+1 PV"
+	plus.font_size = 48
+	plus.pixel_size = 0.004
+	plus.outline_size = 10
+	plus.modulate = Color(1.0, 0.85, 0.3)
+	plus.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	# À côté de la carte, du côté de sa stat (sinon les deux « +1 » se chevauchent).
+	plus.position = Vector3(-0.36 if stat == ZoneRun.UpgradeStat.ATTACK else 0.36, 0.12, 0.0)
+	button.add_child(plus)
+	var area := Area3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.3, 0.05, 0.16)
+	shape.shape = box
+	shape.position = Vector3(0, 0.02, 0)
+	area.add_child(shape)
+	# Le « +1 » est cliquable aussi.
+	var label_shape := CollisionShape3D.new()
+	var label_box := BoxShape3D.new()
+	label_box.size = Vector3(0.36, 0.14, 0.14)
+	label_shape.shape = label_box
+	label_shape.position = plus.position
+	area.add_child(label_shape)
+	button.add_child(area)
+	area.mouse_entered.connect(func() -> void:
+		material.albedo_color = Color(1.0, 0.85, 0.3, 0.85)
+		plus.scale = Vector3(1.3, 1.3, 1.3))
+	area.mouse_exited.connect(func() -> void:
+		material.albedo_color = Color(1.0, 0.75, 0.1, 0.55)
+		plus.scale = Vector3.ONE)
+	area.input_event.connect(func(_cam: Node, event: InputEvent, _p: Vector3, _n: Vector3, _i: int) -> void:
+		var click := event as InputEventMouseButton
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and button.visible:
+			_on_upgrade_requested(stat))
+	return button
+
+
+## Les stats sont cliquables quand une carte est sur l'établi et qu'on peut encore améliorer.
+func _refresh_stat_buttons() -> void:
+	var shown: bool = _bench.visible and not _busy and run.can_upgrade(_upgrade_panel.card_index) \
+		and not run.upgraded_this_visit
+	for button: Node3D in _stat_buttons:
+		button.visible = shown
+	if _stat_pulse != null:
+		_stat_pulse.kill()
+		_stat_pulse = null
+	if shown and not instant:
+		# Les « +1 » montent et descendent doucement pour attirer l'œil.
+		_stat_pulse = create_tween().set_loops()
+		for button: Node3D in _stat_buttons:
+			_stat_pulse.parallel().tween_property(button.get_child(1), "position:y", 0.16, 0.5).set_trans(Tween.TRANS_SINE)
+		_stat_pulse.chain()
+		for button: Node3D in _stat_buttons:
+			_stat_pulse.parallel().tween_property(button.get_child(1), "position:y", 0.12, 0.5).set_trans(Tween.TRANS_SINE)
+
+
+func _stat_buttons_shown() -> bool:
+	return _stat_buttons[0].visible
 
 
 ## Autel en pierre : un gros bloc avec deux dalles (sacrifiée à gauche, receveuse à droite).
@@ -1781,7 +1869,6 @@ func _build_hud() -> void:
 	_upgrade_panel = UpgradePanel.new()
 	_upgrade_panel.visible = false
 	_upgrade_panel.selection_changed.connect(_update_bench_card)
-	_upgrade_panel.upgrade_requested.connect(_on_upgrade_requested)
 	_upgrade_panel.left.connect(_on_bench_left)
 	root.add_child(_upgrade_panel)
 

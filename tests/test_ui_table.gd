@@ -321,7 +321,7 @@ func test_upgrade_bench_on_table() -> void:
 	table._on_event_chosen(ZoneRun.EventType.UPGRADE)
 	var panel: UpgradePanel = table._upgrade_panel
 	check(panel.visible and table._bench.visible, "l'établi apparaît")
-	check(panel._attack_button.disabled, "pas de carte choisie : boutons grisés")
+	check(not table._stat_buttons_shown(), "pas de carte choisie : pas de stat à cliquer")
 	var goblin: int = -1
 	for i: int in table.run.deck.size():
 		if table.run.deck[i].id == &"goblin":
@@ -329,10 +329,11 @@ func test_upgrade_bench_on_table() -> void:
 			break
 	panel.select_card(goblin)
 	check(table._bench_card != null, "la carte est posée sur l'établi")
+	check(table._stat_buttons_shown(), "ses deux stats sont mises en évidence")
 	var attack: int = table.run.deck[goblin].attack
 	table._on_upgrade_requested(ZoneRun.UpgradeStat.ATTACK)
 	check_eq(table.run.deck[goblin].attack, attack + 1, "+1 ATK")
-	check(panel._attack_button.disabled and panel._health_button.disabled, "une seule amélioration")
+	check(not table._stat_buttons_shown(), "une seule amélioration : plus de stat à cliquer")
 	panel.left.emit()
 	check(not table._bench.visible, "l'établi disparaît")
 	check_eq(table.combat.phase, Combat.Phase.DRAW, "combat suivant")
@@ -472,4 +473,23 @@ func test_checkpoint_keeps_player_candies_when_enemy_scores() -> void:
 	check_eq(table._candies[1].size(), 4, "4 bonbons du joueur")
 	check_eq(table._candies[0].size(), 3, "3 bonbons de l'ennemi")
 	check_eq(table._shown_balance, 1, "la balance montre l'écart (+1)")
+	table.queue_free()
+
+
+func test_attack_boosted_by_neighbour_shows_green() -> void:
+	var table := open_table()
+	var board: Board = table.combat.board
+	var goblin := CardInstance.new(load("res://data/cards/goblin.tres") as CardData)
+	var leader := CardInstance.new(load("res://data/cards/playground_boss.tres") as CardData)
+	board.place_card(P, 2, goblin)
+	table._sync()
+	var node: Card3D = table._nodes[goblin]
+	check_eq(node._attack_label.modulate, Card3D.TEXT_DARK, "attaque normale : couleur normale")
+	board.place_card(P, 3, leader)
+	table._sync()
+	check_eq(node._attack_label.text, "ATK %d" % (goblin.attack + 1), "le Chef de bande ajoute 1")
+	check_eq(node._attack_label.modulate, Card3D.TEXT_UPGRADED, "attaque boostée : en vert")
+	board.remove_card(P, 3)
+	table._sync()
+	check_eq(node._attack_label.modulate, Card3D.TEXT_DARK, "le voisin parti : couleur normale")
 	table.queue_free()

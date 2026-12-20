@@ -4,11 +4,11 @@ extends PanelContainer
 ## sur la table et on clique dessus (voir combat_table.gd).
 ## Affichage seulement : les règles sont dans ZoneRun.
 ##
-## 1. Clique la carte à améliorer.
-## 2. « +1 ATK » ou « +1 PV » (ou « Partir » sans rien faire).
+## 1. Clique la carte à améliorer : elle va sur l'établi.
+## 2. Clique sa stat ATK ou PV, mise en évidence sur la carte (voir combat_table.gd)
+##    (ou « Partir » sans rien faire).
 
 signal selection_changed()
-signal upgrade_requested(stat: int)
 signal left()
 
 const COLOR_SELECTED := Color(1.0, 0.85, 0.3)
@@ -18,8 +18,6 @@ var run: ZoneRun
 var card_index: int = -1
 
 var _status_label: Label
-var _attack_button: Button
-var _health_button: Button
 
 
 func _init() -> void:
@@ -50,14 +48,6 @@ func _init() -> void:
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 10)
 	box.add_child(buttons)
-	_attack_button = Button.new()
-	_attack_button.text = "+1 ATK"
-	_attack_button.pressed.connect(func() -> void: upgrade_requested.emit(ZoneRun.UpgradeStat.ATTACK))
-	buttons.add_child(_attack_button)
-	_health_button = Button.new()
-	_health_button.text = "+1 PV"
-	_health_button.pressed.connect(func() -> void: upgrade_requested.emit(ZoneRun.UpgradeStat.HEALTH))
-	buttons.add_child(_health_button)
 	var leave := Button.new()
 	leave.text = "Partir (combat suivant)"
 	leave.pressed.connect(func() -> void: left.emit())
@@ -92,13 +82,9 @@ func set_status(text: String) -> void:
 
 
 func refresh() -> void:
-	var done: bool = run.upgraded_this_visit
-	var can: bool = not done and run.can_upgrade(card_index)
-	_attack_button.disabled = not can
-	_health_button.disabled = not can
-	if done:
+	if run.upgraded_this_visit:
 		return
 	if card_index == -1:
 		_status_label.text = "Clique sur la table la carte à améliorer (seul cet exemplaire change)."
 	else:
-		_status_label.text = "%s : +1 ATK ou +1 PV ?" % run.deck[card_index].display_name
+		_status_label.text = "%s : clique sur son ATK ou ses PV, sur l'établi, pour les augmenter de 1." % run.deck[card_index].display_name

@@ -29,6 +29,9 @@ const TEXT_UPGRADED := Color(0.1, 0.55, 0.15)
 const TEXT_UPGRADED_ON_DARK := Color(0.5, 1.0, 0.5)
 const TEXT_GRAFTED := Color(0.78, 0.5, 0.02)
 const TEXT_GRAFTED_ON_DARK := Color(1.0, 0.82, 0.3)
+## Attaque baissée par une carte adverse.
+const TEXT_LOWERED := Color(0.75, 0.1, 0.08)
+const TEXT_LOWERED_ON_DARK := Color(1.0, 0.45, 0.4)
 
 ## La carte du moteur que ce nœud représente.
 var card: CardInstance
@@ -72,6 +75,7 @@ func show_card(card_instance: CardInstance, card_side: int, is_trash: bool, atta
 	_state_label.text = states
 	_set_text_color(TEXT_LIGHT if card.data.is_strange else TEXT_DARK)
 	_show_modifications(card.data, card.data.is_strange)
+	_show_attack_change(attack - card.attack, card.data.is_strange)
 	if is_trash:
 		_body_material.albedo_color = COLOR_TRASH
 	elif card.data.is_strange:
@@ -228,6 +232,20 @@ func _show_modifications(data: CardData, dark: bool) -> void:
 	if data.health_bonus > 0:
 		_health_label.modulate = green
 		_health_label.outline_modulate = green
+
+
+## Attaque changée par les cartes voisines (ex. Chef de bande) : en vert si elle
+## monte, en rouge si elle baisse (ex. Berceuse en face).
+func _show_attack_change(change: int, dark: bool) -> void:
+	if change == 0:
+		return
+	var color: Color
+	if change > 0:
+		color = TEXT_UPGRADED_ON_DARK if dark else TEXT_UPGRADED
+	else:
+		color = TEXT_LOWERED_ON_DARK if dark else TEXT_LOWERED
+	_attack_label.modulate = color
+	_attack_label.outline_modulate = color
 
 
 ## Part vers `target` (ex. la défausse) puis disparaît.
