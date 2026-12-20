@@ -55,6 +55,8 @@ var _body_material: StandardMaterial3D
 var _frame_material: StandardMaterial3D
 ## Couleur normale du corps de la carte (pour revenir après set_dimmed).
 var _base_color: Color = COLOR_PLAYER
+## Attaque affichée (effective) : sert au grand aperçu.
+var shown_attack: int = 0
 
 
 func _init() -> void:
@@ -66,6 +68,7 @@ func _init() -> void:
 func show_card(card_instance: CardInstance, card_side: int, is_trash: bool, attack: int, health: int = -1) -> void:
 	card = card_instance
 	side = card_side
+	shown_attack = attack
 	_name_label.text = card.data.display_name
 	_attack_label.text = "ATK %d" % attack
 	_health_label.text = "PV %d" % (card.health if health < 0 else health)
@@ -87,6 +90,11 @@ func show_card(card_instance: CardInstance, card_side: int, is_trash: bool, atta
 	else:
 		_body_material.albedo_color = COLOR_PLAYER
 	_base_color = _body_material.albedo_color
+
+
+## Couleur du corps de la carte (sans l'assombrissement).
+func body_color() -> Color:
+	return _base_color
 
 
 ## Assombrit la carte : elle ne peut pas être choisie pour le moment.

@@ -497,3 +497,68 @@ func test_attack_boosted_by_neighbour_shows_green() -> void:
 	table._sync()
 	check_eq(node._attack_label.modulate, Card3D.TEXT_DARK, "le voisin parti : couleur normale")
 	table.queue_free()
+
+
+func test_shop_on_the_table() -> void:
+	var table := open_table()
+	var no_cards: Array[CardData] = []
+	table._new_run(table.ZONE_1, no_cards, 30)
+	force_end(table, true)
+	var forced: Array[int] = [ZoneRun.EventType.SHOP]
+	table.run.event_choices = forced
+	table._on_event_chosen(ZoneRun.EventType.SHOP)
+	check(table._counter.visible and table._bin.visible, "comptoir et poubelle sur la table")
+	var offer: int = table.run.shop_offer.size()
+	check_eq(table._shop_cards.size(), offer + 1, "les cartes à vendre + l'Ordure dorée")
+	check_eq(table._price_tags.size(), offer + 1, "une étiquette de prix par carte")
+	# Achat : clic sur la première carte du comptoir.
+	var node: Card3D = table._shop_cards[0]
+	var wanted: CardData = node.card.data
+	table._on_shop_card_clicked(node)
+	check(table.run.deck.has(wanted), "carte achetée")
+	check_eq(table._shop_cards.size(), offer, "elle quitte le comptoir")
+	# Poubelle : 1er clic, le deck s'étale.
+	table._on_bin_clicked()
+	check_eq(table._choice_nodes.size() > 0, true, "le deck est posé sur la table")
+	var goblin: Card3D = null
+	for choice: Card3D in table._choice_nodes:
+		if choice.card.data.id == &"goblin":
+			goblin = choice
+	var size_before: int = table.run.deck.size()
+	table._on_choice_clicked(goblin)
+	check(table._bin_label.text.begins_with("Jeter Gobelin"), "la poubelle propose de jeter la carte choisie")
+	table._on_bin_clicked()
+	check_eq(table.run.deck.size(), size_before - 1, "carte jetée")
+	check(table._bin_label.text.contains("déjà utilisée"), "une fois par visite")
+	check_eq(table._choice_nodes.size(), 0, "le deck est rangé")
+	table._shop.left.emit()
+	check(not table._counter.visible, "le comptoir disparaît")
+	check_eq(table._shop_cards.size(), 0, "plus de carte sur le comptoir")
+	check_eq(table.combat.phase, Combat.Phase.DRAW, "combat suivant")
+	table.queue_free()
+
+
+func test_hovering_a_card_shows_a_big_preview() -> void:
+	var table := open_table()
+	var board: Board = table.combat.board
+	var goblin := CardInstance.new(load("res://data/cards/goblin.tres") as CardData)
+	var leader := CardInstance.new(load("res://data/cards/playground_boss.tres") as CardData)
+	board.place_card(P, 1, goblin)
+	board.place_card(P, 2, leader)
+	table._sync()
+	var preview: CardPreview = table._tooltip
+	check(not preview.visible, "rien au départ")
+	table._on_card_hovered(table._nodes[leader], true)
+	check(preview.visible, "survol : l'aperçu s'affiche")
+	check_eq(preview._name_label.text, leader.data.display_name, "le nom")
+	var found: bool = false
+	for label: Node in preview._sigils_box.get_children():
+		if (label as Label).text == leader.data.sigils[0].description:
+			found = true
+	check(found, "la description du sigil")
+	table._on_card_hovered(table._nodes[goblin], true)
+	check_eq(preview._attack_label.text, "ATK %d" % (goblin.attack + 1), "l'attaque effective (Chef de bande)")
+	check_eq(preview._attack_label.get_theme_color("font_color"), CardPreview.TEXT_GREEN, "en vert")
+	table._on_card_hovered(table._nodes[goblin], false)
+	check(not preview.visible, "la souris part : l'aperçu disparaît")
+	table.queue_free()

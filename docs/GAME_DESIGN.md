@@ -176,6 +176,9 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 - Affichage : un **établi de garage** sur la table ; la carte s'y pose, un marteau la frappe, le chiffre amélioré grossit.
 - Une carte améliorée ou greffée se reconnaît partout (Mathis, après test) : **stat améliorée en vert**, **sigil greffé en doré** sur sa propre ligne, **petit losange doré** dans le coin ; l'infobulle indique « Améliorée : +1 ATK » et « (greffé) ».
 - Sur le plateau, une **attaque augmentée par une carte voisine** (ex. Chef de bande) s'affiche **en vert**, une attaque baissée par une carte adverse (ex. Berceuse) **en rouge** (affichage seulement, Mathis).
+- **Boutique sur la table** (Mathis, après test) : les cartes à vendre et l'Ordure dorée sont posées sur un comptoir, chacune avec une étiquette de prix ; un clic achète. « Retirer une carte » est une **poubelle** : un clic étale le deck sur la table, on choisit la carte, un nouveau clic sur la poubelle la jette.
+- **Grand aperçu au survol** de n'importe quelle carte du jeu : nom, coût, chaque sigil avec son explication, stats en gros (en vert ou en rouge si elles changent), améliorations et états.
+- **Deck et défausse** : un clic sur la pile étale ses cartes sur un tapis (regroupées, ordre de pioche caché).
 
 ### Garantie « un autel et une amélioration avant le boss »
 - L'autel et l'amélioration sont chacun **proposés** au moins une fois avant le mini-boss (proposés, pas forcément choisis).
