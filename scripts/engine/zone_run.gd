@@ -7,6 +7,9 @@ extends RefCounted
 ##   → mini-boss (zone 1 : le vieux monsieur)
 ##   Victoire : +bonbons (seulement l'écart au-delà de 7, voir money_earned()).
 ##   Défaite en zone 1 : aucune pénalité, on rejoue le même combat.
+##   Défaite dans les zones 2 à 6 (zone.defeat_resets_zone, section 6) : retour au
+##   début de la zone, les cartes gagnées dans la zone partent, −50 % d'argent,
+##   deck complété jusqu'à 10 cartes avec des cartes de départ.
 ##   Victoire contre le mini-boss : la carte de récompense (l'hermine) rejoint le deck.
 ##
 ## Zones 2 à 6 (section 5) : entre deux combats, le joueur choisit entre 2 événements
@@ -28,6 +31,9 @@ const IMPLEMENTED_EVENTS: Array[int] = [EventType.SHOP, EventType.CHEST, EventTy
 ## Événements proposés au moins une fois avant le mini-boss.
 const GUARANTEED_EVENTS: Array[int] = [EventType.ALTAR, EventType.UPGRADE]
 
+## Après une défaite avec pénalités, le deck est complété jusqu'à ce nombre de cartes.
+const DECK_MINIMUM: int = 10
+
 ## Nombre maximum de sigils sur une carte (autel).
 const MAX_SIGILS: int = 3
 
@@ -47,6 +53,18 @@ var encounter_index: int = 0
 
 ## Nombre de défaites sur le combat en cours (pour varier les répliques).
 var defeats_on_current: int = 0
+
+## Cartes gagnées dans cette zone (achetées, coffre, Ordure dorée) : elles partent
+## en cas de défaite avec pénalités.
+var gained_this_zone: Array[CardData] = []
+## Cartes du deck de départ : on y pioche pour compléter le deck après une défaite.
+var starter_cards: Array[CardData] = []
+## Nombre de défaites avec pénalités dans cette zone.
+var zone_defeats: int = 0
+## Ce que la dernière défaite a coûté (pour l'affichage).
+var last_defeat_money_lost: int = 0
+var last_defeat_cards_lost: Array[CardData] = []
+var last_defeat_cards_added: Array[CardData] = []
 
 
 ## Événements proposés au choix (EventType).
@@ -76,6 +94,7 @@ func _init(zone_data: ZoneData, starting_deck: DeckData, random: RandomNumberGen
 	zone = zone_data
 	rng = random if random != null else RandomNumberGenerator.new()
 	deck = starting_deck.cards.duplicate()
+	starter_cards = deck.duplicate()
 
 
 func is_boss_fight() -> bool:
@@ -100,7 +119,9 @@ func finish_combat(combat: Combat) -> void:
 		return
 	if combat.outcome != Balance.Outcome.PLAYER_WON:
 		defeats_on_current += 1
-		stage_changed.emit(stage)  # même combat, on recommence
+		if zone.defeat_resets_zone:
+			_apply_defeat_penalties()
+		stage_changed.emit(stage)  # zone 1 : même combat ; sinon : retour au premier combat
 		return
 	defeats_on_current = 0
 	_add_money(zone.win_bonus + combat.money_earned())
@@ -110,6 +131,50 @@ func finish_combat(combat: Combat) -> void:
 		_set_stage(Stage.ZONE_DONE)
 		return
 	_open_event_choice()
+
+
+## Défaite dans les zones 2 à 6 : retour au début de la zone, les cartes gagnées
+## dans la zone partent (avec leurs greffes), on perd la moitié de l'argent (arrondi
+## en bas) et le deck est complété jusqu'à DECK_MINIMUM avec des cartes de départ.
+## Tout le reste est gardé (poubelle, greffes et améliorations des anciennes cartes).
+func _apply_defeat_penalties() -> void:
+	zone_defeats += 1
+	last_defeat_cards_lost.clear()
+	for card: CardData in gained_this_zone:
+		if deck.has(card):
+			deck.erase(card)
+			last_defeat_cards_lost.append(card)
+	gained_this_zone.clear()
+	last_defeat_money_lost = money / 2
+	_add_money(-last_defeat_money_lost)
+	last_defeat_cards_added.clear()
+	while deck.size() < DECK_MINIMUM and not starter_cards.is_empty():
+		var card: CardData = starter_cards[rng.randi_range(0, starter_cards.size() - 1)]
+		deck.append(card)
+		last_defeat_cards_added.append(card)
+	encounter_index = 0
+	defeats_on_current = 0
+	offered_events.clear()
+
+
+## Remplace la carte n° `index` du deck par sa copie modifiée (greffe, amélioration).
+## Si la carte avait été gagnée dans la zone, la copie l'est aussi. Quand le deck a
+## plusieurs exemplaires identiques, on suppose que c'est un ancien qui est modifié
+## (le choix le plus favorable au joueur).
+func _replace_in_deck(index: int, modified: CardData) -> void:
+	var old: CardData = deck[index]
+	if gained_this_zone.count(old) >= deck.count(old):
+		gained_this_zone.erase(old)
+		gained_this_zone.append(modified)
+	deck[index] = modified
+
+
+## Retire la carte n° `index` du deck (sacrifice à l'autel).
+func _remove_from_deck(index: int) -> void:
+	var old: CardData = deck[index]
+	if gained_this_zone.count(old) >= deck.count(old):
+		gained_this_zone.erase(old)
+	deck.remove_at(index)
 
 
 ## Nombre de combats normaux gagnés (= lumières allumées).
@@ -179,6 +244,7 @@ func buy_card(card: CardData) -> bool:
 		return false
 	shop_offer.erase(card)
 	deck.append(card)
+	gained_this_zone.append(card)
 	_add_money(-card.price)
 	return true
 
@@ -196,7 +262,8 @@ func can_remove_card(card: CardData) -> bool:
 func remove_card(card: CardData) -> bool:
 	if not can_remove_card(card):
 		return false
-	deck.erase(card)
+	var index: int = deck.find(card)
+	_remove_from_deck(index)
 	removed_this_visit = true
 	_add_money(-zone.shop_service_price)
 	return true
@@ -213,6 +280,7 @@ func buy_golden_trash() -> bool:
 	if not can_buy_golden_trash():
 		return false
 	deck.append(zone.golden_trash_card)
+	gained_this_zone.append(zone.golden_trash_card)
 	golden_trash_bought_this_visit = true
 	_add_money(-zone.shop_service_price)
 	return true
@@ -268,8 +336,8 @@ func graft(sacrifice_index: int, receiver_index: int, sigil: SigilData) -> bool:
 	var marks: Array[SigilData] = receiver.grafted_sigils.duplicate()
 	marks.append(sigil)
 	grafted.grafted_sigils = marks
-	deck[receiver_index] = grafted
-	deck.remove_at(sacrifice_index)
+	_replace_in_deck(receiver_index, grafted)
+	_remove_from_deck(sacrifice_index)
 	grafted_this_visit = true
 	return true
 
@@ -294,7 +362,7 @@ func upgrade(index: int, stat: int) -> bool:
 	else:
 		upgraded.health += 1
 		upgraded.health_bonus += 1
-	deck[index] = upgraded
+	_replace_in_deck(index, upgraded)
 	upgraded_this_visit = true
 	return true
 
@@ -307,6 +375,7 @@ func take_chest_card(card: CardData) -> bool:
 		return false
 	chest_taken = card
 	deck.append(card)
+	gained_this_zone.append(card)
 	return true
 
 

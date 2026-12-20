@@ -320,6 +320,8 @@ func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int =
 		deck = DeckData.new()
 		deck.cards = cards.duplicate()
 	run = ZoneRun.new(zone, deck)
+	# Après une défaite (zones 2 à 6), le deck est complété avec des cartes de départ.
+	run.starter_cards = STARTER_DECK.cards.duplicate()
 	run.money = money
 	_zone_done_panel.visible = false
 	_event_panel.visible = false

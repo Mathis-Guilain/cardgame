@@ -35,6 +35,11 @@ extends Resource
 ## Carte ajoutée au deck après la victoire contre le mini-boss (zone 1 : l'hermine).
 @export var reward_card: CardData
 
+## Défaite avec pénalités (zones 2 à 6, GAME_DESIGN.md section 6) : retour au début
+## de la zone, perte des cartes gagnées dans la zone et de la moitié de l'argent.
+## Faux en zone 1 : on rejoue simplement le combat.
+@export var defeat_resets_zone: bool = false
+
 ## Répliques après une défaite (une au hasard). Brouillons, à réécrire.
 @export var defeat_lines: Array[String] = []
 

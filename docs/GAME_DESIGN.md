@@ -190,10 +190,10 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 - **Zone 1** : aucune pénalité, même combat relancé avec une réplique.
 - **À partir de la zone 2** :
   - le joueur est renvoyé au début de la zone ;
-  - les cartes gagnées dans cette zone retournent dans l'ombre, et les sigils greffés dessus sont perdus ;
-  - les améliorations sont conservées et **une carte est améliorée** au choix ;
-  - perte d'argent proportionnelle (30 à 50 %, à définir) ;
-  - si moins de 10 cartes (seuil à confirmer), il reprend des cartes goofy de départ ;
+  - les cartes gagnées dans cette zone (achetées, trouvées dans un coffre, Ordures dorées) retournent dans l'ombre, avec les sigils greffés dessus. **Tout le reste est gardé** (Mathis) : cartes jetées à la poubelle, greffes et améliorations faites sur les cartes d'avant la zone ;
+  - à la place de l'ancienne « carte améliorée au choix », un **événement spécial de création de carte** (Mathis) : on voit toutes les cartes du deck, on en choisit une pour l'**attaque**, une pour les **PV** et une pour les **sigils** ; la nouvelle carte prend ces caractéristiques (stats actuelles, améliorations comprises ; l'hermine peut servir de source). Les 3 cartes sources **restent** dans le deck. Son coût est **le plus élevé des 3**. Le joueur lui **donne un nom à la création**, sans pouvoir la renommer ensuite ;
+  - perte de **50 % de l'argent**, arrondi en bas (Mathis) : 7 bonbons → on en perd 3 ;
+  - si le deck a **moins de 10 cartes**, on le complète jusqu'à 10 avec des cartes **tirées au hasard dans le deck de départ** (Mathis) ;
   - animation explicative + hermine explique à la première occurrence ;
   - après plusieurs défaites, l'hermine peut proposer un **raccourci** (en gardant des bonus : coffres, autels, sans combat).
 - **Zone 7** : défaite pendant le boss = retour directement avant le boss.

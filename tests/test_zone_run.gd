@@ -130,3 +130,106 @@ func test_ermine_cannot_pay_a_sacrifice_cost() -> void:
 	check_eq(combat.sacrificable_count(), 0, "l'hermine ne compte pas comme sacrifice")
 	check(not combat.play_card(mage_card, 1, [0]), "on ne peut pas la sacrifier")
 	check(combat.board.get_card(P, 0) == ermine_card, "elle reste sur le terrain")
+
+
+# --- Défaite avec pénalités (zones 2 à 6) ---------------------------------------
+
+## Une zone comme la zone 1, mais avec les pénalités de défaite des zones 2 à 6.
+func new_hard_run(money: int) -> ZoneRun:
+	var zone := (load(ZONE_1) as ZoneData).duplicate() as ZoneData
+	zone.defeat_resets_zone = true
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var run := ZoneRun.new(zone, load(STARTER) as DeckData, rng)
+	run.money = money
+	return run
+
+
+func test_zone_1_defeat_has_no_penalty() -> void:
+	var run := new_run()
+	run.money = 10
+	finish_current(run, true)
+	skip_event(run)
+	finish_current(run, false)
+	check_eq(run.encounter_index, 1, "zone 1 : on rejoue le même combat")
+	check_eq(run.money, 10, "zone 1 : on garde son argent")
+
+
+func test_defeat_sends_back_to_zone_start_and_halves_money() -> void:
+	var run := new_hard_run(7)
+	finish_current(run, true)
+	skip_event(run)
+	finish_current(run, true)
+	skip_event(run)
+	check_eq(run.encounter_index, 2, "troisième combat")
+	finish_current(run, false)
+	check_eq(run.encounter_index, 0, "retour au premier combat de la zone")
+	check_eq(run.stage, ZoneRun.Stage.COMBAT, "on rejoue")
+	check_eq(run.money, 4, "7 → on perd 3 (50 % arrondi en bas)")
+	check_eq(run.last_defeat_money_lost, 3, "perte retenue pour l'affichage")
+	check_eq(run.zone_defeats, 1, "une défaite comptée")
+	check(run.offered_events.is_empty(), "les événements garantis repartent de zéro")
+
+
+func test_defeat_removes_only_cards_gained_in_the_zone() -> void:
+	var run := new_hard_run(30)
+	var start_size: int = run.deck.size()
+	finish_current(run, true)
+	var forced: Array[int] = [ZoneRun.EventType.SHOP]
+	run.event_choices = forced
+	run.choose_event(ZoneRun.EventType.SHOP)
+	var bought: CardData = run.shop_offer[0]
+	run.buy_card(bought)
+	run.buy_golden_trash()
+	# La poubelle : une carte de départ jetée.
+	var thrown: CardData = run.deck[0]
+	run.remove_card(thrown)
+	run.leave_event()
+	finish_current(run, true)
+	forced = [ZoneRun.EventType.UPGRADE]
+	run.event_choices = forced
+	run.choose_event(ZoneRun.EventType.UPGRADE)
+	run.upgrade(0, ZoneRun.UpgradeStat.ATTACK)  # une ancienne carte améliorée
+	var upgraded: CardData = run.deck[0]
+	run.leave_event()
+	check_eq(run.deck.size(), start_size + 1, "+2 cartes gagnées, −1 jetée")
+	finish_current(run, false)
+	check(not run.deck.has(bought), "la carte achetée est partie")
+	check(not run.deck.has(run.zone.golden_trash_card), "l'Ordure dorée est partie")
+	check(run.deck.has(upgraded), "l'amélioration d'une ancienne carte est gardée")
+	check_eq(run.deck.size(), start_size - 1, "la carte jetée reste jetée")
+	check_eq(run.last_defeat_cards_lost.size(), 2, "2 cartes perdues")
+	check(run.gained_this_zone.is_empty(), "plus rien de gagné dans la zone")
+
+
+func test_upgraded_gained_card_still_leaves() -> void:
+	var run := new_hard_run(30)
+	finish_current(run, true)
+	var forced: Array[int] = [ZoneRun.EventType.SHOP]
+	run.event_choices = forced
+	run.choose_event(ZoneRun.EventType.SHOP)
+	var bought: CardData = run.shop_offer[0]
+	run.buy_card(bought)
+	run.leave_event()
+	finish_current(run, true)
+	forced = [ZoneRun.EventType.UPGRADE]
+	run.event_choices = forced
+	run.choose_event(ZoneRun.EventType.UPGRADE)
+	var index: int = run.deck.find(bought)
+	run.upgrade(index, ZoneRun.UpgradeStat.HEALTH)
+	var upgraded: CardData = run.deck[index]
+	run.leave_event()
+	finish_current(run, false)
+	check(not run.deck.has(upgraded), "une carte gagnée dans la zone part, même améliorée")
+
+
+func test_defeat_refills_deck_to_ten_with_starter_cards() -> void:
+	var run := new_hard_run(0)
+	var small: Array[CardData] = [run.starter_cards[0], run.starter_cards[1], run.starter_cards[2]]
+	run.deck = small
+	finish_current(run, false)
+	check_eq(run.deck.size(), ZoneRun.DECK_MINIMUM, "deck complété jusqu'à 10")
+	check_eq(run.last_defeat_cards_added.size(), 7, "7 cartes ajoutées")
+	for card: CardData in run.last_defeat_cards_added:
+		check(run.starter_cards.has(card), "%s vient du deck de départ" % card.display_name)
+	check_eq(run.money, 0, "pas d'argent : rien à perdre")
