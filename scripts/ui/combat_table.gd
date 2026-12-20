@@ -99,6 +99,16 @@ const COLOR_SELECTED := Color(1.0, 0.85, 0.3)
 
 ## Vrai : pas d'animation (tests). Les étapes de la file s'enchaînent sans attendre.
 var instant: bool = false
+## Sauvegarde automatique entre les combats. Activée par le menu titre seulement :
+## les tests et les démonstrations ne touchent jamais à la sauvegarde du joueur.
+var autosave: bool = false
+var save_path: String = SaveGame.DEFAULT_PATH
+## Vrai si le menu titre demande de reprendre la partie sauvegardée (« Continuer »).
+var resume_save: bool = false
+## Dernier contenu écrit (on n'écrit que s'il a changé).
+var _last_saved: String = ""
+## Vrai une fois la scène de fin de zone (l'hermine qui se présente) jouée.
+var _outro_done: bool = false
 
 var run: ZoneRun
 var combat: Combat
@@ -206,6 +216,8 @@ func _ready() -> void:
 	get_viewport().physics_object_picking = true
 	_build_world()
 	_build_hud()
+	if resume_save and load_saved_game():
+		return
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var demo: bool = args.has("--demo") or args.has("--demo-boss") or args.has("--demo-outro") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade") or args.has("--demo-pile") or args.has("--demo-scale") or args.has("--demo-defeat") or args.has("--demo-shortcut")
 	if demo:
@@ -383,7 +395,77 @@ func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int =
 		_ermine_node.queue_free()
 		_ermine_node = null
 	_defeat_line = ""
+	_outro_done = false
 	_new_combat()
+
+
+## Reprend la partie sauvegardée, à l'étape où elle était (un combat recommence
+## depuis le début). Rend faux s'il n'y a pas de sauvegarde lisible.
+func load_saved_game() -> bool:
+	var saved: Dictionary = SaveGame.read(save_path)
+	if saved.is_empty():
+		return false
+	var saving: bool = autosave
+	autosave = false  # la remise à zéro ne doit pas écraser la sauvegarde
+	_new_run()
+	autosave = saving
+	run = saved["run"]
+	var flags: Dictionary = saved["flags"]
+	_defeat_explained = bool(flags.get("defeat_explained", false))
+	_outro_done = bool(flags.get("outro_done", false))
+	_new_combat()
+	if run.stage == ZoneRun.Stage.COMBAT:
+		journal.add("Partie reprise.")
+		_refresh_hud()
+		return true
+	# Hors combat : le combat de la table reste fini et invisible, et l'étape reprend.
+	for node: Card3D in _nodes.values():
+		node.visible = false
+	combat.phase = Combat.Phase.ENDED
+	combat.outcome = Balance.Outcome.PLAYER_WON
+	journal.add("Partie reprise.")
+	match run.stage:
+		ZoneRun.Stage.EVENT_CHOICE:
+			_event_panel.open(run)
+		ZoneRun.Stage.SHOP:
+			_open_shop_scene()
+		ZoneRun.Stage.CHEST:
+			if run.chest_taken != null:
+				# On avait déjà gardé une carte : on sort du coffre.
+				run.leave_event()
+				_after_event()
+			else:
+				_open_chest_scene()
+		ZoneRun.Stage.ALTAR:
+			_open_altar_scene()
+		ZoneRun.Stage.UPGRADE:
+			_open_bench_scene()
+		ZoneRun.Stage.CARD_CREATION:
+			if not _defeat_explained:
+				_play_defeat(0, run.money)
+			else:
+				_open_forge_scene()
+		ZoneRun.Stage.SHORTCUT_OFFER:
+			_offer_shortcut()
+		ZoneRun.Stage.ZONE_DONE:
+			if _outro_done:
+				_show_zone_done()
+			else:
+				_play_outro()
+	_refresh_hud()
+	return true
+
+
+## Écrit la sauvegarde si la partie a changé depuis la dernière fois.
+func _autosave() -> void:
+	if not autosave or run == null:
+		return
+	var flags: Dictionary = { "defeat_explained": _defeat_explained, "outro_done": _outro_done }
+	var text: String = JSON.stringify(SaveGame.to_dict(run, flags))
+	if text == _last_saved:
+		return
+	if SaveGame.write(run, flags, save_path):
+		_last_saved = text
 
 
 func _new_combat() -> void:
@@ -480,6 +562,7 @@ func _on_dialogue_finished() -> void:
 
 
 func _on_outro_finished() -> void:
+	_outro_done = true
 	if _ermine_node != null:
 		_ermine_node.leave_to(DECK_POS)
 		_ermine_node = null
@@ -1654,6 +1737,7 @@ func _refresh_hud() -> void:
 	for button: Button in [_draw_button, _end_turn_button, _cancel_button]:
 		button.visible = not ended
 	_show_journal()
+	_autosave()
 
 
 func _hint() -> String:

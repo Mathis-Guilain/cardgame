@@ -198,6 +198,12 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
   - à la **3e défaite** dans la même zone (et à chaque défaite suivante), l'hermine propose un **raccourci** ; le joueur **choisit** d'accepter ou non, et elle le repropose à la défaite suivante s'il refuse. Raccourci : on saute tous les combats normaux, on passe par **un coffre puis un autel**, puis on affronte le **mini-boss** directement (Mathis).
 - **Zone 7** : défaite pendant le boss = retour directement avant le boss.
 
+## 6 bis. Sauvegarde (Mathis)
+
+- **Une seule partie** en cours. **Sauvegarde automatique entre les combats** : après une victoire, à chaque étape d'un événement, après une défaite. Pas de bouton « Sauvegarder ».
+- Quitter en plein combat : au retour, **le combat recommence** depuis le début (le combat lui-même n'est pas sauvegardé).
+- Au lancement : un **petit menu** « Continuer » (seulement si une sauvegarde existe), « Nouvelle partie » (efface la sauvegarde, avec confirmation), « Quitter ».
+
 ## 7. Zones
 
 1. **Stand** devant le garage. Gameplay normal. 3-4 combats puis mini-boss : le vieux monsieur (on découvre les cartes étranges, on récupère l'hermine). Pas de pénalité de défaite.

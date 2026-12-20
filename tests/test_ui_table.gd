@@ -685,3 +685,90 @@ func test_refusing_the_shortcut_restarts_the_zone() -> void:
 	check_eq(table.run.encounter_index, 0, "refusé : premier combat de la zone")
 	check_eq(table.combat.phase, Combat.Phase.DRAW, "le combat commence")
 	table.queue_free()
+
+
+const TEST_SAVE: String = "user://test_table_save.json"
+
+
+## Table qui sauvegarde dans un fichier de test.
+func open_saving_table() -> Node3D:
+	var table := open_table()
+	table.save_path = TEST_SAVE
+	table.autosave = true
+	return table
+
+
+func test_table_saves_and_resumes_in_the_shop() -> void:
+	SaveGame.erase(TEST_SAVE)
+	var table := open_saving_table()
+	table._new_run(table.ZONE_1, [] as Array[CardData], 20)
+	force_end(table, true)
+	check(SaveGame.exists(TEST_SAVE), "sauvegarde après la victoire")
+	var forced: Array[int] = [ZoneRun.EventType.SHOP]
+	table.run.event_choices = forced
+	table._on_event_chosen(ZoneRun.EventType.SHOP)
+	var bought: CardData = table._shop_cards[0].card.data
+	table._on_shop_card_clicked(table._shop_cards[0])
+	var money: int = table.run.money
+	var offer: int = table.run.shop_offer.size()
+	table.queue_free()
+	var again := open_saving_table()
+	check(again.load_saved_game(), "la partie est reprise")
+	check_eq(again.run.stage, ZoneRun.Stage.SHOP, "dans la boutique")
+	check(again._shop.visible and again._counter.visible, "le comptoir est sur la table")
+	check_eq(again.run.money, money, "même argent")
+	check(again.run.deck.has(bought), "la carte achetée est dans le deck")
+	check_eq(again._shop_cards.size(), offer + 1, "les cartes restantes et l'Ordure dorée")
+	again._shop.left.emit()
+	check_eq(again.combat.phase, Combat.Phase.DRAW, "on part vers le combat suivant")
+	check_eq(again.run.encounter_index, 1, "le 2e combat")
+	again.queue_free()
+	SaveGame.erase(TEST_SAVE)
+
+
+func test_resume_in_combat_restarts_the_combat() -> void:
+	SaveGame.erase(TEST_SAVE)
+	var table := open_saving_table()
+	force_end(table, true)
+	table._demo_skip_event()
+	table._on_draw_pressed()
+	table._on_end_turn_pressed()
+	table.queue_free()
+	var again := open_saving_table()
+	check(again.load_saved_game(), "reprise")
+	check_eq(again.run.encounter_index, 1, "au 2e combat")
+	check_eq(again.combat.turn, 1, "le combat recommence au tour 1")
+	check_eq(again.combat.phase, Combat.Phase.DRAW, "phase de pioche")
+	again.queue_free()
+	SaveGame.erase(TEST_SAVE)
+
+
+func test_tests_never_touch_the_real_save() -> void:
+	var table := open_table()
+	check(not table.autosave, "la table des tests ne sauvegarde pas")
+	table.queue_free()
+
+
+func test_title_menu_continue_and_new_game() -> void:
+	SaveGame.erase(TEST_SAVE)
+	var tree := Engine.get_main_loop() as SceneTree
+	var menu := TitleMenu.new()
+	menu.save_path = TEST_SAVE
+	tree.root.add_child(menu)
+	check(not menu._continue_button.visible, "pas de sauvegarde : pas de « Continuer »")
+	menu.free()
+	# Une partie sauvegardée au 2e combat.
+	var table := open_saving_table()
+	force_end(table, true)
+	table._demo_skip_event()
+	table.queue_free()
+	menu = TitleMenu.new()
+	menu.save_path = TEST_SAVE
+	tree.root.add_child(menu)
+	check(menu._continue_button.visible, "sauvegarde : « Continuer » apparaît")
+	menu._on_new_game_pressed()
+	check(menu._confirm.visible, "« Nouvelle partie » demande confirmation")
+	check(SaveGame.exists(TEST_SAVE), "rien n'est effacé avant la confirmation")
+	menu._confirm.hide()
+	menu.free()
+	SaveGame.erase(TEST_SAVE)
