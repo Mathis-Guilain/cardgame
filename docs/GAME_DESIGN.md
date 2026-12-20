@@ -138,6 +138,16 @@ Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition
 - **Mini-boss** = élément du décor qui pousse la règle de la zone à l'extrême (pas une carte, sauf le vieux monsieur en zone 1).
 - Après chaque mini-boss : le joueur choisit **1 carte ennemie sur 3**. Les 2 autres reviennent corrompues dans la zone suivante.
 
+### Boutique (propositions de Claude validées par Mathis, étape 5)
+- Événement des zones 2 à 6. Tenue par un **personnage différent dans chaque zone** (phrase d'accueil en brouillon).
+- Vend **3 cartes de la zone en cours** tirées au hasard, au prix indiqué sur chaque carte. Chaque carte proposée ne s'achète qu'une fois ; on achète autant que l'argent le permet.
+- Deux **services** à prix fixe :
+  - **retirer une carte** de son deck (jamais l'hermine) ;
+  - acheter une **Ordure dorée** : une Ordure (0/1, coût 0, sans sigil) qui fait **partie du deck** : elle se pioche avec les autres cartes et, quand elle meurt, va dans la défausse comme une carte normale.
+- Provisoire (choix de Claude) : chaque service **une fois par visite**, au prix de **2**.
+- **Pas de revente** (différence avec le marchand de la zone 1, qui échange).
+- Pour tester avant la zone 2 : une **zone de test** utilise la structure des zones 2 à 6 avec les cartes de la zone 1.
+
 ## 6. Défaite (intégrée au jeu, jamais une fin)
 
 - **Zone 1** : aucune pénalité, même combat relancé avec une réplique.
@@ -212,6 +222,7 @@ Les easter eggs (nom au pied de la plante, photo du garage, reflet dans le miroi
 
 - ~~Cartes récupérées en zone 1~~ : définies (section 7, « Zone 1 : détails »).
 - Taux exact de perte d'argent et seuil de cartes.
+- Changement de monnaie entre zones (bonbons → dents…) : même somme renommée, ou retour à zéro ?
 - Nom de l'enfant, nom du jeu, noms des personnages secondaires.
 - Détails des combats bonus (naine corrompue, apparition du vieux monsieur, PV de la carte de l'enfant, deck du boss final).
 - Scènes d'histoire à écrire, équilibrage, musique, dialogues.

@@ -8,12 +8,24 @@ extends RefCounted
 ##   Défaite : aucune pénalité, on rejoue le même combat.
 ##   Victoire contre le mini-boss : la carte de récompense (l'hermine) rejoint le deck.
 ##
+## Zones 2 à 6 (section 5) : entre deux combats, le joueur choisit entre 2 événements
+## (pour l'instant seule la boutique existe). 7 lumières montrent la progression.
+##
 ## Aucun affichage ici : l'interface appelle ces fonctions et écoute les signaux.
 
 signal stage_changed(stage: int)
 signal money_changed(money: int)
 
-enum Stage { COMBAT, MERCHANT, ZONE_DONE }
+enum Stage { COMBAT, MERCHANT, ZONE_DONE, EVENT_CHOICE, SHOP }
+
+## Événements possibles entre deux combats (zones 2 à 6).
+enum EventType { SHOP, CHEST, ALTAR, UPGRADE }
+
+## Événements déjà codés. Les autres arriveront dans la suite de l'étape 5.
+const IMPLEMENTED_EVENTS: Array[int] = [EventType.SHOP]
+
+## Nombre d'événements proposés au choix.
+const EVENT_CHOICE_SIZE: int = 2
 
 var zone: ZoneData
 var rng: RandomNumberGenerator
@@ -34,6 +46,15 @@ var merchant_offer: Array[CardData] = []
 
 ## Vrai si un échange a déjà été fait pendant cette visite (un seul par visite, provisoire).
 var traded_this_visit: bool = false
+
+## Événements proposés au choix (EventType).
+var event_choices: Array[int] = []
+
+## Boutique : cartes encore en vente pendant la visite en cours.
+var shop_offer: Array[CardData] = []
+## Services déjà utilisés pendant cette visite (une fois chacun, provisoire).
+var removed_this_visit: bool = false
+var golden_trash_bought_this_visit: bool = false
 
 
 func _init(zone_data: ZoneData, starting_deck: DeckData, random: RandomNumberGenerator = null) -> void:
@@ -73,7 +94,109 @@ func finish_combat(combat: Combat) -> void:
 			deck.append(zone.reward_card)
 		_set_stage(Stage.ZONE_DONE)
 		return
-	_open_merchant()
+	if zone.between_combats == ZoneData.BetweenCombats.EVENTS:
+		_open_event_choice()
+	else:
+		_open_merchant()
+
+
+## Nombre de combats normaux gagnés (= lumières allumées).
+func combats_won() -> int:
+	if stage == Stage.COMBAT:
+		return encounter_index
+	return mini(encounter_index + 1, zone.encounters.size())
+
+
+# --- Choix d'événement (zones 2 à 6) -------------------------------------------
+
+func choose_event(event_type: int) -> bool:
+	if stage != Stage.EVENT_CHOICE or not event_choices.has(event_type):
+		return false
+	match event_type:
+		EventType.SHOP:
+			_open_shop()
+			return true
+	return false
+
+
+func _open_event_choice() -> void:
+	var pool: Array[int] = IMPLEMENTED_EVENTS.duplicate()
+	event_choices.clear()
+	while not pool.is_empty() and event_choices.size() < EVENT_CHOICE_SIZE:
+		event_choices.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+	_set_stage(Stage.EVENT_CHOICE)
+
+
+# --- Boutique ------------------------------------------------------------------
+
+func can_buy_card(card: CardData) -> bool:
+	return stage == Stage.SHOP and shop_offer.has(card) and money >= card.price
+
+
+## Achète une carte proposée : elle rejoint le deck.
+func buy_card(card: CardData) -> bool:
+	if not can_buy_card(card):
+		return false
+	shop_offer.erase(card)
+	deck.append(card)
+	_add_money(-card.price)
+	return true
+
+
+## Vrai si on peut payer pour retirer `card` du deck (jamais l'hermine, jamais la dernière carte).
+func can_remove_card(card: CardData) -> bool:
+	return stage == Stage.SHOP \
+		and not removed_this_visit \
+		and deck.has(card) \
+		and card.can_be_sacrificed \
+		and deck.size() > 1 \
+		and money >= zone.shop_service_price
+
+
+func remove_card(card: CardData) -> bool:
+	if not can_remove_card(card):
+		return false
+	deck.erase(card)
+	removed_this_visit = true
+	_add_money(-zone.shop_service_price)
+	return true
+
+
+func can_buy_golden_trash() -> bool:
+	return stage == Stage.SHOP \
+		and zone.golden_trash_card != null \
+		and not golden_trash_bought_this_visit \
+		and money >= zone.shop_service_price
+
+
+func buy_golden_trash() -> bool:
+	if not can_buy_golden_trash():
+		return false
+	deck.append(zone.golden_trash_card)
+	golden_trash_bought_this_visit = true
+	_add_money(-zone.shop_service_price)
+	return true
+
+
+func _open_shop() -> void:
+	var pool: Array[CardData] = zone.merchant_cards.duplicate()
+	shop_offer.clear()
+	removed_this_visit = false
+	golden_trash_bought_this_visit = false
+	while not pool.is_empty() and shop_offer.size() < zone.merchant_offer_size:
+		shop_offer.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+	_set_stage(Stage.SHOP)
+
+
+## Quitte l'événement en cours (marchand ou boutique) : passe au combat suivant.
+func leave_event() -> void:
+	if stage != Stage.MERCHANT and stage != Stage.SHOP:
+		return
+	merchant_offer.clear()
+	shop_offer.clear()
+	event_choices.clear()
+	encounter_index += 1
+	_set_stage(Stage.COMBAT)
 
 
 # --- Marchand -----------------------------------------------------------------
@@ -102,11 +225,8 @@ func trade(given: CardData, wanted: CardData) -> bool:
 
 ## Quitte le marchand : passe au combat suivant (ou au mini-boss).
 func leave_merchant() -> void:
-	if stage != Stage.MERCHANT:
-		return
-	merchant_offer.clear()
-	encounter_index += 1
-	_set_stage(Stage.COMBAT)
+	if stage == Stage.MERCHANT:
+		leave_event()
 
 
 func _open_merchant() -> void:
