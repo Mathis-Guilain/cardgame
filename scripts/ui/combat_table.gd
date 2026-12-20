@@ -17,6 +17,8 @@ const TRASH_CARD: CardData = preload("res://data/cards/trash.tres")
 const ZONE_1: ZoneData = preload("res://data/zones/zone_1.tres")
 ## L'hermine explique la première défaite avec pénalités (brouillon, à réécrire).
 const FIRST_DEFEAT_DIALOGUE: DialogueData = preload("res://data/dialogues/ermine_first_defeat.tres")
+## L'hermine propose le raccourci (à partir de la 3e défaite dans la zone). Brouillon.
+const SHORTCUT_DIALOGUE: DialogueData = preload("res://data/dialogues/ermine_shortcut.tres")
 ## Zone de test (structure des zones 2 à 6, étape 5), en attendant la zone 2.
 const LIGHT_ON := Color(1.0, 0.8, 0.35)
 const LIGHT_OFF := Color(0.12, 0.1, 0.09)
@@ -154,6 +156,8 @@ var _chest_lid: Node3D
 var _altar: Node3D
 var _altar_panel: AltarPanel
 var _creation_panel: CreationPanel
+## Choix « prendre le raccourci ? » (oui / non).
+var _shortcut_panel: PanelContainer
 var _forge: Node3D
 ## Copies des 3 cartes choisies, posées sur leurs places, et la carte en train de naître.
 var _forge_cards: Array[Card3D] = [null, null, null]
@@ -203,7 +207,7 @@ func _ready() -> void:
 	_build_world()
 	_build_hud()
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var demo: bool = args.has("--demo") or args.has("--demo-boss") or args.has("--demo-outro") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade") or args.has("--demo-pile") or args.has("--demo-scale") or args.has("--demo-defeat")
+	var demo: bool = args.has("--demo") or args.has("--demo-boss") or args.has("--demo-outro") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade") or args.has("--demo-pile") or args.has("--demo-scale") or args.has("--demo-defeat") or args.has("--demo-shortcut")
 	if demo:
 		instant = true
 	if args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade"):
@@ -275,7 +279,7 @@ func _ready() -> void:
 		_show_balance(2, before)
 		instant = false
 		_animate_balance(5, after)
-	elif args.has("--demo-defeat"):
+	elif args.has("--demo-defeat") or args.has("--demo-shortcut"):
 		# Défaite dans une zone « dure » (comme les zones 2 à 6, qui n'existent pas encore) :
 		# on gagne un combat, on achète une carte, puis on perd → création de carte.
 		var hard_zone := ZONE_1.duplicate() as ZoneData
@@ -290,6 +294,10 @@ func _ready() -> void:
 		_on_event_chosen(ZoneRun.EventType.SHOP)
 		_on_shop_card_clicked(_shop_cards[0])
 		_on_shop_left()
+		if args.has("--demo-shortcut"):
+			# Comme si on avait déjà perdu deux fois : cette défaite est la 3e.
+			run.zone_defeats = 2
+			_defeat_explained = true
 		combat.board.balance.add_player_damage(3)
 		combat.board.balance.add_enemy_damage(Balance.WIN_GAP + 3)
 		combat._check_end()
@@ -365,6 +373,8 @@ func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int =
 	_event_panel.visible = false
 	_close_shop()
 	_close_forge()
+	_shortcut_panel.visible = false
+	_after_dialogue = Callable()
 	_close_chest()
 	_close_altar()
 	_close_bench()
@@ -818,6 +828,8 @@ func _play_defeat(lit_before: int, money_before: int) -> void:
 		await get_tree().create_timer(Tempo.of(duration)).timeout
 		_busy = false
 		_refresh_hud()
+	else:
+		_clear_candies()
 	if not _defeat_explained:
 		_defeat_explained = true
 		_after_dialogue = _open_forge_scene
@@ -927,7 +939,39 @@ func _on_create_requested() -> void:
 		_forge_result = null
 		_busy = false
 	_close_forge()
-	_new_combat()
+	if run.stage == ZoneRun.Stage.SHORTCUT_OFFER:
+		_offer_shortcut()
+	else:
+		_new_combat()
+
+
+## L'hermine propose le raccourci, puis le joueur choisit.
+func _offer_shortcut() -> void:
+	_after_dialogue = func() -> void:
+		_shortcut_panel.visible = true
+		_refresh_hud()
+	_dialogue.instant = instant
+	_dialogue.play(SHORTCUT_DIALOGUE)
+	_refresh_hud()
+
+
+func _on_shortcut_chosen(accepted: bool) -> void:
+	_shortcut_panel.visible = false
+	if accepted and run.accept_shortcut():
+		journal.add("Raccourci : un coffre, un autel, puis le mini-boss.")
+		_open_chest_scene()
+	elif run.refuse_shortcut():
+		journal.add("Tu refuses le raccourci : on recommence la pièce.")
+		_new_combat()
+	_refresh_hud()
+
+
+## Après un événement : pendant le raccourci, le coffre mène à l'autel ; sinon, combat suivant.
+func _after_event() -> void:
+	if run.stage == ZoneRun.Stage.ALTAR:
+		_open_altar_scene()
+	else:
+		_new_combat()
 
 
 func _close_forge() -> void:
@@ -1017,7 +1061,7 @@ func _on_graft_requested() -> void:
 func _on_altar_left() -> void:
 	run.leave_event()
 	_close_altar()
-	_new_combat()
+	_after_event()
 
 
 func _close_altar() -> void:
@@ -1096,7 +1140,7 @@ func _on_chest_card_clicked(node: Card3D) -> void:
 	_close_chest()
 	_busy = false
 	run.leave_event()
-	_new_combat()
+	_after_event()
 
 
 func _close_chest() -> void:
@@ -1631,6 +1675,8 @@ func _hint() -> String:
 		return "Zone terminée !"
 	if run.stage == ZoneRun.Stage.CARD_CREATION:
 		return "Défaite : la maison reprend ce qu'elle t'a prêté…"
+	if run.stage == ZoneRun.Stage.SHORTCUT_OFFER:
+		return "L'hermine connaît un raccourci…"
 	if combat.phase != Combat.Phase.ENDED:
 		return input.hint()
 	if combat.outcome == Balance.Outcome.PLAYER_WON:
@@ -2343,6 +2389,35 @@ func _build_hud() -> void:
 	_creation_panel.selection_changed.connect(_update_forge)
 	_creation_panel.create_requested.connect(_on_create_requested)
 	root.add_child(_creation_panel)
+
+	_shortcut_panel = _panel()
+	_shortcut_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_shortcut_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_shortcut_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_shortcut_panel.visible = false
+	root.add_child(_shortcut_panel)
+	var shortcut_box := VBoxContainer.new()
+	shortcut_box.add_theme_constant_override("separation", 12)
+	_shortcut_panel.add_child(shortcut_box)
+	var question := Label.new()
+	question.text = "Prendre le raccourci de l'hermine ?\nUn coffre, un autel, puis directement le mini-boss."
+	question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	question.add_theme_font_size_override("font_size", 20)
+	shortcut_box.add_child(question)
+	var choices := HBoxContainer.new()
+	choices.alignment = BoxContainer.ALIGNMENT_CENTER
+	choices.add_theme_constant_override("separation", 16)
+	shortcut_box.add_child(choices)
+	var yes := Button.new()
+	yes.text = "Oui, le raccourci"
+	yes.pressed.connect(_on_shortcut_chosen.bind(true))
+	_style_button(yes, Color(0.3, 0.62, 0.3), 20)
+	choices.add_child(yes)
+	var no := Button.new()
+	no.text = "Non, je recommence la pièce"
+	no.pressed.connect(_on_shortcut_chosen.bind(false))
+	_style_button(no, Color(0.45, 0.4, 0.36), 20)
+	choices.add_child(no)
 
 	_shop = ShopPanel.new()
 	_shop.visible = false

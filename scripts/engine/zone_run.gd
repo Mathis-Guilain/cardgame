@@ -11,7 +11,8 @@ extends RefCounted
 ##   début de la zone, les cartes gagnées dans la zone partent, −50 % d'argent,
 ##   deck complété jusqu'à 10 cartes avec des cartes de départ. Puis événement
 ##   spécial : création d'une carte (ATK d'une carte, PV d'une autre, sigils d'une
-##   troisième), que le joueur nomme et garde toujours.
+##   troisième), que le joueur nomme et garde toujours. À partir de la 3e défaite
+##   dans la zone, l'hermine propose un raccourci : coffre, autel, puis le mini-boss.
 ##   Victoire contre le mini-boss : la carte de récompense (l'hermine) rejoint le deck.
 ##
 ## Zones 2 à 6 (section 5) : entre deux combats, le joueur choisit entre 2 événements
@@ -22,7 +23,7 @@ extends RefCounted
 signal stage_changed(stage: int)
 signal money_changed(money: int)
 
-enum Stage { COMBAT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR, UPGRADE, CARD_CREATION }
+enum Stage { COMBAT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR, UPGRADE, CARD_CREATION, SHORTCUT_OFFER }
 enum UpgradeStat { ATTACK, HEALTH }
 
 ## Événements possibles entre deux combats (zones 2 à 6).
@@ -35,6 +36,9 @@ const GUARANTEED_EVENTS: Array[int] = [EventType.ALTAR, EventType.UPGRADE]
 
 ## Après une défaite avec pénalités, le deck est complété jusqu'à ce nombre de cartes.
 const DECK_MINIMUM: int = 10
+
+## À partir de ce nombre de défaites dans la zone, l'hermine propose le raccourci.
+const SHORTCUT_DEFEATS: int = 3
 
 ## Longueur maximum du nom d'une carte créée.
 const NAME_MAX_LENGTH: int = 20
@@ -66,6 +70,8 @@ var gained_this_zone: Array[CardData] = []
 var starter_cards: Array[CardData] = []
 ## Nombre de défaites avec pénalités dans cette zone.
 var zone_defeats: int = 0
+## Vrai pendant le raccourci (coffre puis autel, avant le mini-boss).
+var on_shortcut: bool = false
 ## Ce que la dernière défaite a coûté (pour l'affichage).
 var last_defeat_money_lost: int = 0
 var last_defeat_cards_lost: Array[CardData] = []
@@ -202,8 +208,29 @@ func create_card(attack_index: int, health_index: int, sigil_index: int, card_na
 		return null
 	var card: CardData = preview_created_card(attack_index, health_index, sigil_index, card_name)
 	deck.append(card)
-	_set_stage(Stage.COMBAT)
+	if zone_defeats >= SHORTCUT_DEFEATS:
+		_set_stage(Stage.SHORTCUT_OFFER)
+	else:
+		_set_stage(Stage.COMBAT)
 	return card
+
+
+## Raccourci accepté : on saute les combats normaux ; un coffre, puis un autel,
+## puis le mini-boss.
+func accept_shortcut() -> bool:
+	if stage != Stage.SHORTCUT_OFFER:
+		return false
+	on_shortcut = true
+	_open_chest()
+	return true
+
+
+## Raccourci refusé : on recommence la zone normalement (il sera reproposé à la défaite suivante).
+func refuse_shortcut() -> bool:
+	if stage != Stage.SHORTCUT_OFFER:
+		return false
+	_set_stage(Stage.COMBAT)
+	return true
 
 
 func _valid_index(index: int) -> bool:
@@ -232,7 +259,7 @@ func _remove_from_deck(index: int) -> void:
 
 ## Nombre de combats normaux gagnés (= lumières allumées).
 func combats_won() -> int:
-	if stage == Stage.COMBAT or stage == Stage.CARD_CREATION:
+	if stage == Stage.COMBAT or stage == Stage.CARD_CREATION or stage == Stage.SHORTCUT_OFFER or on_shortcut:
 		return encounter_index
 	return mini(encounter_index + 1, zone.encounters.size())
 
@@ -452,6 +479,15 @@ func leave_event() -> void:
 	chest_offer.clear()
 	chest_taken = null
 	event_choices.clear()
+	if on_shortcut:
+		if stage == Stage.CHEST:
+			grafted_this_visit = false
+			_set_stage(Stage.ALTAR)
+			return
+		on_shortcut = false
+		encounter_index = zone.encounters.size()  # droit au mini-boss
+		_set_stage(Stage.COMBAT)
+		return
 	encounter_index += 1
 	_set_stage(Stage.COMBAT)
 

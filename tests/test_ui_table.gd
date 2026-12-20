@@ -631,3 +631,57 @@ func test_ermine_explains_only_the_first_defeat() -> void:
 	check(panel.visible, "la création s'ouvre directement")
 	check(not table._zone_done_panel.visible, "pas de fin de zone par erreur")
 	table.queue_free()
+
+
+## Défaite dans une zone dure, dialogue passé, carte créée avec la 1re carte du deck.
+func lose_and_create_on_table(table: Node3D) -> void:
+	force_end(table, false)
+	while table._dialogue.visible:
+		table._dialogue.advance()
+	var panel: CreationPanel = table._creation_panel
+	for i: int in 3:
+		panel.click_card(0)
+	panel.set_card_name("Truc")
+	panel.create_requested.emit()
+
+
+func test_shortcut_on_the_table() -> void:
+	var table := open_table()
+	var hard_zone := (table.ZONE_1 as ZoneData).duplicate() as ZoneData
+	hard_zone.defeat_resets_zone = true
+	var no_cards: Array[CardData] = []
+	table._new_run(hard_zone, no_cards, 0)
+	lose_and_create_on_table(table)
+	lose_and_create_on_table(table)
+	check(not table._dialogue.visible and not table._shortcut_panel.visible, "2e défaite : pas de raccourci")
+	lose_and_create_on_table(table)
+	check(table._dialogue.visible, "3e défaite : l'hermine parle du raccourci")
+	while table._dialogue.visible:
+		table._dialogue.advance()
+	check(table._shortcut_panel.visible, "puis le choix oui / non")
+	table._on_shortcut_chosen(true)
+	check(not table._shortcut_panel.visible, "le choix disparaît")
+	check_eq(table.run.stage, ZoneRun.Stage.CHEST, "un coffre")
+	check(table._chest.visible, "le coffre est sur la table")
+	table._on_chest_card_clicked(table._chest_cards[0])
+	check(table._altar_panel.visible and table._altar.visible, "puis l'autel")
+	table._altar_panel.left.emit()
+	check(table.run.is_boss_fight(), "puis le mini-boss")
+	check_eq(table.combat.phase, Combat.Phase.DRAW, "le combat commence")
+	table.queue_free()
+
+
+func test_refusing_the_shortcut_restarts_the_zone() -> void:
+	var table := open_table()
+	var hard_zone := (table.ZONE_1 as ZoneData).duplicate() as ZoneData
+	hard_zone.defeat_resets_zone = true
+	var no_cards: Array[CardData] = []
+	table._new_run(hard_zone, no_cards, 0)
+	for i: int in 3:
+		lose_and_create_on_table(table)
+	while table._dialogue.visible:
+		table._dialogue.advance()
+	table._on_shortcut_chosen(false)
+	check_eq(table.run.encounter_index, 0, "refusé : premier combat de la zone")
+	check_eq(table.combat.phase, Combat.Phase.DRAW, "le combat commence")
+	table.queue_free()

@@ -292,3 +292,44 @@ func test_lights_are_off_after_a_hard_defeat() -> void:
 	check_eq(run.combats_won(), 1, "une lumière allumée")
 	finish_current(run, false)
 	check_eq(run.combats_won(), 0, "après la défaite, toutes les lumières sont éteintes")
+
+
+## Défaite dans une zone dure, puis création d'une carte avec les 3 premières cartes.
+func lose_and_create(run: ZoneRun) -> void:
+	finish_current(run, false)
+	run.create_card(0, 0, 0, "Truc")
+
+
+func test_shortcut_offered_from_the_third_defeat() -> void:
+	var run := new_hard_run(0)
+	lose_and_create(run)
+	check_eq(run.stage, ZoneRun.Stage.COMBAT, "1re défaite : pas de raccourci")
+	lose_and_create(run)
+	check_eq(run.stage, ZoneRun.Stage.COMBAT, "2e défaite : pas de raccourci")
+	lose_and_create(run)
+	check_eq(run.stage, ZoneRun.Stage.SHORTCUT_OFFER, "3e défaite : l'hermine propose le raccourci")
+	check(run.refuse_shortcut(), "on peut refuser")
+	check_eq(run.stage, ZoneRun.Stage.COMBAT, "refusé : on recommence la zone")
+	check_eq(run.encounter_index, 0, "au premier combat")
+	lose_and_create(run)
+	check_eq(run.stage, ZoneRun.Stage.SHORTCUT_OFFER, "reproposé à la défaite suivante")
+
+
+func test_shortcut_goes_chest_then_altar_then_boss() -> void:
+	var run := new_hard_run(0)
+	for i: int in 3:
+		lose_and_create(run)
+	check(run.accept_shortcut(), "raccourci accepté")
+	check_eq(run.stage, ZoneRun.Stage.CHEST, "d'abord un coffre")
+	var card: CardData = run.chest_offer[0]
+	run.take_chest_card(card)
+	run.leave_event()
+	check_eq(run.stage, ZoneRun.Stage.ALTAR, "puis un autel")
+	check(not run.grafted_this_visit, "une greffe possible à l'autel")
+	run.leave_event()
+	check_eq(run.stage, ZoneRun.Stage.COMBAT, "puis un combat")
+	check(run.is_boss_fight(), "directement contre le mini-boss")
+	check(not run.on_shortcut, "le raccourci est fini")
+	check(run.gained_this_zone.has(card), "la carte du coffre est gagnée dans la zone")
+	finish_current(run, true)
+	check_eq(run.stage, ZoneRun.Stage.ZONE_DONE, "boss battu : zone terminée")

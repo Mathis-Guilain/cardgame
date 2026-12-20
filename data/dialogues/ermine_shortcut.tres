@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/dialogue_data.gd" id="1_dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Bon. Ça fait plusieurs fois qu'on se fait sortir de cette pièce. Je commence à connaître le papier peint par cœur."
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Je connais un passage par derrière. On évite tous ces gens, on fouille un coffre, on passe par l'autel… et on va directement voir le patron de la pièce."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Pas de bonbons à gagner en route, par contre. Alors, on prend le raccourci ?"
+
+[resource]
+script = ExtResource("1_dialogue")
+lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2")])
