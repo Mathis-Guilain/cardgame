@@ -562,3 +562,44 @@ func test_hovering_a_card_shows_a_big_preview() -> void:
 	table._on_card_hovered(table._nodes[goblin], false)
 	check(not preview.visible, "la souris part : l'aperçu disparaît")
 	table.queue_free()
+
+
+func test_card_creation_after_a_hard_defeat() -> void:
+	var table := open_table()
+	var hard_zone := (table.ZONE_1 as ZoneData).duplicate() as ZoneData
+	hard_zone.defeat_resets_zone = true
+	var no_cards: Array[CardData] = []
+	table._new_run(hard_zone, no_cards, 10)
+	force_end(table, false)
+	var panel: CreationPanel = table._creation_panel
+	check(panel.visible and table._forge.visible, "la création de carte s'ouvre après la défaite")
+	check(table._choice_nodes.size() > 0, "le deck est posé sur la table")
+	check(panel._intro_label.text.contains("Tu perds 5 bonbons"), "la défaite explique la perte d'argent")
+	var goblin: int = -1
+	var knight: int = -1
+	for i: int in table.run.deck.size():
+		if table.run.deck[i].id == &"goblin" and goblin == -1:
+			goblin = i
+		if table.run.deck[i].id == &"pan_knight" and knight == -1:
+			knight = i
+	panel.click_card(goblin)
+	panel.click_card(knight)
+	check(not panel.can_create(), "il manque la carte des sigils")
+	panel.click_card(knight)
+	check_eq(table._forge_cards[2] != null, true, "les 3 places sont remplies")
+	check(not panel.can_create(), "pas encore de nom")
+	check(panel._create_button.disabled, "« Créer » grisé sans nom")
+	panel.set_card_name("Gobelier")
+	check(panel.can_create(), "prête")
+	check_eq(table._forge_result._name_label.text, "Gobelier", "l'aperçu porte le nom")
+	var size_before: int = table.run.deck.size()
+	panel.create_requested.emit()
+	check_eq(table.run.deck.size(), size_before + 1, "la carte rejoint le deck")
+	var created: CardData = table.run.deck[table.run.deck.size() - 1]
+	check_eq(created.display_name, "Gobelier", "nommée")
+	check_eq(created.attack, 1, "ATK du Gobelin")
+	check_eq(created.health, 3, "PV du Chevalier")
+	check(not panel.visible and not table._forge.visible, "la scène se ferme")
+	check_eq(table.run.encounter_index, 0, "retour au premier combat")
+	check_eq(table.combat.phase, Combat.Phase.DRAW, "le combat commence")
+	table.queue_free()

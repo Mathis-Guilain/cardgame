@@ -44,6 +44,9 @@ extends Resource
 ## Sigils greffés à l'autel (ils sont aussi dans `sigils`).
 @export var grafted_sigils: Array[SigilData] = []
 
+## Vrai pour une carte créée par le joueur après une défaite (zones 2 à 6).
+@export var is_created: bool = false
+
 ## Pour une version étrange : la carte d'origine (pas sauvegardé).
 var original: CardData = null
 

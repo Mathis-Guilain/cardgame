@@ -111,6 +111,8 @@ func show_card(card: CardInstance, attack: int = -1, body: Color = Card3D.COLOR_
 		extra.append("[Gelé] ne fera rien à son prochain tour.")
 	if card.is_weak_copy:
 		extra.append("[Version faible] invoquée par Fils à papa.")
+	if data.is_created:
+		extra.append("Créée par toi après une défaite.")
 	if not data.can_be_sacrificed:
 		extra.append("Ne peut pas être sacrifiée.")
 	_extra_label.text = "\n".join(extra)

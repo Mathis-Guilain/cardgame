@@ -9,7 +9,9 @@ extends RefCounted
 ##   Défaite en zone 1 : aucune pénalité, on rejoue le même combat.
 ##   Défaite dans les zones 2 à 6 (zone.defeat_resets_zone, section 6) : retour au
 ##   début de la zone, les cartes gagnées dans la zone partent, −50 % d'argent,
-##   deck complété jusqu'à 10 cartes avec des cartes de départ.
+##   deck complété jusqu'à 10 cartes avec des cartes de départ. Puis événement
+##   spécial : création d'une carte (ATK d'une carte, PV d'une autre, sigils d'une
+##   troisième), que le joueur nomme et garde toujours.
 ##   Victoire contre le mini-boss : la carte de récompense (l'hermine) rejoint le deck.
 ##
 ## Zones 2 à 6 (section 5) : entre deux combats, le joueur choisit entre 2 événements
@@ -20,7 +22,7 @@ extends RefCounted
 signal stage_changed(stage: int)
 signal money_changed(money: int)
 
-enum Stage { COMBAT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR, UPGRADE }
+enum Stage { COMBAT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR, UPGRADE, CARD_CREATION }
 enum UpgradeStat { ATTACK, HEALTH }
 
 ## Événements possibles entre deux combats (zones 2 à 6).
@@ -33,6 +35,9 @@ const GUARANTEED_EVENTS: Array[int] = [EventType.ALTAR, EventType.UPGRADE]
 
 ## Après une défaite avec pénalités, le deck est complété jusqu'à ce nombre de cartes.
 const DECK_MINIMUM: int = 10
+
+## Longueur maximum du nom d'une carte créée.
+const NAME_MAX_LENGTH: int = 20
 
 ## Nombre maximum de sigils sur une carte (autel).
 const MAX_SIGILS: int = 3
@@ -121,7 +126,9 @@ func finish_combat(combat: Combat) -> void:
 		defeats_on_current += 1
 		if zone.defeat_resets_zone:
 			_apply_defeat_penalties()
-		stage_changed.emit(stage)  # zone 1 : même combat ; sinon : retour au premier combat
+			_set_stage(Stage.CARD_CREATION)
+			return
+		stage_changed.emit(stage)  # zone 1 : même combat, on recommence
 		return
 	defeats_on_current = 0
 	_add_money(zone.win_bonus + combat.money_earned())
@@ -155,6 +162,52 @@ func _apply_defeat_penalties() -> void:
 	encounter_index = 0
 	defeats_on_current = 0
 	offered_events.clear()
+
+
+## Création de carte (après une défaite) : vrai si les 3 cartes sources existent et
+## que le nom n'est pas vide (au plus NAME_MAX_LENGTH caractères).
+func can_create_card(attack_index: int, health_index: int, sigil_index: int, card_name: String) -> bool:
+	var trimmed: String = card_name.strip_edges()
+	return stage == Stage.CARD_CREATION \
+		and _valid_index(attack_index) and _valid_index(health_index) and _valid_index(sigil_index) \
+		and trimmed != "" and trimmed.length() <= NAME_MAX_LENGTH
+
+
+## La carte qui serait créée (sans l'ajouter au deck) : sert aussi à l'aperçu.
+## ATK et PV actuels (améliorations comprises), tous les sigils de la 3e carte,
+## coût = le plus élevé des 3. Les cartes sources restent dans le deck.
+func preview_created_card(attack_index: int, health_index: int, sigil_index: int, card_name: String) -> CardData:
+	var card := CardData.new()
+	card.id = &"created"
+	card.display_name = card_name.strip_edges()
+	card.is_created = true
+	card.attack = deck[attack_index].attack if _valid_index(attack_index) else 0
+	card.health = deck[health_index].health if _valid_index(health_index) else 1
+	var sigils: Array[SigilData] = []
+	if _valid_index(sigil_index):
+		sigils = deck[sigil_index].sigils.duplicate()
+	card.sigils = sigils
+	var cost: int = 0
+	for index: int in [attack_index, health_index, sigil_index]:
+		if _valid_index(index):
+			cost = maxi(cost, deck[index].sacrifice_cost)
+	card.sacrifice_cost = cost
+	return card
+
+
+## Crée la carte et l'ajoute au deck ; elle n'est jamais perdue (pas « gagnée dans la zone »).
+## Puis le combat reprend au début de la zone.
+func create_card(attack_index: int, health_index: int, sigil_index: int, card_name: String) -> CardData:
+	if not can_create_card(attack_index, health_index, sigil_index, card_name):
+		return null
+	var card: CardData = preview_created_card(attack_index, health_index, sigil_index, card_name)
+	deck.append(card)
+	_set_stage(Stage.COMBAT)
+	return card
+
+
+func _valid_index(index: int) -> bool:
+	return index >= 0 and index < deck.size()
 
 
 ## Remplace la carte n° `index` du deck par sa copie modifiée (greffe, amélioration).

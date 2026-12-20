@@ -72,6 +72,12 @@ const COUNTER_SLOTS_X: Array[float] = [-1.35, -0.55, 0.25]
 const GOLDEN_SLOT_X: float = 1.3
 const COUNTER_DEPTH: float = 1.4
 const BIN_POS := Vector3(2.05, 0, 1.0)
+## Création de carte : plateau du fond, avec 3 places (ATK, PV, sigils) et le résultat.
+const FORGE_POS := Vector3(0, 0, -0.55)
+const FORGE_TOP: float = 0.2
+const FORGE_SLOTS_X: Array[float] = [-1.7, -0.95, -0.2]
+const FORGE_RESULT_X: float = 1.05
+const ROLE_COLORS: Array[Color] = [Color(1.0, 0.45, 0.3), Color(0.45, 0.95, 0.45), Color(0.45, 0.7, 1.0)]
 const BENCH_TOP: float = 0.3
 ## Rotation du marteau : levé, puis frappant la carte.
 const HAMMER_UP: float = -55.0
@@ -145,6 +151,11 @@ var _chest: Node3D
 var _chest_lid: Node3D
 var _altar: Node3D
 var _altar_panel: AltarPanel
+var _creation_panel: CreationPanel
+var _forge: Node3D
+## Copies des 3 cartes choisies, posées sur leurs places, et la carte en train de naître.
+var _forge_cards: Array[Card3D] = [null, null, null]
+var _forge_result: Card3D
 var _bench: Node3D
 var _hammer: Node3D
 var _upgrade_panel: UpgradePanel
@@ -186,7 +197,7 @@ func _ready() -> void:
 	_build_world()
 	_build_hud()
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var demo: bool = args.has("--demo") or args.has("--demo-boss") or args.has("--demo-outro") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade") or args.has("--demo-pile") or args.has("--demo-scale")
+	var demo: bool = args.has("--demo") or args.has("--demo-boss") or args.has("--demo-outro") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade") or args.has("--demo-pile") or args.has("--demo-scale") or args.has("--demo-defeat")
 	if demo:
 		instant = true
 	if args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade"):
@@ -258,6 +269,26 @@ func _ready() -> void:
 		_show_balance(2, before)
 		instant = false
 		_animate_balance(5, after)
+	elif args.has("--demo-defeat"):
+		# Défaite dans une zone « dure » (comme les zones 2 à 6, qui n'existent pas encore) :
+		# on gagne un combat, on achète une carte, puis on perd → création de carte.
+		var hard_zone := ZONE_1.duplicate() as ZoneData
+		hard_zone.defeat_resets_zone = true
+		_new_run(hard_zone, [], 10)
+		combat.board.balance.add_player_damage(Balance.WIN_GAP)
+		combat._check_end()
+		_run_queue()
+		_on_continue_pressed()
+		var forced_shop: Array[int] = [ZoneRun.EventType.SHOP]
+		run.event_choices = forced_shop
+		_on_event_chosen(ZoneRun.EventType.SHOP)
+		_on_shop_card_clicked(_shop_cards[0])
+		_on_shop_left()
+		combat.board.balance.add_enemy_damage(Balance.WIN_GAP)
+		combat._check_end()
+		_run_queue()
+		_on_continue_pressed()
+		instant = false
 	elif args.has("--demo-pile"):
 		# Capture d'écran : la fenêtre du deck, au début du premier combat.
 		open_pile("deck")
@@ -326,6 +357,7 @@ func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int =
 	_zone_done_panel.visible = false
 	_event_panel.visible = false
 	_close_shop()
+	_close_forge()
 	_close_chest()
 	_close_altar()
 	_close_bench()
@@ -384,6 +416,12 @@ func _on_continue_pressed() -> void:
 			_end_label.visible = false
 			_event_panel.open(run)
 			_refresh_hud()
+		ZoneRun.Stage.CARD_CREATION:
+			_end_label.visible = false
+			journal.add("Défaite : retour au début de la zone.")
+			if run.last_defeat_money_lost > 0:
+				journal.add("−%d %s." % [run.last_defeat_money_lost, run.zone.currency_name])
+			_open_forge_scene()
 		ZoneRun.Stage.ZONE_DONE:
 			_end_label.visible = false
 			_play_outro()
@@ -586,6 +624,11 @@ func _refresh_choices() -> void:
 			if index == _upgrade_panel.card_index:
 				color = COLOR_SELECTED
 			can_pick = _upgrade_panel.can_pick(index)
+		elif _creation_panel.visible:
+			var role: int = _creation_panel.role_of(index)
+			if role != -1:
+				color = ROLE_COLORS[role]
+			can_pick = _creation_panel.can_pick(index) or role != -1
 		elif _shop.visible:
 			if _shop.to_remove != null and run.deck[index] == _shop.to_remove:
 				color = COLOR_SACRIFICE
@@ -602,6 +645,8 @@ func _on_choice_clicked(node: Card3D) -> void:
 		_altar_panel.click_card(index)
 	elif _upgrade_panel.visible:
 		_upgrade_panel.click_card(index)
+	elif _creation_panel.visible:
+		_creation_panel.click_card(index)
 	elif _shop.visible and _shop.can_pick(index):
 		_shop.select_to_remove(run.deck[index])
 		_refresh_choices()
@@ -738,6 +783,76 @@ func _close_shop() -> void:
 	_shop_cards.clear()
 	_price_tags.clear()
 	_clear_choices()
+
+
+# --- Création de carte (après une défaite, zones 2 à 6) -------------------------
+
+func _open_forge_scene() -> void:
+	for node: Card3D in _nodes.values():
+		node.visible = false
+	_forge.visible = true
+	_creation_panel.open(run)
+	_lay_out_choices()
+	_update_forge()
+
+
+## Pose les cartes choisies sur leurs places et montre la carte qui va naître.
+func _update_forge() -> void:
+	if not _creation_panel.visible:
+		return
+	var picks: Array[int] = _creation_panel.picks
+	for role: int in 3:
+		var target: Vector3 = FORGE_POS + Vector3(FORGE_SLOTS_X[role], FORGE_TOP, 0.05)
+		_forge_cards[role] = _place_deck_card(_forge_cards[role], picks[role], target)
+		if _forge_cards[role] != null:
+			_forge_cards[role].set_highlight(ROLE_COLORS[role])
+	var shown_name: String = _creation_panel.card_name().strip_edges()
+	var preview: CardData = run.preview_created_card(picks[0], picks[1], picks[2], shown_name if shown_name != "" else "???")
+	if _forge_result == null:
+		_forge_result = Card3D.new()
+		_forge_result.instant = instant
+		add_child(_forge_result)
+		_forge_result.hovered.connect(_on_card_hovered)
+		_forge_result.position = FORGE_POS + Vector3(FORGE_RESULT_X, FORGE_TOP + 0.6, 0.05)
+		_forge_result.move_to(FORGE_POS + Vector3(FORGE_RESULT_X, FORGE_TOP, 0.05))
+	_forge_result.show_card(CardInstance.new(preview), P, false, preview.attack)
+	_forge_result.set_highlight(COLOR_SELECTED if _creation_panel.can_create() else Color.TRANSPARENT)
+	_refresh_choices()
+	_refresh_hud()
+
+
+func _on_create_requested() -> void:
+	if _busy:
+		return
+	var picks: Array[int] = _creation_panel.picks
+	var card: CardData = run.create_card(picks[0], picks[1], picks[2], _creation_panel.card_name())
+	if card == null:
+		return
+	journal.add("« %s » rejoint ton deck (ATK %d, PV %d)." % [card.display_name, card.attack, card.health])
+	if not instant and _forge_result != null:
+		_busy = true
+		var pulse: Tween = create_tween()
+		pulse.tween_property(_forge_result, "scale", Vector3(1.4, 1.4, 1.4), Tempo.of(0.25)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		pulse.tween_property(_forge_result, "scale", Vector3.ONE, Tempo.of(0.3))
+		await pulse.finished
+		await _forge_result.leave_to(DECK_POS).finished
+		_forge_result = null
+		_busy = false
+	_close_forge()
+	_new_combat()
+
+
+func _close_forge() -> void:
+	_clear_choices()
+	_creation_panel.visible = false
+	_forge.visible = false
+	for role: int in 3:
+		if _forge_cards[role] != null:
+			_forge_cards[role].queue_free()
+		_forge_cards[role] = null
+	if _forge_result != null:
+		_forge_result.queue_free()
+	_forge_result = null
 
 
 # --- Autel de sacrifice --------------------------------------------------------
@@ -1420,6 +1535,8 @@ func _hint() -> String:
 		return "Établi : clique une de tes cartes posées sur la table, puis son ATK ou ses PV, en doré sur l'établi."
 	if _altar_panel.visible:
 		return "Autel : clique la carte à sacrifier, puis celle qui reçoit le sigil, puis « Greffer »."
+	if _creation_panel.visible:
+		return "Création : clique la carte qui donne l'attaque, puis celle des PV, puis celle des sigils, et nomme ta carte."
 	if _shop.visible:
 		return "Boutique : clique une carte du comptoir pour l'acheter (prix sur l'étiquette), ou la poubelle pour jeter une carte."
 	if _zone_done_panel.visible:
@@ -1428,6 +1545,8 @@ func _hint() -> String:
 		return input.hint()
 	if combat.outcome == Balance.Outcome.PLAYER_WON:
 		return "Victoire ! %s Clique « Continuer »." % _win_money_text()
+	if run.zone.defeat_resets_zone:
+		return "Défaite… Clique « Continuer » : tu repars au début de la zone."
 	return "Défaite… Pas grave : clique « Continuer » pour rejouer ce combat."
 
 
@@ -1565,6 +1684,7 @@ func _build_world() -> void:
 	_build_altar()
 	_build_bench()
 	_build_counter()
+	_build_forge()
 	_pile_display = PileDisplay.new()
 	_pile_display.on_hover = _on_card_hovered
 	add_child(_pile_display)
@@ -1719,6 +1839,41 @@ func _build_dial() -> void:
 	_needle.add_child(tip)
 	var hub := _box(Vector3(0.06, 0.06, 0.03), Color(0.7, 0.6, 0.3))
 	_needle.add_child(hub)
+
+
+## Plateau de la création : trois places marquées ATK, PV et Sigils, une flèche,
+## et la place de la carte qui naît.
+func _build_forge() -> void:
+	_forge = Node3D.new()
+	_forge.position = FORGE_POS
+	_forge.visible = false
+	add_child(_forge)
+	var board := _box(Vector3(4.0, FORGE_TOP, 1.25), Color(0.2, 0.14, 0.22))
+	board.position = Vector3(0.1, FORGE_TOP / 2.0, 0.05)
+	_forge.add_child(board)
+	var titles: Array[String] = ["ATK", "PV", "Sigils"]
+	for role: int in 3:
+		var slot := _box(Vector3(Card3D.WIDTH + 0.08, 0.01, Card3D.LENGTH + 0.08), ROLE_COLORS[role].darkened(0.5))
+		slot.position = Vector3(FORGE_SLOTS_X[role], FORGE_TOP, 0.05)
+		_forge.add_child(slot)
+		_forge.add_child(_forge_label(titles[role], Vector3(FORGE_SLOTS_X[role], FORGE_TOP + 0.01, -0.5), ROLE_COLORS[role]))
+	_forge.add_child(_forge_label("→", Vector3((FORGE_SLOTS_X[2] + FORGE_RESULT_X) / 2.0, FORGE_TOP + 0.01, 0.05), Color(1.0, 0.9, 0.7), 90))
+	var result_slot := _box(Vector3(Card3D.WIDTH + 0.12, 0.01, Card3D.LENGTH + 0.12), Color(0.55, 0.45, 0.15))
+	result_slot.position = Vector3(FORGE_RESULT_X, FORGE_TOP, 0.05)
+	_forge.add_child(result_slot)
+	_forge.add_child(_forge_label("Nouvelle carte", Vector3(FORGE_RESULT_X, FORGE_TOP + 0.01, -0.5), COLOR_SELECTED))
+
+
+func _forge_label(text: String, at: Vector3, color: Color, font_size: int = 40) -> Label3D:
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = font_size
+	label.pixel_size = 0.004
+	label.outline_size = 8
+	label.modulate = color
+	label.rotation_degrees = Vector3(-90, 0, 0)
+	label.position = at
+	return label
 
 
 ## Comptoir de la boutique (une caisse en bois) et poubelle cliquable à sa droite.
@@ -2092,6 +2247,12 @@ func _build_hud() -> void:
 	_altar_panel.graft_requested.connect(_on_graft_requested)
 	_altar_panel.left.connect(_on_altar_left)
 	root.add_child(_altar_panel)
+
+	_creation_panel = CreationPanel.new()
+	_creation_panel.visible = false
+	_creation_panel.selection_changed.connect(_update_forge)
+	_creation_panel.create_requested.connect(_on_create_requested)
+	root.add_child(_creation_panel)
 
 	_shop = ShopPanel.new()
 	_shop.visible = false

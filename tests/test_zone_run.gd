@@ -164,7 +164,7 @@ func test_defeat_sends_back_to_zone_start_and_halves_money() -> void:
 	check_eq(run.encounter_index, 2, "troisième combat")
 	finish_current(run, false)
 	check_eq(run.encounter_index, 0, "retour au premier combat de la zone")
-	check_eq(run.stage, ZoneRun.Stage.COMBAT, "on rejoue")
+	check_eq(run.stage, ZoneRun.Stage.CARD_CREATION, "d'abord la création de carte")
 	check_eq(run.money, 4, "7 → on perd 3 (50 % arrondi en bas)")
 	check_eq(run.last_defeat_money_lost, 3, "perte retenue pour l'affichage")
 	check_eq(run.zone_defeats, 1, "une défaite comptée")
@@ -233,3 +233,53 @@ func test_defeat_refills_deck_to_ten_with_starter_cards() -> void:
 	for card: CardData in run.last_defeat_cards_added:
 		check(run.starter_cards.has(card), "%s vient du deck de départ" % card.display_name)
 	check_eq(run.money, 0, "pas d'argent : rien à perdre")
+
+
+func index_of(run: ZoneRun, id: StringName) -> int:
+	for i: int in run.deck.size():
+		if run.deck[i].id == id:
+			return i
+	return -1
+
+
+func test_defeat_opens_card_creation() -> void:
+	var run := new_hard_run(0)
+	finish_current(run, false)
+	check_eq(run.stage, ZoneRun.Stage.CARD_CREATION, "après la défaite : création de carte")
+	var mage: int = index_of(run, &"little_mage")
+	var knight: int = index_of(run, &"pan_knight")
+	var crab: int = index_of(run, &"clumsy_archer")
+	check(mage >= 0 and knight >= 0 and crab >= 0, "cartes de départ trouvées")
+	check(not run.can_create_card(mage, knight, crab, "   "), "nom vide refusé")
+	check(not run.can_create_card(mage, knight, crab, "Un nom bien trop long pour une carte"), "nom trop long refusé")
+	check(not run.can_create_card(-1, knight, crab, "Bob"), "il faut les 3 cartes")
+	var size_before: int = run.deck.size()
+	var card: CardData = run.create_card(mage, knight, crab, "  Bob  ")
+	check(card != null, "carte créée")
+	check_eq(card.display_name, "Bob", "nommée (espaces retirés)")
+	check_eq(card.attack, run.deck[mage].attack, "ATK de la 1re carte")
+	check_eq(card.health, run.deck[knight].health, "PV de la 2e")
+	check_eq(card.sigils, run.deck[crab].sigils, "sigils de la 3e")
+	var cost: int = maxi(run.deck[mage].sacrifice_cost, maxi(run.deck[knight].sacrifice_cost, run.deck[crab].sacrifice_cost))
+	check_eq(card.sacrifice_cost, cost, "coût : le plus élevé des 3")
+	check_eq(run.deck.size(), size_before + 1, "les 3 cartes sources restent")
+	check(card.is_created, "marquée comme créée")
+	check_eq(run.stage, ZoneRun.Stage.COMBAT, "puis on rejoue la zone")
+	check_eq(run.encounter_index, 0, "depuis le premier combat")
+
+
+func test_created_card_uses_upgraded_stats_and_is_always_kept() -> void:
+	var run := new_hard_run(0)
+	finish_current(run, true)
+	var forced: Array[int] = [ZoneRun.EventType.UPGRADE]
+	run.event_choices = forced
+	run.choose_event(ZoneRun.EventType.UPGRADE)
+	var goblin: int = index_of(run, &"goblin")
+	run.upgrade(goblin, ZoneRun.UpgradeStat.ATTACK)
+	run.leave_event()
+	finish_current(run, false)
+	var card: CardData = run.create_card(goblin, goblin, goblin, "Gob")
+	check_eq(card.attack, 2, "ATK améliorée prise en compte (1 + 1)")
+	check(card.sigils.is_empty(), "pas de sigil si la carte source n'en a pas")
+	finish_current(run, false)
+	check(run.deck.has(card), "la carte créée est gardée après une nouvelle défaite")

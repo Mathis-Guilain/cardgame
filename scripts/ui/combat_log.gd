@@ -44,7 +44,7 @@ func _on_combat_ended(outcome: int) -> void:
 	if outcome == Balance.Outcome.PLAYER_WON:
 		add("VICTOIRE !")
 	else:
-		add("Défaite… Rejoue le combat !")
+		add("Défaite…")
 
 
 func _on_direct_damage(side: int, lane: int, amount: int) -> void:
