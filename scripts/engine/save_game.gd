@@ -78,6 +78,9 @@ static func to_dict(run: ZoneRun, flags: Dictionary) -> Dictionary:
 		"grafted_this_visit": run.grafted_this_visit,
 		"upgraded_this_visit": run.upgraded_this_visit,
 		"offered_events": run.offered_events.duplicate(),
+		"ally_joined": run.ally_joined,
+		"ally_met": run.ally_met,
+		"left_behind": _cards_to_list(run.left_behind),
 	}
 
 
@@ -115,6 +118,9 @@ static func from_dict(data: Dictionary) -> ZoneRun:
 	run.grafted_this_visit = bool(data.get("grafted_this_visit", false))
 	run.upgraded_this_visit = bool(data.get("upgraded_this_visit", false))
 	run.offered_events = _ints(data.get("offered_events", []))
+	run.ally_joined = bool(data.get("ally_joined", false))
+	run.ally_met = bool(data.get("ally_met", false))
+	run.left_behind = _cards_from_list(data.get("left_behind", []))
 	return run
 
 

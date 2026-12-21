@@ -245,3 +245,87 @@ func test_other_enemies_drop_nothing() -> void:
 	var combat := new_combat(deck_of(make_data(0, 1)))
 	combat.start()
 	check(combat.announced_fall.is_empty(), "pas de chute hors boss")
+
+
+# --- Sergent Boulon et choix après la voiture ------------------------------------
+
+func zone_2_run(encounter: int) -> ZoneRun:
+	var run := ZoneRun.new(zone_2(), load("res://data/decks/starter_deck.tres") as DeckData)
+	run.encounter_index = encounter
+	return run
+
+
+func finish(run: ZoneRun, player_wins: bool) -> void:
+	var combat: Combat = run.create_combat(load(TRASH_CARD) as CardData)
+	combat.start()
+	if player_wins:
+		combat.board.balance.add_player_damage(Balance.WIN_GAP)
+	else:
+		combat.board.balance.add_enemy_damage(Balance.WIN_GAP)
+	combat._check_end()
+	run.finish_combat(combat)
+
+
+func has_sergeant(run: ZoneRun) -> bool:
+	return run.deck.has(zone_2().ally_card)
+
+
+func test_sergeant_joins_after_combat_4() -> void:
+	var run := zone_2_run(2)
+	finish(run, true)
+	check_eq(run.stage, ZoneRun.Stage.EVENT_CHOICE, "combat 3 : pas encore")
+	run = zone_2_run(3)
+	finish(run, true)
+	check_eq(run.stage, ZoneRun.Stage.ALLY, "combat 4 : sa scène")
+	check(run.ally_scene() == run.zone.ally_dialogue, "première rencontre")
+	check(run.welcome_ally() and has_sergeant(run), "il rejoint le deck")
+	check_eq(run.stage, ZoneRun.Stage.EVENT_CHOICE, "puis les deux chemins")
+	check(not run.welcome_ally(), "une seule fois")
+	run.encounter_index = 4
+	run.stage = ZoneRun.Stage.COMBAT
+	finish(run, true)
+	check_eq(run.stage, ZoneRun.Stage.EVENT_CHOICE, "combat 5 : pas de deuxième Sergent")
+
+
+func test_sergeant_leaves_after_a_defeat_and_remembers() -> void:
+	var run := zone_2_run(3)
+	finish(run, true)
+	run.welcome_ally()
+	run.stage = ZoneRun.Stage.COMBAT
+	finish(run, false)
+	check(not has_sergeant(run), "il repart avec la défaite")
+	run = SaveGame.from_dict(JSON.parse_string(JSON.stringify(SaveGame.to_dict(run, {}))))
+	run.encounter_index = 3
+	run.stage = ZoneRun.Stage.COMBAT
+	finish(run, true)
+	check_eq(run.stage, ZoneRun.Stage.ALLY, "il revient après le combat 4")
+	check(run.ally_scene() == run.zone.ally_return_dialogue, "il se souvient (même après une sauvegarde)")
+
+
+func test_sergeant_comes_before_the_boss_with_the_shortcut() -> void:
+	var run := zone_2_run(0)
+	run.stage = ZoneRun.Stage.SHORTCUT_OFFER
+	run.accept_shortcut()
+	run.take_chest_card(run.chest_offer[0])
+	run.leave_event()
+	run.leave_event()
+	check_eq(run.stage, ZoneRun.Stage.ALLY, "après l'autel, sa scène")
+	run.welcome_ally()
+	check(run.stage == ZoneRun.Stage.COMBAT and run.is_boss_fight(), "puis la voiture")
+	check(has_sergeant(run), "il est dans le deck")
+
+
+func test_keep_one_enemy_after_the_car() -> void:
+	var run := zone_2_run(5)
+	finish(run, true)
+	check_eq(run.stage, ZoneRun.Stage.BOSS_CHOICE, "choix après la voiture")
+	var ids: Array[StringName] = []
+	for card: CardData in run.zone.boss_choice_cards:
+		ids.append(card.id)
+	check_eq(ids, [&"neighbors_cat", &"neighbor", &"mechanic"] as Array[StringName], "chat, voisin, mécano")
+	check(not run.take_boss_card(run.zone.ally_card), "rien d'autre")
+	check(run.take_boss_card(run.zone.boss_choice_cards[1]), "on garde le voisin")
+	check(run.deck.has(run.zone.boss_choice_cards[1]), "il est dans le deck")
+	check_eq(run.stage, ZoneRun.Stage.ZONE_DONE, "zone terminée")
+	var copy: ZoneRun = SaveGame.from_dict(SaveGame.to_dict(run, {}))
+	check_eq(copy.left_behind.size(), 2, "les deux autres sont retenus, même sauvegardés")

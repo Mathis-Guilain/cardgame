@@ -116,7 +116,7 @@ func test_whole_zone_through_table_with_a_purchase() -> void:
 	var dialogue: DialoguePanel = table._dialogue
 	check(dialogue.visible, "l'hermine prend la parole")
 	check(not table._zone_done_panel.visible, "le panneau de fin attend la fin du dialogue")
-	check(table._ermine_node != null, "la carte de l'hermine est sur la table")
+	check(table._guest_node != null, "la carte de l'hermine est sur la table")
 	var speakers: Array[String] = []
 	var guard: int = 0
 	while dialogue.visible and guard < 50:
@@ -445,6 +445,31 @@ func test_car_shadow_then_fall() -> void:
 	table._new_combat()
 	force_end(table, true)
 	check(not table._fall_shadow.visible, "pas d'ombre après le combat")
+	table.queue_free()
+
+
+func test_sergeant_scene_and_boss_choice_on_the_table() -> void:
+	var table := open_table()
+	table._new_run((table.ZONE_1 as ZoneData).next_zone)
+	table.run.encounter_index = 3
+	table._new_combat()
+	force_end(table, true)
+	check(table._dialogue.visible and table._guest_node != null, "le Sergent arrive sur la table")
+	table._dialogue.advance()
+	check(table._talking_card == table._guest_node and table._guest_node.is_raised(), "il parle au premier plan")
+	while table._dialogue.visible:
+		table._dialogue.advance()
+	check(table._paths.visible and table._guest_node == null, "puis les deux chemins")
+	table._close_paths()
+	table.run.stage = ZoneRun.Stage.COMBAT
+	table.run.encounter_index = 5
+	table._new_combat()
+	force_end(table, true)
+	check_eq(table._chest_cards.size(), 3, "3 cartes sur la table")
+	var before: int = table.run.deck.size()
+	table._on_boss_card_clicked(table._chest_cards[2])
+	check_eq(table.run.deck.size(), before + 1, "la carte choisie rejoint le deck")
+	check(table._chest_cards.is_empty() and table._zone_done_panel.visible, "puis la fin de zone")
 	table.queue_free()
 
 

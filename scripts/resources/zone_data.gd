@@ -35,6 +35,19 @@ extends Resource
 ## Carte ajoutée au deck après la victoire contre le mini-boss (zone 1 : l'hermine).
 @export var reward_card: CardData
 
+## Allié de la zone (zone 2 : Sergent Boulon) : il rejoint le deck après le combat
+## numéro `ally_after`. Null = pas d'allié.
+@export var ally_card: CardData
+@export_range(1, 9) var ally_after: int = 4
+
+## Sa scène de rencontre, et celle où il revient après une défaite. Brouillons, à réécrire.
+@export var ally_dialogue: DialogueData
+@export var ally_return_dialogue: DialogueData
+
+## Après le mini-boss, le joueur garde une de ces cartes (les ennemis de la zone).
+## Vide = pas de choix.
+@export var boss_choice_cards: Array[CardData] = []
+
 ## Défaite avec pénalités (zones 2 à 6, GAME_DESIGN.md section 6) : retour au début
 ## de la zone, perte des cartes gagnées dans la zone et de la moitié de l'argent.
 ## Faux en zone 1 : on rejoue simplement le combat.

@@ -223,8 +223,8 @@ var _altar_right: Card3D
 ## Cartes sorties du coffre, en attente du choix du joueur.
 var _chest_cards: Array[Card3D] = []
 var _dialogue: DialoguePanel
-## Carte de l'hermine posée sur la table pendant la scène de fin de zone.
-var _ermine_node: Card3D
+## Carte qui arrive sur la table pendant une scène (l'hermine, Sergent Boulon…).
+var _guest_node: Card3D
 var _lamp: OmniLight3D
 var _environment: Environment
 var _figure: OpponentFigure
@@ -378,6 +378,18 @@ func _ready() -> void:
 		run.encounter_index = run.zone.encounters.size()
 		instant = false
 		_new_combat()
+	elif args.has("--demo-ally") or args.has("--demo-choice"):
+		# Zone 2 : on gagne d'office le combat 4 (Sergent Boulon) ou la voiture (choix d'une carte).
+		run.deck.append(ZONE_1.reward_card)
+		_new_run(ZONE_1.next_zone, run.deck)
+		run.encounter_index = 3 if args.has("--demo-ally") else run.zone.encounters.size()
+		run.ally_joined = args.has("--demo-choice")
+		_new_combat()
+		combat.board.balance.add_player_damage(Balance.WIN_GAP)
+		combat._check_end()
+		_run_queue()
+		instant = false
+		_on_continue_pressed()
 	elif args.has("--demo-pile"):
 		# Capture d'écran : la fenêtre du deck, au début du premier combat.
 		open_pile("deck")
@@ -413,6 +425,8 @@ func _ready() -> void:
 
 ## Démonstrations : passe l'événement proposé sans rien y faire.
 func _demo_skip_event() -> void:
+	while run.stage == ZoneRun.Stage.ALLY and _dialogue.visible:
+		_dialogue.advance()
 	if run.stage != ZoneRun.Stage.EVENT_CHOICE:
 		return
 	_close_paths()
@@ -500,9 +514,9 @@ func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int =
 	_close_bench()
 	_dialogue.visible = false
 	_dismiss_talking_card()
-	if _ermine_node != null:
-		_ermine_node.queue_free()
-		_ermine_node = null
+	if _guest_node != null:
+		_guest_node.queue_free()
+		_guest_node = null
 	_defeat_line = ""
 	_outro_done = false
 	_new_combat()
@@ -562,6 +576,10 @@ func load_saved_game() -> bool:
 				_open_forge_scene()
 		ZoneRun.Stage.SHORTCUT_OFFER:
 			_offer_shortcut()
+		ZoneRun.Stage.ALLY:
+			_play_ally()
+		ZoneRun.Stage.BOSS_CHOICE:
+			_open_boss_choice()
 		ZoneRun.Stage.ZONE_DONE:
 			if _outro_done:
 				_show_zone_done()
@@ -685,6 +703,14 @@ func _on_continue_pressed() -> void:
 			if run.last_defeat_money_lost > 0:
 				journal.add("−%d %s." % [run.last_defeat_money_lost, run.zone.currency_name])
 			_play_defeat(lit_before, money_before)
+		ZoneRun.Stage.ALLY:
+			_end_label.visible = false
+			_empty_scale()
+			_play_ally()
+		ZoneRun.Stage.BOSS_CHOICE:
+			_end_label.visible = false
+			_empty_scale()
+			_open_boss_choice()
 		ZoneRun.Stage.ZONE_DONE:
 			_end_label.visible = false
 			_play_outro()
@@ -693,25 +719,101 @@ func _on_continue_pressed() -> void:
 ## Fin de zone : le vieux monsieur part, une carte reste sur la table… et elle parle.
 func _play_outro() -> void:
 	_set_room_light(false)
-	for card: CardInstance in _nodes.keys():
-		var node: Card3D = _nodes[card]
-		if node.side == E:
-			_nodes.erase(card)
-			node.leave_to(ENEMY_SPAWN)
+	_clear_enemy_side()
 	if run.zone.reward_card != null:
-		_ermine_node = Card3D.new()
-		_ermine_node.instant = instant
-		_ermine_node.position = ENEMY_SPAWN
-		add_child(_ermine_node)
-		_ermine_node.show_card(CardInstance.new(run.zone.reward_card), P, false, run.zone.reward_card.attack)
-		_ermine_node.set_highlight(COLOR_SELECTED)
-		_ermine_node.move_to(Vector3(0, 0.05, ENEMY_ROW_Z), 0.0, 0.9)
+		_bring_guest(run.zone.reward_card)
 	if run.zone.outro_dialogue != null:
 		_dialogue.instant = instant
 		_dialogue.play(run.zone.outro_dialogue)
 		_refresh_hud()
 	else:
 		_on_outro_finished()
+
+
+## Les cartes de l'adversaire repartent avec lui.
+func _clear_enemy_side() -> void:
+	for card: CardInstance in _nodes.keys():
+		var node: Card3D = _nodes[card]
+		if node.side == E:
+			_nodes.erase(card)
+			node.leave_to(ENEMY_SPAWN)
+
+
+## Une nouvelle carte arrive sur la table (elle va parler).
+func _bring_guest(data: CardData) -> void:
+	_guest_node = Card3D.new()
+	_guest_node.instant = instant
+	_guest_node.position = ENEMY_SPAWN
+	add_child(_guest_node)
+	_guest_node.show_card(CardInstance.new(data), P, false, data.attack)
+	_guest_node.set_highlight(COLOR_SELECTED)
+	_guest_node.move_to(Vector3(0, 0.05, ENEMY_ROW_Z), 0.0, 0.9)
+
+
+## L'allié de la zone sort de sa cachette, parle, puis rejoint le deck.
+func _play_ally() -> void:
+	_set_room_light(false)
+	_clear_enemy_side()
+	_bring_guest(run.zone.ally_card)
+	_after_dialogue = _on_ally_welcomed
+	_dialogue.instant = instant
+	_dialogue.play(run.ally_scene())
+	_refresh_hud()
+
+
+func _on_ally_welcomed() -> void:
+	_guest_node.leave_to(DECK_POS)
+	_guest_node = null
+	journal.add("%s rejoint ton deck." % run.zone.ally_card.display_name)
+	run.welcome_ally()
+	if run.stage == ZoneRun.Stage.EVENT_CHOICE:
+		_open_paths(0.5)
+		_refresh_hud()
+	else:
+		_new_combat()
+
+
+## Après le mini-boss : les ennemis de la zone sont posés sur la table, le joueur en garde un.
+func _open_boss_choice() -> void:
+	_set_room_light(false)
+	for card: CardInstance in _nodes.keys():
+		(_nodes[card] as Card3D).leave_to(ENEMY_SPAWN if _nodes[card].side == E else DISCARD_POS)
+	_nodes.clear()
+	var count: int = run.zone.boss_choice_cards.size()
+	for i: int in count:
+		var data: CardData = run.zone.boss_choice_cards[i]
+		var node := Card3D.new()
+		node.instant = instant
+		node.position = ENEMY_SPAWN
+		add_child(node)
+		node.show_card(CardInstance.new(data), P, false, data.attack)
+		node.clicked.connect(_on_boss_card_clicked)
+		node.hovered.connect(_on_card_hovered)
+		_chest_cards.append(node)
+		node.move_to(Vector3((i - (count - 1) / 2.0) * CHEST_CARD_SPACING, 0.02, 0.2), 0.0, 0.6 + 0.25 * i)
+	_refresh_hud()
+
+
+## La carte choisie rejoint le deck ; les autres s'enfoncent dans l'ombre
+## (elles reviendront corrompues dans la zone suivante).
+func _on_boss_card_clicked(node: Card3D) -> void:
+	if _busy or run.stage != ZoneRun.Stage.BOSS_CHOICE or not run.take_boss_card(node.card.data):
+		return
+	_busy = true
+	_hovered_card = null
+	_update_raised_card()
+	journal.add("Tu gardes : %s" % node.card.data.display_name)
+	node.set_highlight(COLOR_SELECTED)
+	node.leave_to(DECK_POS)
+	for other: Card3D in _chest_cards:
+		if other != node:
+			other.sink_into_shadow(0.4)
+	_chest_cards.clear()
+	_refresh_hud()
+	if not instant:
+		await get_tree().create_timer(Tempo.of(1.6)).timeout
+	_busy = false
+	_play_outro()
 
 
 ## Une carte qui parle passe au premier plan ; pendant la narration, elle se repose.
@@ -721,9 +823,12 @@ func _on_dialogue_line(speaker: String) -> void:
 		if _talking_card != null:
 			_talking_card.lower()
 		return
+	# Quand plusieurs cartes discutent, chacune laisse la place à la suivante.
+	if _talking_card != null and _talking_card.card.data != data:
+		_dismiss_talking_card()
 	if _talking_card == null:
-		if _ermine_node != null and _ermine_node.card.data == data:
-			_talking_card = _ermine_node
+		if _guest_node != null and _guest_node.card.data == data:
+			_talking_card = _guest_node
 		else:
 			_talking_card = Card3D.new()
 			_talking_card.instant = instant
@@ -738,6 +843,8 @@ func _card_named(speaker: String) -> CardData:
 	var known: Array[CardData] = run.deck.duplicate()
 	if run.zone.reward_card != null:
 		known.append(run.zone.reward_card)
+	if run.zone.ally_card != null:
+		known.append(run.zone.ally_card)
 	for data: CardData in known:
 		if speaker != "" and data.display_name == speaker:
 			return data
@@ -749,7 +856,7 @@ func _dismiss_talking_card() -> void:
 	if _talking_card == null:
 		return
 	_talking_card.lower()
-	if _talking_card != _ermine_node:
+	if _talking_card != _guest_node:
 		_talking_card.leave_to(DECK_POS)
 	_talking_card = null
 
@@ -766,9 +873,9 @@ func _on_dialogue_finished() -> void:
 
 func _on_outro_finished() -> void:
 	_outro_done = true
-	if _ermine_node != null:
-		_ermine_node.leave_to(DECK_POS)
-		_ermine_node = null
+	if _guest_node != null:
+		_guest_node.leave_to(DECK_POS)
+		_guest_node = null
 	_show_zone_done()
 
 
@@ -810,7 +917,10 @@ func _on_next_zone_pressed() -> void:
 
 ## Le joueur garde son deck et son argent.
 func _enter_next_zone() -> void:
+	var left_behind: Array[CardData] = run.left_behind
 	_new_run(run.zone.next_zone, run.deck, run.money)
+	run.left_behind = left_behind
+	_autosave()
 
 
 ## La caméra quitte la table (après `delay`) et montre les deux chemins.
@@ -1387,6 +1497,8 @@ func _on_shortcut_chosen(accepted: bool) -> void:
 func _after_event() -> void:
 	if run.stage == ZoneRun.Stage.ALTAR:
 		_open_altar_scene()
+	elif run.stage == ZoneRun.Stage.ALLY:
+		_play_ally()
 	else:
 		_new_combat()
 
@@ -2198,6 +2310,8 @@ func _hint() -> String:
 		return "Clic droit : revenir au choix précédent." if _creation_choice.picks[0] != -1 else ""
 	if _shop.is_open:
 		return ""
+	if run.stage == ZoneRun.Stage.BOSS_CHOICE:
+		return "Une seule de ces cartes vient avec toi : clique-la."
 	if _zone_done_panel.visible:
 		return "Zone terminée !"
 	if run.stage == ZoneRun.Stage.CARD_CREATION:

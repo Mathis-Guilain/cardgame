@@ -61,7 +61,7 @@ Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur dé
 - [x] H. Bonbons de la balance : petits objets avec leur propre **physique**, qui tombent quand il y en a trop et s'en vont entre deux combats.
 - [x] I. **Personnages** en face de la table. Combat normal : zoom et petite phrase au début. Vieux monsieur : zoom sur ses phrases importantes (ex. révélation des cartes étranges). Une carte qui parle passe au premier plan (animée plus tard, avec le vrai design).
 - [x] J. **Événements pendant les combats de boss** (voiture et suivants), ex. un obstacle tombe du ciel et prend la place d'une carte déjà posée. Fait pour la voiture ; les boss suivants auront leurs règles, à définir avec Mathis.
-- [ ] Reste de la zone 2 : Sergent Boulon après le combat 4, choix d'une carte sur 3.
+- [x] Reste de la zone 2 : Sergent Boulon après le combat 4, choix d'une carte sur 3.
 
 ## Conseils
 

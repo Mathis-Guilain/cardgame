@@ -14,6 +14,8 @@ extends RefCounted
 ##   troisième), que le joueur nomme et garde toujours. À partir de la 3e défaite
 ##   dans la zone, l'hermine propose un raccourci : coffre, autel, puis le mini-boss.
 ##   Victoire contre le mini-boss : la carte de récompense (l'hermine) rejoint le deck.
+##   Allié de la zone (Sergent Boulon) : il rejoint le deck après le combat 4.
+##   Après le mini-boss (zones 2 à 6), le joueur garde un des ennemis de la zone.
 ##
 ## Zones 2 à 6 (section 5) : entre deux combats, le joueur choisit entre 2 événements
 ## (pour l'instant seule la boutique existe). 7 lumières montrent la progression.
@@ -23,7 +25,7 @@ extends RefCounted
 signal stage_changed(stage: int)
 signal money_changed(money: int)
 
-enum Stage { COMBAT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR, UPGRADE, CARD_CREATION, SHORTCUT_OFFER }
+enum Stage { COMBAT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR, UPGRADE, CARD_CREATION, SHORTCUT_OFFER, ALLY, BOSS_CHOICE }
 enum UpgradeStat { ATTACK, HEALTH }
 
 ## Événements possibles entre deux combats (zones 2 à 6).
@@ -106,6 +108,15 @@ var upgraded_this_visit: bool = false
 ## Événements déjà proposés dans cette zone (pour la garantie avant le boss).
 var offered_events: Array[int] = []
 
+## Allié de la zone : vrai s'il a rejoint le deck depuis la dernière défaite, et vrai
+## si le joueur l'a déjà rencontré (il s'en souvient quand il revient).
+var ally_joined: bool = false
+var ally_met: bool = false
+
+## Ennemis que le joueur n'a pas choisis après un mini-boss : ils reviendront
+## corrompus dans la zone suivante.
+var left_behind: Array[CardData] = []
+
 
 func _init(zone_data: ZoneData, starting_deck: DeckData, random: RandomNumberGenerator = null) -> void:
 	zone = zone_data
@@ -159,9 +170,51 @@ func finish_combat(combat: Combat) -> void:
 	if is_boss_fight():
 		if zone.reward_card != null:
 			deck.append(zone.reward_card)
-		_set_stage(Stage.ZONE_DONE)
+		_set_stage(Stage.ZONE_DONE if zone.boss_choice_cards.is_empty() else Stage.BOSS_CHOICE)
+		return
+	if _ally_is_waiting() and encounter_index + 1 >= zone.ally_after:
+		_set_stage(Stage.ALLY)
 		return
 	_open_event_choice()
+
+
+# --- Allié et choix après le mini-boss ------------------------------------------
+
+func _ally_is_waiting() -> bool:
+	return zone.ally_card != null and not ally_joined
+
+
+## Scène à jouer quand l'allié arrive : la rencontre, ou son retour après une défaite.
+func ally_scene() -> DialogueData:
+	return zone.ally_return_dialogue if ally_met and zone.ally_return_dialogue != null else zone.ally_dialogue
+
+
+## L'allié rejoint le deck (à la fin de sa scène). Comme les autres cartes gagnées dans
+## la zone, il repart en cas de défaite ; il reviendra après le même combat.
+func welcome_ally() -> bool:
+	if stage != Stage.ALLY:
+		return false
+	ally_joined = true
+	ally_met = true
+	deck.append(zone.ally_card)
+	gained_this_zone.append(zone.ally_card)
+	if is_boss_fight():
+		_set_stage(Stage.COMBAT)  # il est arrivé par le raccourci
+	else:
+		_open_event_choice()
+	return true
+
+
+## Garde un des ennemis de la zone après le mini-boss.
+func take_boss_card(card: CardData) -> bool:
+	if stage != Stage.BOSS_CHOICE or not zone.boss_choice_cards.has(card):
+		return false
+	deck.append(card)
+	for other: CardData in zone.boss_choice_cards:
+		if other != card:
+			left_behind.append(other)
+	_set_stage(Stage.ZONE_DONE)
+	return true
 
 
 ## Défaite dans les zones 2 à 6 : retour au début de la zone, les cartes gagnées
@@ -186,6 +239,7 @@ func _apply_defeat_penalties() -> void:
 	encounter_index = 0
 	defeats_on_current = 0
 	offered_events.clear()
+	ally_joined = false
 	roll_creation_offers()
 
 
@@ -532,7 +586,8 @@ func leave_event() -> void:
 			return
 		on_shortcut = false
 		encounter_index = zone.encounters.size()  # droit au mini-boss
-		_set_stage(Stage.COMBAT)
+		# Le combat où l'allié se libère a été sauté : il arrive maintenant.
+		_set_stage(Stage.ALLY if _ally_is_waiting() else Stage.COMBAT)
 		return
 	encounter_index += 1
 	_set_stage(Stage.COMBAT)

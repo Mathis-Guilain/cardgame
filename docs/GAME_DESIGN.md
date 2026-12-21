@@ -230,6 +230,10 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 ### Zone 2 : détails (Mathis, étape 6)
 
 **Structure** : **5 combats** avec le choix de 2 événements entre chacun (comme la zone 1), puis la voiture. Le **Sergent Boulon** est libéré **après le combat 4** (règle générale des alliés), pour qu'il puisse parler pendant le combat contre la voiture si besoin (Mathis).
+- Après une **défaite**, il repart comme les autres cartes gagnées dans la zone. Il **revient** après le combat 4, avec une autre scène où il **se souvient du joueur** (Mathis).
+- Avec le **raccourci**, sa scène se joue après l'autel, juste avant la voiture : on ne peut pas le rater (Mathis).
+- Il parle par **grognements**, que l'hermine traduit. Dialogues : brouillons dans `data/dialogues/sergeant_meeting.tres` et `sergeant_return.tres`.
+- **Après la voiture** : le chat, le voisin et le mécano sont posés sur la table, le joueur en garde **un**. Les deux autres sont retenus pour revenir corrompus dans la zone 3.
 
 **Cartes de la zone 2** (brouillon de Claude validé par Mathis) :
 | Carte | Attaque/PV | Coût | Sigil |

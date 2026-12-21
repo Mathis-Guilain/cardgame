@@ -17,6 +17,12 @@
 [ext_resource type="Resource" path="res://data/cards/rusty_mower.tres" id="5_rusty_mower"]
 [ext_resource type="Resource" path="res://data/cards/golden_trash.tres" id="5_golden_trash"]
 [ext_resource type="Resource" path="res://data/cards/toolbox.tres" id="5_toolbox"]
+[ext_resource type="Resource" path="res://data/cards/sergeant_bolt.tres" id="6_sergeant"]
+[ext_resource type="Resource" path="res://data/dialogues/sergeant_meeting.tres" id="6_meeting"]
+[ext_resource type="Resource" path="res://data/dialogues/sergeant_return.tres" id="6_return"]
+[ext_resource type="Resource" path="res://data/cards/neighbors_cat.tres" id="7_cat"]
+[ext_resource type="Resource" path="res://data/cards/neighbor.tres" id="7_neighbor"]
+[ext_resource type="Resource" path="res://data/cards/mechanic.tres" id="7_mechanic"]
 
 [resource]
 script = ExtResource("1_zone")
@@ -27,6 +33,10 @@ merchant_cards = Array[ExtResource("3_card")]([ExtResource("5_wrench"), ExtResou
 shop_line = "Une souris sort la tête d'un vieux bidon d'huile : « Psst ! Des trucs tombés de l'établi, pas chers ! »"
 golden_trash_card = ExtResource("5_golden_trash")
 defeat_resets_zone = true
+ally_card = ExtResource("6_sergeant")
+ally_dialogue = ExtResource("6_meeting")
+ally_return_dialogue = ExtResource("6_return")
+boss_choice_cards = Array[ExtResource("3_card")]([ExtResource("7_cat"), ExtResource("7_neighbor"), ExtResource("7_mechanic")])
 start_obstacle = ExtResource("5_toolbox")
 intro_text = "La porte du garage grince, puis se lève toute seule.
 
