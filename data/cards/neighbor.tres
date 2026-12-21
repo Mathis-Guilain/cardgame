@@ -12,3 +12,4 @@ attack = 2
 health = 3
 sacrifice_cost = 1
 sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_sigil")])
+weak_name = "Fils du voisin"

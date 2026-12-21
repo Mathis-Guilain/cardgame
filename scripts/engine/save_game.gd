@@ -68,6 +68,7 @@ static func to_dict(run: ZoneRun, flags: Dictionary) -> Dictionary:
 		"last_defeat_money_lost": run.last_defeat_money_lost,
 		"last_defeat_cards_lost": _cards_to_list(run.last_defeat_cards_lost),
 		"last_defeat_cards_added": _cards_to_list(run.last_defeat_cards_added),
+		"creation_offers": run.creation_offers.duplicate(true),
 		"event_choices": run.event_choices.duplicate(),
 		"shop_offer": _cards_to_list(run.shop_offer),
 		"removed_this_visit": run.removed_this_visit,
@@ -100,6 +101,10 @@ static func from_dict(data: Dictionary) -> ZoneRun:
 	run.last_defeat_money_lost = int(data.get("last_defeat_money_lost", 0))
 	run.last_defeat_cards_lost = _cards_from_list(data.get("last_defeat_cards_lost", []))
 	run.last_defeat_cards_added = _cards_from_list(data.get("last_defeat_cards_added", []))
+	for offer: Variant in data.get("creation_offers", []):
+		run.creation_offers.append(_ints(offer))
+	if run.stage == ZoneRun.Stage.CARD_CREATION and run.creation_offers.size() != 3:
+		run.roll_creation_offers()  # ancienne sauvegarde
 	run.event_choices = _ints(data.get("event_choices", []))
 	run.shop_offer = _cards_from_list(data.get("shop_offer", []))
 	run.removed_this_visit = bool(data.get("removed_this_visit", false))
@@ -127,6 +132,8 @@ static func _card_to_dict(card: CardData) -> Dictionary:
 		"sigils": _sigil_paths(card.sigils),
 		"grafted_sigils": _sigil_paths(card.grafted_sigils),
 		"can_be_sacrificed": card.can_be_sacrificed,
+		"is_permanent": card.is_permanent,
+		"weak_name": card.weak_name,
 		"price": card.price,
 		"strange_name": card.strange_name,
 		"attack_bonus": card.attack_bonus,
@@ -147,6 +154,12 @@ static func _card_from_dict(data: Dictionary) -> CardData:
 	card.sigils = _sigils_from_paths(data.get("sigils", []))
 	card.grafted_sigils = _sigils_from_paths(data.get("grafted_sigils", []))
 	card.can_be_sacrificed = bool(data.get("can_be_sacrificed", true))
+	card.is_permanent = bool(data.get("is_permanent", false))
+	card.weak_name = str(data.get("weak_name", ""))
+	if card.id == &"ermine" and not data.has("is_permanent"):
+		# Ancienne sauvegarde : l'hermine était « insacrifiable » même en combat.
+		card.is_permanent = true
+		card.can_be_sacrificed = true
 	card.price = int(data.get("price", 0))
 	card.strange_name = str(data.get("strange_name", ""))
 	card.attack_bonus = int(data.get("attack_bonus", 0))

@@ -98,7 +98,7 @@ Se pioche dans la pile d'Ordures (illimitée), ne fait pas partie du deck. Une O
 
 | Sigil | Effet |
 |---|---|
-| Fils à papa | À sa mort, invoque dans le même couloir une version plus faible de la carte : moitié de l'attaque et des PV (arrondi vers le bas, au moins 1 PV), mêmes sigils sauf Fils à papa. La version faible a un **design de carte différent** pour qu'on la reconnaisse |
+| Fils à papa | À sa mort, invoque dans le même couloir une version plus faible de la carte : moitié de l'attaque et des PV (arrondi vers le bas, au moins 1 PV), mêmes sigils sauf Fils à papa. La version faible est une **autre carte** avec son propre nom (ex. Voisin → « Fils du voisin », Mathis) ; à défaut, « … junior » (brouillon). Elle a un **design différent** |
 | Crabe | Après son attaque, se déplace d'un couloir vers la droite. Reste sur place si elle est déjà tout à droite ou si le couloir de droite est occupé |
 | Planqué | Pendant le tour où elle est posée : ne tape pas et ne prend pas de dégâts. Une attaque contre elle va directement dans la balance (sauf Bouclier humain, voir ci-dessous) |
 | Rancunier | Quand une attaque le touche, renvoie tous les dégâts de cette attaque à l'attaquant, même s'il meurt du coup |
@@ -162,7 +162,7 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 - Une carte **sans sigil** ne peut pas être sacrifiée à l'autel.
 - Une carte porte **au maximum 3 sigils**.
 - Une carte ne peut pas recevoir un sigil **qu'elle a déjà**.
-- L'**hermine** ne peut jamais être sacrifiée, mais elle **peut recevoir** un sigil (c'est une façon de l'améliorer).
+- L'**hermine** ne peut jamais être sacrifiée à l'autel, mais elle **peut recevoir** un sigil (c'est une façon de l'améliorer).
 - **Une seule greffe par visite**, **gratuite**. Le joueur peut aussi partir sans rien greffer.
 - Seule la carte choisie reçoit le sigil (pas les autres exemplaires de la même carte).
 - Une **version étrange** d'une carte greffée garde les sigils greffés.
@@ -175,7 +175,8 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 - **Toutes les cartes** peuvent être améliorées, hermine comprise. L'amélioration ne vaut que pour **l'exemplaire choisi** (pas pour les autres exemplaires de la même carte, Mathis).
 - Une **version étrange** d'une carte améliorée garde l'amélioration.
 - Affichage : un **établi de garage** sur la table ; la carte s'y pose, un marteau la frappe, le chiffre amélioré grossit.
-- Une carte améliorée ou greffée se reconnaît partout (Mathis, après test) : **stat améliorée en vert**, **sigil greffé en doré** sur sa propre ligne, **petit losange doré** dans le coin ; l'infobulle indique « Améliorée : +1 ATK » et « (greffé) ».
+- Une carte améliorée ou greffée se reconnaît partout (Mathis, après test) : **sigil greffé en doré** sur sa propre ligne, **petit losange doré** dans le coin ; l'infobulle indique « Améliorée : +1 ATK » et « (greffé) ».
+- Une stat améliorée à l'établi **reste normale** : le vert est réservé aux bonus reçus **pendant un combat** (Mathis, après partie complète).
 - Sur le plateau, une **attaque augmentée par une carte voisine** (ex. Chef de bande) s'affiche **en vert**, une attaque baissée par une carte adverse (ex. Berceuse) **en rouge** (affichage seulement, Mathis).
 - **Boutique sur la table** (Mathis, après test) : les cartes à vendre et l'Ordure dorée sont posées sur un comptoir, chacune avec une étiquette de prix ; un clic achète. « Retirer une carte » est une **poubelle** : un clic étale le deck sur la table, on choisit la carte, un nouveau clic sur la poubelle la jette.
 - **Grand aperçu au survol** de n'importe quelle carte du jeu : nom, coût, chaque sigil avec son explication, stats en gros (en vert ou en rouge si elles changent), améliorations et états.
@@ -191,7 +192,7 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 - **À partir de la zone 2** :
   - le joueur est renvoyé au début de la zone ;
   - les cartes gagnées dans cette zone (achetées, trouvées dans un coffre, Ordures dorées) retournent dans l'ombre, avec les sigils greffés dessus. **Tout le reste est gardé** (Mathis) : cartes jetées à la poubelle, greffes et améliorations faites sur les cartes d'avant la zone ;
-  - à la place de l'ancienne « carte améliorée au choix », un **événement spécial de création de carte** (Mathis) : on voit toutes les cartes du deck, on en choisit une pour l'**attaque**, une pour les **PV** et une pour les **sigils** ; la nouvelle carte prend ces caractéristiques (stats actuelles, améliorations comprises ; l'hermine peut servir de source). Les 3 cartes sources **restent** dans le deck. Son coût est **le plus élevé des 3**. Le joueur lui **donne un nom à la création** (obligatoire, 20 caractères au plus), sans pouvoir la renommer ensuite. La carte créée est **toujours gardée**, même après une autre défaite. La création est **obligatoire** (Mathis) ;
+  - à la place de l'ancienne « carte améliorée au choix », un **événement spécial de création de carte** (Mathis) : on choisit la carte qui donne l'**attaque** parmi **3 cartes du deck tirées au hasard**, puis celle des **PV** parmi 3, puis celle des **sigils** parmi 3 (choix de Claude : jamais deux fois la même carte dans un choix, et des cartes qui ont un sigil pour le 3e) ; la nouvelle carte prend ces caractéristiques (stats actuelles, améliorations comprises ; l'hermine peut servir de source). Les 3 cartes sources **restent** dans le deck. Son coût est **le plus élevé des 3**. Le joueur lui **donne un nom à la création** (obligatoire, 20 caractères au plus), sans pouvoir la renommer ensuite. La carte créée est **toujours gardée**, même après une autre défaite. La création est **obligatoire** (Mathis) ;
   - perte de **50 % de l'argent**, arrondi en bas (Mathis) : 7 bonbons → on en perd 3 ;
   - si le deck a **moins de 10 cartes**, on le complète jusqu'à 10 avec des cartes **tirées au hasard dans le deck de départ** (Mathis) ;
   - **animation explicative** (Mathis) : les cartes gagnées dans la zone deviennent noires et s'enfoncent dans l'ombre, les bonbons tombent de la balance et roulent hors de la table pendant que l'argent diminue, les lumières de progression s'éteignent une à une. L'**hermine explique** ce qui se passe à la **première** défaite de ce type (dialogue ; brouillon de Claude) ;
@@ -214,6 +215,7 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
    - Les bonbons servent à la **boutique**, tenue par un enfant marchand (voir « Zone 1 : détails »).
    - Le **vieux monsieur** n'est pas une carte : c'est l'adversaire. Il joue des cartes normales, puis **ajoute des versions étranges des cartes que le joueur possède**, et le ton du combat change (plus sombre).
    - L'**hermine** est récupérée **après** la victoire contre le vieux monsieur. Elle n'est pas très forte, on pourra l'améliorer plus tard. Elle ne quitte jamais le deck (elle ne part que par l'histoire).
+   - L'hermine **ne révèle pas l'histoire dès le début** et **explique peu** : le joueur découvre par lui-même (Mathis).
    - Dialogues (hermine, répliques après défaite) : brouillons écrits par Claude, à réécrire plus tard.
 2. **Entrée du garage.** Établi encombré : un obstacle avec des PV occupe une case. Allié : **Sergent Boulon** (peluche). Boss : **la voiture** ; à chaque tour, s'il y a moins de 2 obstacles et une case libre, elle en pose un ; elle utilise les cartes des adversaires précédents (chat voisin, mécano, transformés en cartes).
 3. **Serre.** Terre fertile : +1 PV par tour aux cartes, plafond à +3, sur plus de cases. Allié : **nain/naine de jardin** qui **trahit** plus tard. Boss : **plante géante** (décor, pas une carte). Ennemis : hérisson, oiseau, taupe. Indice : un nom visible au pied de la plante, jamais commenté.
@@ -281,11 +283,11 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Fin de zone 1** (étape 4.4) : le vieux monsieur range ses cartes et rentre dans le garage ; une carte reste sur la table : l'hermine, qui se présente dans une scène de dialogue (texte qui s'écrit, clic pour avancer), puis rejoint le deck. Dialogue : brouillon de Claude dans `data/dialogues/zone1_ermine_intro.tres`, à réécrire.
 
-**Hermine** : **1/2, coût 0, sans sigil**. Ne peut **pas être sacrifiée** (ni pour payer un coût, ni à l'autel) ni retirée du deck. Si elle meurt en combat, elle va à la défausse comme une autre carte et revient au combat suivant.
+**Hermine** : **1/2, coût 0, sans sigil**. Elle **peut être sacrifiée pendant un combat** (Mathis, après test), mais on ne peut pas la perdre **entre** les combats : ni autel, ni poubelle. Si elle meurt en combat, elle va à la défausse comme une autre carte et revient au combat suivant.
 
 ## 8. Personnages
 
-- **Hermine** : carte alliée parlante, fait avancer l'histoire. **Jamais perdue ni sacrifiable** (garde le narrateur). Doute de plus en plus de la naine de jardin.
+- **Hermine** : carte alliée parlante, fait avancer l'histoire. **Jamais perdue** (garde le narrateur) ; sacrifiable seulement en combat. Doute de plus en plus de la naine de jardin.
 - **Sergent Boulon** (peluche, zone 2) : le plus attachant et drôle possible. Il s'appelle simplement **« Sergent Boulon »** : le joueur ne tape pas de prénom (Mathis, étape 6 : nommer une carte se fait déjà à la création de carte après une défaite). Pas de voix : onomatopées/grognements.
 - **Nain/naine de jardin** : on la libère sans la garder dans certains cas ; peut trahir si on la garde jusqu'à un certain stade.
 - **Vieux monsieur** : boss final et mini-boss de zone 1.

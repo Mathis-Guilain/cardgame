@@ -16,33 +16,23 @@ text = "Psst. Oui, toi. En bas. La carte qui parle."
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Ne fais pas cette tête. Tu as bien joué avec un chevalier qui se bat à la casserole, alors une carte qui parle…"
+text = "Ne fais pas cette tête. Tu as bien joué avec un chevalier qui se bat à la casserole."
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Je suis une hermine. Enfin… j'étais une hermine. Maintenant, je suis surtout en carton."
+text = "Il faut que j'entre dans ce garage. Et toi, tu as l'air d'aimer les cartes."
 
 [sub_resource type="Resource" id="line_4"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Je cherche quelqu'un. Un enfant. Il vivait ici, avant que le vieux ne se mette à faire des cartes."
-
-[sub_resource type="Resource" id="line_5"]
-script = ExtResource("2_line")
-speaker = "Hermine"
-text = "Les réponses sont dans ce garage, j'en suis sûre. Et toi, tu as l'air d'aimer les cartes."
-
-[sub_resource type="Resource" id="line_6"]
-script = ExtResource("2_line")
-speaker = "Hermine"
 text = "Prends-moi dans ton deck. Je ne tape pas très fort… mais je parle beaucoup."
 
-[sub_resource type="Resource" id="line_7"]
+[sub_resource type="Resource" id="line_5"]
 script = ExtResource("2_line")
 speaker = ""
 text = "L'hermine rejoint ton deck."
 
 [resource]
 script = ExtResource("1_dialogue")
-lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7")])
+lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5")])

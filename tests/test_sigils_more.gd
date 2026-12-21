@@ -45,6 +45,8 @@ func test_daddys_boy_leaves_a_weaker_copy() -> void:
 		return
 	check_eq(weak.attack, 2, "moitié de l'attaque (4 → 2)")
 	check_eq(weak.health, 2, "moitié des PV (5 → 2)")
+	check_eq(weak.data.display_name, "Héritier junior", "un nouveau nom")
+	check_eq((load("res://data/cards/neighbor.tres") as CardData).weak_name, "Fils du voisin", "le Voisin laisse son fils")
 	check(weak.is_weak_copy, "marquée comme version faible pour l'affichage")
 	check(weak.data.has_sigil(&"crab"), "elle garde ses autres sigils")
 	check(not weak.data.has_sigil(&"daddys_boy"), "mais pas Fils à papa")

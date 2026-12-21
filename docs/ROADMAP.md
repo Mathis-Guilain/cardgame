@@ -47,6 +47,22 @@ Une étape = une session courte. Demande à Claude Code de faire un commit à la
 
 > Implémente la zone [N] de GAME_DESIGN.md : sa spécificité de gameplay, ses ennemis, son allié, son mini-boss. Une seule zone à la fois.
 
+## Étape 6 bis — Retours de Mathis après une partie complète
+
+Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur découvre par lui-même.
+
+- [x] A. Règles et textes : hermine sacrifiable en combat, stat améliorée sans vert, « Fils du voisin », création parmi 3 cartes au hasard, hermine moins bavarde.
+- [ ] B. Survol : la carte **se soulève** de la table, sans aperçu zoomé à côté.
+- [ ] C. Boutons Piocher, Fin du tour, etc. **intégrés à la table**.
+- [ ] D. Autel sans menu : cliquer une carte la retire de l'autel, bouton de validation sous la flèche, bouton « partir » sur la table.
+- [ ] E. Boutique sans menu, plus belle, bouton « partir » sur la table.
+- [ ] F. Création de carte après une défaite sans menu, intégrée au décor.
+- [ ] G. Choix entre 2 événements : une **vraie scène** qui montre les 2 chemins, sans explication.
+- [ ] H. Bonbons de la balance : petits objets avec leur propre **physique**, qui tombent quand il y en a trop et s'en vont entre deux combats.
+- [ ] I. **Personnages** en face de la table. Combat normal : zoom et petite phrase au début. Vieux monsieur : zoom sur ses phrases importantes (ex. révélation des cartes étranges). Une carte qui parle passe au premier plan (animée plus tard, avec le vrai design).
+- [ ] J. **Événements pendant les combats de boss** (voiture et suivants), ex. un obstacle tombe du ciel et prend la place d'une carte déjà posée. Règles à définir avec Mathis.
+- [ ] Reste de la zone 2 : Sergent Boulon après le combat 4, obstacles de la voiture, choix d'une carte sur 3.
+
 ## Conseils
 
 - Si Claude Code te demande de choisir, réponds avec ce que dit GAME_DESIGN.md ; en cas de doute, demande-moi à moi (ou à lui de te poser la question).

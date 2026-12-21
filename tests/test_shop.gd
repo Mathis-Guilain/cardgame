@@ -299,7 +299,7 @@ func test_upgrade_health_and_ermine() -> void:
 	var ermine: int = index_of(run, &"ermine")
 	check(run.upgrade(ermine, ZoneRun.UpgradeStat.HEALTH), "l'hermine peut être améliorée")
 	check_eq(run.deck[ermine].health, 3, "hermine 1/3")
-	check(not run.deck[ermine].can_be_sacrificed, "elle reste insacrifiable")
+	check(run.deck[ermine].is_permanent, "elle ne quitte toujours pas le deck")
 	check_eq(StrangeCards.make(run.deck[ermine]).health, 4, "la copie étrange garde l'amélioration (+1)")
 
 

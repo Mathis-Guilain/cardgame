@@ -115,15 +115,17 @@ func show_card(card: CardInstance, attack: int = -1, body: Color = Card3D.COLOR_
 		extra.append("Créée par toi après une défaite.")
 	if not data.can_be_sacrificed:
 		extra.append("Ne peut pas être sacrifiée.")
+	if data.is_permanent:
+		extra.append("Ne quitte jamais ton deck.")
 	_extra_label.text = "\n".join(extra)
 	_extra_label.visible = not extra.is_empty()
 
 	var shown_attack: int = card.attack if attack < 0 else attack
 	_attack_label.text = "ATK %d" % shown_attack
 	_health_label.text = "PV %d" % card.health
-	_color(_attack_label, _stat_color(shown_attack - card.attack, data.attack_bonus > 0))
+	_color(_attack_label, _stat_color(shown_attack - card.attack))
 	var damaged: bool = card.health < card.max_health
-	_color(_health_label, TEXT_RED if damaged else _stat_color(0, data.health_bonus > 0))
+	_color(_health_label, TEXT_RED if damaged else _stat_color(0))
 	for label: Label in [_name_label, _cost_label, _extra_label]:
 		_color(label, Color(0.92, 0.88, 0.96) if _dark else TEXT_DARK)
 	visible = true
@@ -138,11 +140,11 @@ func place(mouse: Vector2, screen: Vector2) -> void:
 	position = Vector2(clampf(x, MARGIN, screen.x - size.x - MARGIN), y)
 
 
-## Vert si la stat monte (amélioration ou voisine), rouge si elle baisse.
-func _stat_color(change: int, upgraded: bool) -> Color:
+## Vert si la stat monte pendant le combat (ex. carte voisine), rouge si elle baisse.
+func _stat_color(change: int) -> Color:
 	if change < 0:
 		return TEXT_RED.lightened(0.3) if _dark else TEXT_RED
-	if change > 0 or upgraded:
+	if change > 0:
 		return TEXT_GREEN.lightened(0.45) if _dark else TEXT_GREEN
 	return Color(0.92, 0.88, 0.96) if _dark else TEXT_DARK
 

@@ -176,6 +176,8 @@ var _shortcut_panel: PanelContainer
 var _forge: Node3D
 ## Copies des 3 cartes choisies, posées sur leurs places, et la carte en train de naître.
 var _forge_cards: Array[Card3D] = [null, null, null]
+## Création de carte : le choix dont les 3 cartes sont posées sur la table (-1 = aucun).
+var _laid_role: int = -1
 var _forge_result: Card3D
 var _bench: Node3D
 var _hammer: Node3D
@@ -728,7 +730,13 @@ func _lay_out_choices() -> void:
 	var first_index: Dictionary = {}
 	var counts: Dictionary = {}
 	var order: Array[CardData] = []
-	for i: int in run.deck.size():
+	var creating: bool = _creation_panel.visible
+	var indices: Array = range(run.deck.size())
+	if creating:
+		# Création de carte : seulement les 3 cartes proposées pour le choix en cours.
+		_laid_role = _creation_panel.current_role()
+		indices = run.creation_offers[_laid_role] if _laid_role != -1 else []
+	for i: int in indices:
 		var data: CardData = run.deck[i]
 		if not first_index.has(data):
 			first_index[data] = i
@@ -751,6 +759,7 @@ func _lay_out_choices() -> void:
 		node.set_meta("deck_index", first_index[data])
 		var count := Label3D.new()
 		count.text = "×%d" % counts[data]
+		count.visible = not creating
 		count.font_size = 40
 		count.pixel_size = 0.004
 		count.outline_size = 8
@@ -782,10 +791,7 @@ func _refresh_choices() -> void:
 				color = COLOR_SELECTED
 			can_pick = _upgrade_panel.can_pick(index)
 		elif _creation_panel.visible:
-			var role: int = _creation_panel.role_of(index)
-			if role != -1:
-				color = ROLE_COLORS[role]
-			can_pick = _creation_panel.can_pick(index) or role != -1
+			color = ROLE_COLORS[_laid_role]
 		elif _shop.visible:
 			if _shop.to_remove != null and run.deck[index] == _shop.to_remove:
 				color = COLOR_SACRIFICE
@@ -1046,7 +1052,10 @@ func _update_forge() -> void:
 		_forge_result.move_to(FORGE_POS + Vector3(FORGE_RESULT_X, FORGE_TOP, 0.05))
 	_forge_result.show_card(CardInstance.new(preview), P, false, preview.attack)
 	_forge_result.set_highlight(COLOR_SELECTED if _creation_panel.can_create() else Color.TRANSPARENT)
-	_refresh_choices()
+	if _laid_role != _creation_panel.current_role():
+		_lay_out_choices()  # choix suivant : trois nouvelles cartes
+	else:
+		_refresh_choices()
 	_refresh_hud()
 
 
@@ -2550,7 +2559,7 @@ func _build_hud() -> void:
 	shortcut_box.add_theme_constant_override("separation", 12)
 	_shortcut_panel.add_child(shortcut_box)
 	var question := Label.new()
-	question.text = "Prendre le raccourci de l'hermine ?\nUn coffre, un autel, puis directement le mini-boss."
+	question.text = "Suivre l'hermine ?"
 	question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	question.add_theme_font_size_override("font_size", 20)
 	shortcut_box.add_child(question)

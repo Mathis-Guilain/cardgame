@@ -30,15 +30,13 @@ static func cost(data: CardData) -> String:
 	return "Coût : %d sacrifice%s" % [amount, "s" if amount > 1 else ""]
 
 
-## États en cours : [Planqué] [Gelé] [Version faible].
+## États en cours : [Planqué] [Gelé].
 static func states(card: CardInstance) -> String:
 	var parts: Array[String] = []
 	if card.hidden:
 		parts.append("[Planqué]")
 	if card.frozen_phases > 0:
 		parts.append("[Gelé]")
-	if card.is_weak_copy:
-		parts.append("[Version faible]")
 	return " ".join(parts)
 
 

@@ -34,7 +34,7 @@ static func corrupt(card: CardData) -> CardData:
 static func candidates(deck: DeckData) -> Array[CardData]:
 	var result: Array[CardData] = []
 	for card: CardData in deck.cards:
-		if card != null and card.can_be_sacrificed and not card.is_strange:
+		if card != null and card.can_be_sacrificed and not card.is_permanent and not card.is_strange:
 			result.append(card)
 	return result
 

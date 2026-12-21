@@ -98,7 +98,7 @@ func click_bin() -> bool:
 
 ## Le joueur peut-il choisir cette carte du deck pour la jeter ?
 func can_pick(index: int) -> bool:
-	return choosing_removal and not run.removed_this_visit and run.deck[index].can_be_sacrificed
+	return choosing_removal and not run.removed_this_visit and run.deck[index].can_be_sacrificed and not run.deck[index].is_permanent
 
 
 func select_to_remove(card: CardData) -> void:

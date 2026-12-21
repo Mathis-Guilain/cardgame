@@ -215,7 +215,8 @@ func _set_text_color(color: Color) -> void:
 		label.outline_modulate = color
 
 
-## Montre ce qui a été modifié sur la carte : stat améliorée en vert, sigils
+## Montre ce qui a été modifié sur la carte (les stats améliorées à l'établi restent
+## normales : le vert est réservé aux bonus reçus pendant un combat) : sigils
 ## greffés en doré (sur leur propre ligne), étoile dorée dans le coin.
 func _show_modifications(data: CardData, dark: bool) -> void:
 	var normal: Array[String] = []
@@ -230,16 +231,9 @@ func _show_modifications(data: CardData, dark: bool) -> void:
 	_sigil_label.text = ", ".join(normal)
 	_graft_label.text = ", ".join(grafted)
 	var gold: Color = TEXT_GRAFTED_ON_DARK if dark else TEXT_GRAFTED
-	var green: Color = TEXT_UPGRADED_ON_DARK if dark else TEXT_UPGRADED
 	_graft_label.modulate = gold
 	_graft_label.outline_modulate = gold
 	_badge.visible = data.is_modified()
-	if data.attack_bonus > 0:
-		_attack_label.modulate = green
-		_attack_label.outline_modulate = green
-	if data.health_bonus > 0:
-		_health_label.modulate = green
-		_health_label.outline_modulate = green
 
 
 ## Attaque changée par les cartes voisines (ex. Chef de bande) : en vert si elle

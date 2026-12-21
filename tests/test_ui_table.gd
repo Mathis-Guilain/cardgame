@@ -353,7 +353,7 @@ func test_card_shows_upgrades_and_grafts() -> void:
 	var node := Card3D.new()
 	node.show_card(CardInstance.new(card), Board.Side.PLAYER, false, card.attack)
 	check(node._badge.visible, "losange doré visible")
-	check(node._attack_label.modulate == Card3D.TEXT_UPGRADED, "ATK en vert")
+	check(node._attack_label.modulate == Card3D.TEXT_DARK, "ATK améliorée : pas de vert hors combat")
 	check(node._health_label.modulate == Card3D.TEXT_DARK, "PV normaux")
 	check_eq(node._graft_label.text, shield.sigils[0].display_name, "sigil greffé sur sa ligne dorée")
 	check_eq(node._sigil_label.text, "", "pas en double sur la ligne normale")
@@ -581,8 +581,7 @@ func test_card_creation_after_a_hard_defeat() -> void:
 		table._dialogue.advance()
 	check(speakers.has("Hermine"), "c'est l'hermine qui parle")
 	check(panel.visible and table._forge.visible, "la création de carte s'ouvre après la défaite")
-	check(table._choice_nodes.size() > 0, "le deck est posé sur la table")
-	check(panel._intro_label.text.contains("Tu perds 5 bonbons"), "la défaite explique la perte d'argent")
+	check_eq(table._choice_nodes.size(), 3, "trois cartes proposées, pas tout le deck")
 	var goblin: int = -1
 	var knight: int = -1
 	for i: int in table.run.deck.size():
@@ -590,6 +589,9 @@ func test_card_creation_after_a_hard_defeat() -> void:
 			goblin = i
 		if table.run.deck[i].id == &"pan_knight" and knight == -1:
 			knight = i
+	table.run.creation_offers = [[goblin], [knight], [knight]] as Array[Array]
+	panel.click_card(knight)
+	check_eq(panel.current_role(), CreationPanel.Role.ATTACK, "une carte non proposée est refusée")
 	panel.click_card(goblin)
 	panel.click_card(knight)
 	check(not panel.can_create(), "il manque la carte des sigils")
@@ -624,7 +626,7 @@ func test_ermine_explains_only_the_first_defeat() -> void:
 		table._dialogue.advance()
 	var panel: CreationPanel = table._creation_panel
 	for i: int in 3:
-		panel.click_card(0)
+		panel.click_card(table.run.creation_offers[i][0])
 	panel.set_card_name("Une")
 	panel.create_requested.emit()
 	force_end(table, false)
@@ -641,7 +643,7 @@ func lose_and_create_on_table(table: Node3D) -> void:
 		table._dialogue.advance()
 	var panel: CreationPanel = table._creation_panel
 	for i: int in 3:
-		panel.click_card(0)
+		panel.click_card(table.run.creation_offers[i][0])
 	panel.set_card_name("Truc")
 	panel.create_requested.emit()
 

@@ -117,3 +117,15 @@ func test_write_read_and_erase_file() -> void:
 	SaveGame.erase(TEST_PATH)
 	check(not SaveGame.exists(TEST_PATH), "effacée")
 	check(SaveGame.read(TEST_PATH).is_empty(), "rien à lire")
+
+
+func test_creation_offers_and_old_ermine_survive() -> void:
+	var run := new_run()
+	run.roll_creation_offers()
+	run.stage = ZoneRun.Stage.CARD_CREATION
+	var data: Dictionary = JSON.parse_string(JSON.stringify(SaveGame.to_dict(run, {})))
+	check_eq(SaveGame.from_dict(data).creation_offers, run.creation_offers, "relancer le jeu ne change pas les cartes proposées")
+	data.erase("creation_offers")
+	check_eq(SaveGame.from_dict(data).creation_offers.size(), 3, "ancienne sauvegarde : on tire les cartes")
+	var old: CardData = SaveGame._card_from_dict({ "id": "ermine", "display_name": "Hermine", "can_be_sacrificed": false })
+	check(old.is_permanent and old.can_be_sacrificed, "ancienne hermine améliorée : convertie")

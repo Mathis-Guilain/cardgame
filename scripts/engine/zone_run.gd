@@ -43,6 +43,9 @@ const SHORTCUT_DEFEATS: int = 3
 ## Longueur maximum du nom d'une carte créée.
 const NAME_MAX_LENGTH: int = 20
 
+## Création de carte : nombre de cartes du deck proposées pour chaque choix.
+const CREATION_OFFER_SIZE: int = 3
+
 ## Nombre maximum de sigils sur une carte (autel).
 const MAX_SIGILS: int = 3
 
@@ -76,6 +79,9 @@ var on_shortcut: bool = false
 var last_defeat_money_lost: int = 0
 var last_defeat_cards_lost: Array[CardData] = []
 var last_defeat_cards_added: Array[CardData] = []
+## Création de carte : numéros (dans `deck`) des cartes proposées pour l'attaque,
+## les PV et les sigils, tirées au hasard après la défaite.
+var creation_offers: Array[Array] = []
 
 
 ## Événements proposés au choix (EventType).
@@ -170,14 +176,42 @@ func _apply_defeat_penalties() -> void:
 	encounter_index = 0
 	defeats_on_current = 0
 	offered_events.clear()
+	roll_creation_offers()
 
 
-## Création de carte (après une défaite) : vrai si les 3 cartes sources existent et
+## Tire au hasard les cartes proposées pour chacun des 3 choix. Jamais deux fois la
+## même carte dans un choix (un seul Gobelin). Pour les sigils, on propose d'abord des
+## cartes qui en ont un.
+func roll_creation_offers() -> void:
+	creation_offers.clear()
+	for role: int in 3:
+		var preferred: Array[int] = []
+		var others: Array[int] = []
+		for i: int in deck.size():
+			if deck.find(deck[i]) != i:
+				continue  # autre exemplaire d'une carte déjà comptée
+			if role == 2 and deck[i].sigils.is_empty():
+				others.append(i)
+			else:
+				preferred.append(i)
+		var offer: Array[int] = []
+		for pool: Array[int] in [preferred, others]:
+			while offer.size() < CREATION_OFFER_SIZE and not pool.is_empty():
+				offer.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+		creation_offers.append(offer)
+
+
+## Vrai si la carte n° `index` est proposée pour ce choix (0 = attaque, 1 = PV, 2 = sigils).
+func _is_offered(role: int, index: int) -> bool:
+	return role < creation_offers.size() and creation_offers[role].has(index) and _valid_index(index)
+
+
+## Création de carte (après une défaite) : vrai si les 3 cartes sources sont proposées et
 ## que le nom n'est pas vide (au plus NAME_MAX_LENGTH caractères).
 func can_create_card(attack_index: int, health_index: int, sigil_index: int, card_name: String) -> bool:
 	var trimmed: String = card_name.strip_edges()
 	return stage == Stage.CARD_CREATION \
-		and _valid_index(attack_index) and _valid_index(health_index) and _valid_index(sigil_index) \
+		and _is_offered(0, attack_index) and _is_offered(1, health_index) and _is_offered(2, sigil_index) \
 		and trimmed != "" and trimmed.length() <= NAME_MAX_LENGTH
 
 
@@ -336,7 +370,7 @@ func can_remove_card(card: CardData) -> bool:
 	return stage == Stage.SHOP \
 		and not removed_this_visit \
 		and deck.has(card) \
-		and card.can_be_sacrificed \
+		and card.can_be_sacrificed and not card.is_permanent \
 		and deck.size() > 1 \
 		and money >= zone.shop_service_price
 
@@ -385,7 +419,7 @@ func can_sacrifice_at_altar(index: int) -> bool:
 	if index < 0 or index >= deck.size():
 		return false
 	var card: CardData = deck[index]
-	return card.can_be_sacrificed and not card.sigils.is_empty()
+	return card.can_be_sacrificed and not card.is_permanent and not card.sigils.is_empty()
 
 
 ## Vrai si la carte n° `index` peut recevoir `sigil` (moins de 3 sigils, pas déjà ce sigil).

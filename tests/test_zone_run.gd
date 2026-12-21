@@ -56,7 +56,8 @@ func test_ermine_data() -> void:
 	var ermine := load(ERMINE) as CardData
 	check_eq([ermine.attack, ermine.health, ermine.sacrifice_cost], [1, 2, 0], "Hermine 1/2, coût 0")
 	check(ermine.sigils.is_empty(), "sans sigil")
-	check(not ermine.can_be_sacrificed, "jamais sacrifiable")
+	check(ermine.is_permanent, "elle ne quitte jamais le deck")
+	check(ermine.can_be_sacrificed, "mais elle peut être sacrifiée en combat")
 
 
 func test_run_starts_on_first_combat_with_starter_deck() -> void:
@@ -101,35 +102,6 @@ func test_full_zone_ends_with_ermine_in_deck() -> void:
 	check_eq(run.stage, ZoneRun.Stage.ZONE_DONE, "zone terminée")
 	check(run.deck.has(load(ERMINE) as CardData), "l'hermine rejoint le deck")
 	check_eq(run.money, 0, "victoires juste à 7 d'écart : aucun bonbon")
-
-
-# --- L'hermine en combat ------------------------------------------------------
-
-func ermine_combat(extra: CardData = null) -> Combat:
-	var deck := DeckData.new()
-	deck.cards = [load(ERMINE) as CardData]
-	if extra != null:
-		deck.cards.append(extra)
-	var combat := Combat.new(deck, load(TRASH) as CardData)
-	combat.start()
-	combat.draw_turn()
-	return combat
-
-
-func test_ermine_cannot_pay_a_sacrifice_cost() -> void:
-	var mage: CardData = load("res://data/cards/little_mage.tres")
-	var combat := ermine_combat(mage)
-	var ermine_card: CardInstance = null
-	var mage_card: CardInstance = null
-	for card: CardInstance in combat.player_cards.hand:
-		if card.data.id == &"ermine":
-			ermine_card = card
-		elif card.data.id == &"little_mage":
-			mage_card = card
-	combat.play_card(ermine_card, 0)
-	check_eq(combat.sacrificable_count(), 0, "l'hermine ne compte pas comme sacrifice")
-	check(not combat.play_card(mage_card, 1, [0]), "on ne peut pas la sacrifier")
-	check(combat.board.get_card(P, 0) == ermine_card, "elle reste sur le terrain")
 
 
 # --- Défaite avec pénalités (zones 2 à 6) ---------------------------------------
@@ -250,6 +222,7 @@ func test_defeat_opens_card_creation() -> void:
 	var knight: int = index_of(run, &"pan_knight")
 	var crab: int = index_of(run, &"clumsy_archer")
 	check(mage >= 0 and knight >= 0 and crab >= 0, "cartes de départ trouvées")
+	run.creation_offers = [[mage], [knight], [crab]] as Array[Array]
 	check(not run.can_create_card(mage, knight, crab, "   "), "nom vide refusé")
 	check(not run.can_create_card(mage, knight, crab, "Un nom bien trop long pour une carte"), "nom trop long refusé")
 	check(not run.can_create_card(-1, knight, crab, "Bob"), "il faut les 3 cartes")
@@ -278,6 +251,7 @@ func test_created_card_uses_upgraded_stats_and_is_always_kept() -> void:
 	run.upgrade(goblin, ZoneRun.UpgradeStat.ATTACK)
 	run.leave_event()
 	finish_current(run, false)
+	run.creation_offers = [[goblin], [goblin], [goblin]] as Array[Array]
 	var card: CardData = run.create_card(goblin, goblin, goblin, "Gob")
 	check_eq(card.attack, 2, "ATK améliorée prise en compte (1 + 1)")
 	check(card.sigils.is_empty(), "pas de sigil si la carte source n'en a pas")
@@ -297,7 +271,7 @@ func test_lights_are_off_after_a_hard_defeat() -> void:
 ## Défaite dans une zone dure, puis création d'une carte avec les 3 premières cartes.
 func lose_and_create(run: ZoneRun) -> void:
 	finish_current(run, false)
-	run.create_card(0, 0, 0, "Truc")
+	run.create_card(run.creation_offers[0][0], run.creation_offers[1][0], run.creation_offers[2][0], "Truc")
 
 
 func test_shortcut_offered_from_the_third_defeat() -> void:
@@ -333,3 +307,44 @@ func test_shortcut_goes_chest_then_altar_then_boss() -> void:
 	check(run.gained_this_zone.has(card), "la carte du coffre est gagnée dans la zone")
 	finish_current(run, true)
 	check_eq(run.stage, ZoneRun.Stage.ZONE_DONE, "boss battu : zone terminée")
+
+
+func test_creation_offers_three_random_cards_per_choice() -> void:
+	var run := new_hard_run(0)
+	finish_current(run, false)
+	check_eq(run.creation_offers.size(), 3, "trois choix")
+	for role: int in 3:
+		var offer: Array = run.creation_offers[role]
+		check_eq(offer.size(), 3, "3 cartes proposées")
+		var seen: Array[CardData] = []
+		for index: int in offer:
+			check(not seen.has(run.deck[index]), "jamais deux fois la même carte")
+			seen.append(run.deck[index])
+			check(role != 2 or not run.deck[index].sigils.is_empty(), "pour les sigils : des cartes qui en ont")
+	var not_offered: int = -1
+	for i: int in run.deck.size():
+		if not run.creation_offers[0].has(i):
+			not_offered = i
+	check(not run.can_create_card(not_offered, run.creation_offers[1][0], run.creation_offers[2][0], "Bob"), "une carte non proposée est refusée")
+
+
+func test_ermine_sacrificed_in_combat_comes_back() -> void:
+	var run := new_run()
+	var ermine := load(ERMINE) as CardData
+	run.deck.append(ermine)
+	var combat: Combat = run.create_combat(load("res://data/cards/trash.tres") as CardData)
+	combat.start()
+	combat.board.place_card(Board.Side.PLAYER, 0, CardInstance.new(ermine))
+	check(combat.can_sacrifice_at(0), "sacrifiable en combat")
+	check_eq(combat.sacrificable_count(), 1, "elle compte pour payer un coût")
+	combat.draw_turn()
+	var costly := CardData.new()
+	costly.sacrifice_cost = 1
+	var card := CardInstance.new(costly)
+	combat.player_cards.hand.append(card)
+	check(combat.play_card(card, 0, [0] as Array[int]), "elle paie un sacrifice")
+	check_eq(run.create_combat(load("res://data/cards/trash.tres") as CardData)._player_deck.cards.count(ermine), 1, "toujours là au combat suivant")
+	run.money = 10
+	run.stage = ZoneRun.Stage.SHOP
+	check(not run.can_remove_card(ermine), "pas de poubelle")
+	check(not run.can_sacrifice_at_altar(run.deck.size() - 1), "pas d'autel")

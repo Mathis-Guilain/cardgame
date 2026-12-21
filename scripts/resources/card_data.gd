@@ -26,6 +26,14 @@ extends Resource
 ## Faux pour une carte qu'on ne peut jamais sacrifier (l'hermine).
 @export var can_be_sacrificed: bool = true
 
+## Vrai : la carte ne quitte jamais le deck (l'hermine). Ni poubelle, ni autel, ni
+## copie étrange. Elle peut être sacrifiée pendant un combat : elle revient au suivant.
+@export var is_permanent: bool = false
+
+## Nom de la version faible laissée par Fils à papa (ex. Voisin → « Fils du voisin »).
+## Vide = « <nom> junior ».
+@export var weak_name: String = ""
+
 ## Prix en bonbons chez le marchand (0 = la carte ne se vend pas).
 @export_range(0, 99) var price: int = 0
 
