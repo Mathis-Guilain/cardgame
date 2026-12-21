@@ -166,7 +166,7 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 - **Une seule greffe par visite**, **gratuite**. Le joueur peut aussi partir sans rien greffer.
 - Seule la carte choisie reçoit le sigil (pas les autres exemplaires de la même carte).
 - Une **version étrange** d'une carte greffée garde les sigils greffés.
-- Affichage : un autel en pierre sur la table, avec deux emplacements (à gauche la carte sacrifiée, à droite celle qui reçoit). La carte sacrifiée brûle et le sigil passe sur l'autre carte avec une lueur.
+- Affichage : un autel en pierre sur la table, avec deux emplacements (à gauche la carte sacrifiée, à droite celle qui reçoit). La carte sacrifiée brûle et le sigil passe sur l'autre carte avec une lueur. **Pas de menu** (Mathis) : cliquer une carte de l'autel la retire, un bouton « Greffer » sous la flèche valide, un bouton « Partir » est posé sur la table.
 
 ### Amélioration : détails (propositions de Claude validées par Mathis, étape 5)
 - Le joueur choisit **une carte** de son deck et lui donne **+1 ATK ou +1 PV** (au choix).
@@ -181,6 +181,7 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 - **Boutique sur la table** (Mathis, après test) : les cartes à vendre et l'Ordure dorée sont posées sur un comptoir, chacune avec une étiquette de prix ; un clic achète. « Retirer une carte » est une **poubelle** : un clic étale le deck sur la table, on choisit la carte, un nouveau clic sur la poubelle la jette.
 - **Survol d'une carte** (Mathis, après partie complète) : la carte **se soulève de la table** vers la caméra, sans deuxième carte à côté. Chaque sigil y est écrit avec son explication. Pendant une animation, les cartes restent posées.
 - **Plus de boutons en combat** (Mathis, après partie complète) : on **pioche** en cliquant le deck, on **finit son tour** en sonnant une **cloche de comptoir** (elle sert aussi à passer à la suite après le combat), on **annule** avec un clic droit, Échap ou en recliquant la carte. Une lueur montre ce qui est cliquable.
+- **Journal du combat** : caché, la touche **Tab** le montre ou le cache.
 - **Deck et défausse** : un clic droit sur le deck (ou un clic sur la défausse) étale ses cartes sur un tapis (regroupées, ordre de pioche caché).
 
 ### Garantie « un autel et une amélioration avant le boss »

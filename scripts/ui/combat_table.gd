@@ -146,12 +146,14 @@ var _pile_labels: Dictionary = {}
 var _turn_label: Label
 var _hint_label: Label
 var _journal_label: Label
+var _journal_panel: PanelContainer
 var _end_label: Label
 ## Grand aperçu de la carte survolée.
 ## Carte sous la souris, et carte soulevée (la même, sauf pendant une animation).
 var _hovered_card: Card3D
 var _raised_card: Card3D
 var _bell: Node3D
+var _bell_area: Area3D
 var _bell_dome: MeshInstance3D
 var _bell_knob: MeshInstance3D
 var _bell_tween: Tween
@@ -176,7 +178,12 @@ var _lights: Array[MeshInstance3D] = []
 var _chest: Node3D
 var _chest_lid: Node3D
 var _altar: Node3D
-var _altar_panel: AltarPanel
+var _altar_choice: AltarChoice
+## Bouton sous la flèche de l'autel, et une plaque par sigil quand il faut en choisir un.
+var _graft_button: TableButton
+var _sigil_buttons: Array[TableButton] = []
+## « Partir » : quitte l'événement en cours.
+var _leave_button: TableButton
 var _creation_panel: CreationPanel
 ## Choix « prendre le raccourci ? » (oui / non).
 var _shortcut_panel: PanelContainer
@@ -277,11 +284,11 @@ func _ready() -> void:
 		instant = false
 		for i: int in run.deck.size():
 			if run.deck[i].id == &"pan_knight":
-				_altar_panel.select_sacrifice(i)
+				_altar_choice.select_sacrifice(i)
 				break
 		for i: int in run.deck.size():
 			if run.deck[i].id == &"goblin":
-				_altar_panel.select_receiver(i)
+				_altar_choice.select_receiver(i)
 				break
 	elif args.has("--demo-upgrade"):
 		# Capture d'écran : zone de test, premier combat gagné, puis l'établi (un Gobelin frappé).
@@ -392,14 +399,26 @@ func _process(_delta: float) -> void:
 		(glow.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = pulse
 
 
-## Clic droit (ou Échap) : on repose la carte qu'on allait jouer.
+## Tab : montre ou cache le journal du combat.
+func _input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.keycode == KEY_TAB:
+		_journal_panel.visible = not _journal_panel.visible
+		get_viewport().set_input_as_handled()
+
+
+## Clic droit (ou Échap) : on repose la carte qu'on allait jouer, ou celles de l'autel.
 func _unhandled_input(event: InputEvent) -> void:
-	if input == null or input.mode == PlayInput.Mode.NONE:
+	var at_altar: bool = _altar_choice.is_open and _altar_choice.sacrifice_index + _altar_choice.receiver_index > -2
+	if input == null or (input.mode == PlayInput.Mode.NONE and not at_altar):
 		return
 	var click := event as InputEventMouseButton
 	var right_click: bool = click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT
 	if right_click or event.is_action_pressed("ui_cancel"):
-		_on_cancel_pressed()
+		if at_altar:
+			_altar_choice.clear_selection()
+		else:
+			_on_cancel_pressed()
 		get_viewport().set_input_as_handled()
 
 
@@ -800,12 +819,12 @@ func _refresh_choices() -> void:
 		var index: int = node.get_meta("deck_index")
 		var color := Color.TRANSPARENT
 		var can_pick: bool = true
-		if _altar_panel.visible:
-			if index == _altar_panel.sacrifice_index:
+		if _altar_choice.is_open:
+			if index == _altar_choice.sacrifice_index:
 				color = COLOR_SACRIFICE
-			elif index == _altar_panel.receiver_index:
+			elif index == _altar_choice.receiver_index:
 				color = COLOR_SELECTED
-			can_pick = _altar_panel.can_pick(index)
+			can_pick = _altar_choice.can_pick(index)
 		elif _upgrade_panel.visible:
 			if index == _upgrade_panel.card_index:
 				color = COLOR_SELECTED
@@ -824,8 +843,8 @@ func _on_choice_clicked(node: Card3D) -> void:
 	if _busy:
 		return
 	var index: int = node.get_meta("deck_index")
-	if _altar_panel.visible:
-		_altar_panel.click_card(index)
+	if _altar_choice.is_open:
+		_altar_choice.click_card(index)
 	elif _upgrade_panel.visible:
 		_upgrade_panel.click_card(index)
 	elif _creation_panel.visible:
@@ -1152,21 +1171,56 @@ func _open_altar_scene() -> void:
 	for node: Card3D in _nodes.values():
 		node.visible = false
 	_altar.visible = true
-	_altar_panel.open(run)
+	_altar_choice.open(run)
 	_lay_out_choices()
 	_update_altar_cards()
 
 
-## Pose sur l'autel les cartes choisies dans le panneau.
+## Pose sur l'autel les cartes choisies.
 func _update_altar_cards() -> void:
-	_altar_left = _place_on_altar(_altar_left, _altar_panel.sacrifice_index, -ALTAR_SLOT_X)
-	_altar_right = _place_on_altar(_altar_right, _altar_panel.receiver_index, ALTAR_SLOT_X)
+	_altar_left = _place_on_altar(_altar_left, _altar_choice.sacrifice_index, -ALTAR_SLOT_X)
+	_altar_right = _place_on_altar(_altar_right, _altar_choice.receiver_index, ALTAR_SLOT_X)
+	_graft_button.set_enabled(_altar_choice.can_graft())
+	_refresh_sigil_buttons()
 	_refresh_choices()
 	_refresh_hud()
 
 
+## Une carte retirée de l'autel retourne vers les cartes posées sur la table.
 func _place_on_altar(node: Card3D, deck_index: int, x: float) -> Card3D:
-	return _place_deck_card(node, deck_index, ALTAR_POS + Vector3(x, ALTAR_TOP, 0))
+	if deck_index == -1 and node != null:
+		node.leave_to(Vector3(node.position.x, 0.0, CHOICE_ROWS_Z[0]))
+		return null
+	var is_new: bool = node == null
+	node = _place_deck_card(node, deck_index, ALTAR_POS + Vector3(x, ALTAR_TOP, 0))
+	if is_new and node != null:
+		node.clicked.connect(_on_altar_card_clicked)
+	return node
+
+
+## Clic sur une carte posée sur l'autel : on la retire.
+func _on_altar_card_clicked(node: Card3D) -> void:
+	if node == _altar_left:
+		_altar_choice.click_card(_altar_choice.sacrifice_index)
+	elif node == _altar_right:
+		_altar_choice.click_card(_altar_choice.receiver_index)
+
+
+## Carte sacrifiée à plusieurs sigils : une plaque par sigil, à droite de l'autel.
+func _refresh_sigil_buttons() -> void:
+	for button: TableButton in _sigil_buttons:
+		button.visible = false
+		button.queue_free()
+	_sigil_buttons.clear()
+	var options: Array[SigilData] = _altar_choice.sigil_options()
+	for i: int in options.size():
+		var chosen: bool = options[i] == _altar_choice.sigil
+		var button := TableButton.new(options[i].display_name, Vector2(1.15, 0.28), Color(0.8, 0.58, 0.15) if chosen else Color(0.36, 0.3, 0.42))
+		button.instant = instant
+		button.position = ALTAR_POS + Vector3(1.84, 0.0, (i - (options.size() - 1) / 2.0) * 0.42)
+		button.pressed.connect(_altar_choice.select_sigil.bind(options[i]))
+		add_child(button)
+		_sigil_buttons.append(button)
 
 
 ## Pose la carte n° `deck_index` du deck à `target` (la crée si besoin, l'enlève si -1).
@@ -1189,7 +1243,9 @@ func _place_deck_card(node: Card3D, deck_index: int, target: Vector3) -> Card3D:
 
 ## Greffe : la carte de gauche brûle, le sigil passe sur celle de droite.
 func _on_graft_requested() -> void:
-	var panel: AltarPanel = _altar_panel
+	var panel: AltarChoice = _altar_choice
+	if not panel.can_graft():
+		return
 	var receiver_data: CardData = run.deck[panel.receiver_index]
 	var sacrifice_name: String = run.deck[panel.sacrifice_index].display_name
 	var sigil: SigilData = panel.sigil
@@ -1211,10 +1267,18 @@ func _on_graft_requested() -> void:
 		_altar_right.shake(Color(1.0, 0.9, 0.5))
 	panel.sacrifice_index = -1
 	panel.receiver_index = receiver_index
-	panel.refresh()
-	panel.set_status("Greffe réussie ! %s porte maintenant « %s »." % [grafted.display_name, sigil.display_name])
+	panel.result_text = "%s porte maintenant « %s »." % [grafted.display_name, sigil.display_name]
+	_graft_button.set_enabled(false)
+	_refresh_sigil_buttons()
 	_lay_out_choices()
 	_refresh_hud()
+
+
+func _on_leave_pressed() -> void:
+	if _busy:
+		return
+	if _altar_choice.is_open:
+		_on_altar_left()
 
 
 func _on_altar_left() -> void:
@@ -1225,7 +1289,8 @@ func _on_altar_left() -> void:
 
 func _close_altar() -> void:
 	_clear_choices()
-	_altar_panel.visible = false
+	_altar_choice.is_open = false
+	_refresh_sigil_buttons()
 	_altar.visible = false
 	for node: Card3D in [_altar_left, _altar_right]:
 		if node != null:
@@ -1869,6 +1934,8 @@ func _refresh_hud() -> void:
 	_deck_glow.visible = _can_draw()
 	_bell_glow.visible = _can_ring()
 	_bell.visible = run.stage == ZoneRun.Stage.COMBAT
+	_bell_area.input_ray_pickable = _bell.visible
+	_leave_button.visible = _altar_choice.is_open
 	_refresh_lights()
 	_show_journal()
 	_autosave()
@@ -1883,8 +1950,8 @@ func _hint() -> String:
 		return "Le coffre est ouvert : clique la carte que tu gardes (survole-les pour voir leurs sigils)."
 	if _upgrade_panel.visible:
 		return "Établi : clique une de tes cartes posées sur la table, puis son ATK ou ses PV, en doré sur l'établi."
-	if _altar_panel.visible:
-		return "Autel : clique la carte à sacrifier, puis celle qui reçoit le sigil, puis « Greffer »."
+	if _altar_choice.is_open:
+		return _altar_choice.hint()
 	if _creation_panel.visible:
 		return "Création : clique la carte qui donne l'attaque, puis celle des PV, puis celle des sigils, et nomme ta carte."
 	if _shop.visible:
@@ -2036,6 +2103,11 @@ func _build_world() -> void:
 	(_pile_labels["trash"] as Label3D).text = "Ordures\n∞"
 	_make_pile("discard", DISCARD_POS, Color(0.5, 0.45, 0.4))
 	_build_bell()
+	_leave_button = TableButton.new("Partir", Vector2(0.66, 0.34), Color(0.3, 0.5, 0.28))
+	_leave_button.position = BELL_POS
+	_leave_button.visible = false
+	_leave_button.pressed.connect(_on_leave_pressed)
+	add_child(_leave_button)
 	_deck_glow = _make_glow(Vector2(Card3D.WIDTH + 0.16, Card3D.LENGTH + 0.16), false)
 	_deck_glow.position = DECK_POS + Vector3(0, 0.004, 0)
 	add_child(_deck_glow)
@@ -2154,6 +2226,7 @@ func _build_bell() -> void:
 	cylinder.radius = 0.32
 	cylinder.height = 0.34
 	shape.shape = cylinder
+	_bell_area = area
 	area.position.y = 0.17
 	area.add_child(shape)
 	area.input_event.connect(func(_cam: Node, event: InputEvent, _p: Vector3, _n: Vector3, _i: int) -> void:
@@ -2513,9 +2586,13 @@ func _build_altar() -> void:
 	arrow.font_size = 96
 	arrow.pixel_size = 0.004
 	arrow.rotation_degrees = Vector3(-90, 0, 0)
-	arrow.position = Vector3(0, ALTAR_TOP + 0.01, 0)
+	arrow.position = Vector3(0, ALTAR_TOP + 0.01, -0.12)
 	arrow.modulate = Color(0.95, 0.85, 0.5)
 	_altar.add_child(arrow)
+	_graft_button = TableButton.new("Greffer", Vector2(0.42, 0.24), Color(0.72, 0.2, 0.14))
+	_graft_button.position = Vector3(0, ALTAR_TOP - 0.02, 0.3)
+	_graft_button.pressed.connect(_on_graft_requested)
+	_altar.add_child(_graft_button)
 
 
 ## Coffre en bois avec un couvercle articulé à l'arrière (caché hors des événements).
@@ -2581,23 +2658,30 @@ func _build_hud() -> void:
 	_money_label.add_theme_font_size_override("font_size", 20)
 	_money_label.add_theme_color_override("font_color", Color(1.0, 0.7, 0.85))
 	title_row.add_child(_money_label)
+	var journal_tip := Label.new()
+	journal_tip.text = "Tab : journal"
+	journal_tip.add_theme_font_size_override("font_size", 13)
+	journal_tip.modulate = Color(1, 1, 1, 0.45)
+	title_row.add_child(journal_tip)
 	_hint_label = Label.new()
 	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint_label.add_theme_color_override("font_color", COLOR_SELECTED)
 	top.add_child(_hint_label)
 
-	var journal_panel := _panel()
-	journal_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	journal_panel.offset_top = -230
-	journal_panel.offset_bottom = -14
-	journal_panel.offset_left = 14
-	journal_panel.offset_right = 284
-	journal_panel.clip_contents = true
-	root.add_child(journal_panel)
+	_journal_panel = _panel()
+	_journal_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_journal_panel.offset_top = -230
+	_journal_panel.offset_bottom = -14
+	_journal_panel.offset_left = 14
+	_journal_panel.offset_right = 284
+	_journal_panel.clip_contents = true
+	_journal_panel.visible = false
+	_journal_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_journal_panel)
 	_journal_label = Label.new()
 	_journal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_journal_label.add_theme_font_size_override("font_size", 13)
-	journal_panel.add_child(_journal_label)
+	_journal_panel.add_child(_journal_label)
 
 	_end_label = Label.new()
 	_end_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -2686,12 +2770,8 @@ func _build_hud() -> void:
 	_upgrade_panel.left.connect(_on_bench_left)
 	root.add_child(_upgrade_panel)
 
-	_altar_panel = AltarPanel.new()
-	_altar_panel.visible = false
-	_altar_panel.selection_changed.connect(_update_altar_cards)
-	_altar_panel.graft_requested.connect(_on_graft_requested)
-	_altar_panel.left.connect(_on_altar_left)
-	root.add_child(_altar_panel)
+	_altar_choice = AltarChoice.new()
+	_altar_choice.selection_changed.connect(_update_altar_cards)
 
 	_creation_panel = CreationPanel.new()
 	_creation_panel.visible = false

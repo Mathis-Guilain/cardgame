@@ -54,7 +54,7 @@ Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur dé
 - [x] A. Règles et textes : hermine sacrifiable en combat, stat améliorée sans vert, « Fils du voisin », création parmi 3 cartes au hasard, hermine moins bavarde.
 - [x] B. Survol : la carte **se soulève** de la table, sans aperçu zoomé à côté.
 - [x] C. Boutons Piocher, Fin du tour, etc. **intégrés à la table**.
-- [ ] D. Autel sans menu : cliquer une carte la retire de l'autel, bouton de validation sous la flèche, bouton « partir » sur la table.
+- [x] D. Autel sans menu : cliquer une carte la retire de l'autel, bouton de validation sous la flèche, bouton « partir » sur la table.
 - [ ] E. Boutique sans menu, plus belle, bouton « partir » sur la table.
 - [ ] F. Création de carte après une défaite sans menu, intégrée au décor.
 - [ ] G. Choix entre 2 événements : une **vraie scène** qui montre les 2 chemins, sans explication.

@@ -283,8 +283,9 @@ func test_altar_on_table() -> void:
 	var forced: Array[int] = [ZoneRun.EventType.ALTAR]
 	table.run.event_choices = forced
 	table._on_event_chosen(ZoneRun.EventType.ALTAR)
-	var panel: AltarPanel = table._altar_panel
-	check(panel.visible and table._altar.visible, "l'autel apparaît")
+	var panel: AltarChoice = table._altar_choice
+	check(panel.is_open and table._altar.visible, "l'autel apparaît")
+	check(table._leave_button.visible and not table._bell.visible, "« Partir » remplace la cloche")
 	var knight: int = -1
 	var goblin: int = -1
 	for i: int in table.run.deck.size():
@@ -296,7 +297,7 @@ func test_altar_on_table() -> void:
 	check(panel.sigil != null, "un seul sigil : choisi d'office")
 	panel.select_receiver(goblin)
 	check(table._altar_left != null and table._altar_right != null, "les deux cartes sont posées sur l'autel")
-	check(not panel._graft_button.disabled, "greffe possible")
+	check(table._graft_button.enabled, "greffe possible")
 	var size_before: int = table.run.deck.size()
 	table._on_graft_requested()
 	check_eq(table.run.deck.size(), size_before - 1, "carte sacrifiée")
@@ -305,8 +306,9 @@ func test_altar_on_table() -> void:
 		if card.id == &"goblin" and card.has_sigil(&"human_shield"):
 			grafted = true
 	check(grafted, "le Gobelin porte Bouclier humain")
-	check(panel._graft_button.disabled, "une seule greffe")
-	panel.left.emit()
+	check(not table._graft_button.enabled, "une seule greffe")
+	table._leave_button.press()
+	check(not table._leave_button.visible, "« Partir » disparaît")
 	check(not table._altar.visible, "l'autel disparaît")
 	check_eq(table.combat.phase, Combat.Phase.DRAW, "combat suivant")
 	table.queue_free()
@@ -439,22 +441,63 @@ func test_altar_by_clicking_cards_on_table() -> void:
 	var goblin: Card3D = choice_node(table, &"goblin")
 	var knight: Card3D = choice_node(table, &"pan_knight")
 	table._on_choice_clicked(goblin)
-	check_eq(table._altar_panel.sacrifice_index, -1, "un Gobelin (sans sigil) ne peut pas être sacrifié")
+	check_eq(table._altar_choice.sacrifice_index, -1, "un Gobelin (sans sigil) ne peut pas être sacrifié")
 	check(goblin._body_material.albedo_color != goblin._base_color, "il est assombri")
 	table._on_choice_clicked(knight)
-	check_eq(table._altar_panel.sacrifice_index, knight.get_meta("deck_index"), "1er clic : le sacrifice")
+	check_eq(table._altar_choice.sacrifice_index, knight.get_meta("deck_index"), "1er clic : le sacrifice")
 	check(table._altar_left != null, "il se pose sur l'autel")
 	table._on_choice_clicked(goblin)
-	check_eq(table._altar_panel.receiver_index, goblin.get_meta("deck_index"), "2e clic : celle qui reçoit")
-	table._on_graft_requested()
+	check_eq(table._altar_choice.receiver_index, goblin.get_meta("deck_index"), "2e clic : celle qui reçoit")
+	table._altar_right.clicked.emit(table._altar_right)
+	check(table._altar_right == null and table._altar_choice.receiver_index == -1, "cliquer une carte de l'autel la retire")
+	check(not table._graft_button.enabled, "plus de greffe possible")
+	table._on_choice_clicked(goblin)
+	table._graft_button.press()
 	var grafted: int = 0
 	for card: CardData in table.run.deck:
 		if card.id == &"goblin" and card.has_sigil(&"human_shield"):
 			grafted += 1
 	check_eq(grafted, 1, "greffe faite")
 	check_eq(table._choice_nodes.size(), 7, "les cartes sont reposées : le Gobelin greffé est une carte à part")
-	table._altar_panel.left.emit()
+	table._leave_button.press()
 	check(table._choice_nodes.is_empty(), "les cartes sont rangées en partant")
+	table.queue_free()
+
+
+func test_altar_sigil_plates_and_right_click() -> void:
+	var table := open_table()
+	var twin := (load("res://data/cards/pan_knight.tres") as CardData).duplicate() as CardData
+	var sigils: Array[SigilData] = twin.sigils.duplicate()
+	sigils.append((load("res://data/cards/trainee_healer.tres") as CardData).sigils[0])
+	twin.sigils = sigils
+	table.run.deck.append(twin)
+	force_end(table, true)
+	var forced: Array[int] = [ZoneRun.EventType.ALTAR]
+	table.run.event_choices = forced
+	table._on_event_chosen(ZoneRun.EventType.ALTAR)
+	table._altar_choice.click_card(table.run.deck.find(twin))
+	check_eq(table._sigil_buttons.size(), 2, "deux sigils : deux plaques à côté de l'autel")
+	check(table._altar_choice.sigil == null, "rien n'est choisi d'office")
+	table._sigil_buttons[1].press()
+	check(table._altar_choice.sigil == sigils[1], "la plaque choisit le sigil")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.pressed = true
+	table._unhandled_input(click)
+	check(table._altar_left == null and table._sigil_buttons.is_empty(), "clic droit : l'autel est vidé")
+	table.queue_free()
+
+
+func test_tab_shows_the_journal() -> void:
+	var table := open_table()
+	check(not table._journal_panel.visible, "journal caché au départ")
+	var key := InputEventKey.new()
+	key.keycode = KEY_TAB
+	key.pressed = true
+	table._input(key)
+	check(table._journal_panel.visible, "Tab le montre")
+	table._input(key)
+	check(not table._journal_panel.visible, "Tab le cache")
 	table.queue_free()
 
 
@@ -735,8 +778,8 @@ func test_shortcut_on_the_table() -> void:
 	check_eq(table.run.stage, ZoneRun.Stage.CHEST, "un coffre")
 	check(table._chest.visible, "le coffre est sur la table")
 	table._on_chest_card_clicked(table._chest_cards[0])
-	check(table._altar_panel.visible and table._altar.visible, "puis l'autel")
-	table._altar_panel.left.emit()
+	check(table._altar_choice.is_open and table._altar.visible, "puis l'autel")
+	table._leave_button.press()
 	check(table.run.is_boss_fight(), "puis le mini-boss")
 	check_eq(table.combat.phase, Combat.Phase.DRAW, "le combat commence")
 	table.queue_free()
