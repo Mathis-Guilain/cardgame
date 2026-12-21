@@ -121,7 +121,9 @@ func current_enemy() -> EnemyPlan:
 func create_combat(trash_card: CardData) -> Combat:
 	var combat_deck := DeckData.new()
 	combat_deck.cards = deck.duplicate()
-	return Combat.new(combat_deck, trash_card, rng, current_enemy())
+	var combat := Combat.new(combat_deck, trash_card, rng, current_enemy())
+	combat.start_obstacle = zone.start_obstacle
+	return combat
 
 
 ## À appeler quand le combat en cours est terminé.

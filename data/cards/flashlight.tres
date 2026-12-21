@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="2_sigil_script"]
+[ext_resource type="Resource" path="res://data/sigils/snooper.tres" id="3_sigil"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"flashlight"
+display_name = "Lampe torche"
+attack = 1
+health = 2
+sacrifice_cost = 0
+sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_sigil")])
+price = 3

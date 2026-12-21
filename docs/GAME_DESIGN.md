@@ -222,6 +222,40 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 6. **Salle des souvenirs.** Disque tournant toutes les 3 tours. Allié : **boîte à musique** avec Berceuse. Boss : **platine géante**, toutes les 2 tours. Ennemis : cheval à bascule, livre d'images, lanterne magique. Après le boss : **scène du sacrifice du Sergent**, à moment fixe : après 4 tours, la projection du vieux monsieur retire les cartes du joueur, le Sergent se sacrifie et les libère. (Seulement si le Sergent est encore dans le deck.)
 7. **Vide blanc** (hors de la maison). Point sur l'histoire. 2 combats contre toutes les cartes laissées derrière. Boss : le **vieux monsieur**, qui fait tourner les règles des zones toutes les 3 tours. Puis il sort une dernière carte : **l'enfant**.
 
+### Zone 2 : détails (Mathis, étape 6)
+
+**Structure** : **5 combats** avec le choix de 2 événements entre chacun (comme la zone 1), puis la voiture. Le **Sergent Boulon** est libéré **après le combat 4** (règle générale des alliés), pour qu'il puisse parler pendant le combat contre la voiture si besoin (Mathis).
+
+**Cartes de la zone 2** (brouillon de Claude validé par Mathis) :
+| Carte | Attaque/PV | Coût | Sigil |
+|---|---|---|---|
+| Sergent Boulon (allié) | 1/3 | 1 | Chef de bande |
+| Chat du voisin | 2/2 | 1 | Fouineur |
+| Voisin | 2/3 | 1 | Fils à papa |
+| Mécano | 3/2 | 2 | — |
+| Mécano furieux | 4/3 | 2 | Incontrôlable |
+
+Le chat, le voisin et le mécano sont les **ennemis** de la zone : ils ne sont **pas** vendus à la boutique ni dans les coffres (sinon le choix « 1 carte sur 3 » après la voiture perdrait son intérêt). La boutique et les coffres de la zone 2 ont **d'autres cartes** (brouillon de Claude validé par Mathis) : des objets du garage qui prennent vie.
+
+| Carte | Attaque/PV | Coût | Sigil | Prix (bonbons) |
+|---|---|---|---|---|
+| Clé à molette | 2/2 | 0 | — | 3 |
+| Rouleau de scotch | 0/5 | 0 | Bouclier humain | 3 |
+| Lampe torche | 1/2 | 0 | Fouineur | 3 |
+| Bocal de vis | 1/3 | 1 | Radin | 4 |
+| Pneu increvable | 1/5 | 1 | Rancunier | 4 |
+| Tondeuse rouillée | 4/2 | 2 | Lent | 5 |
+
+**Boutique de la zone 2** : tenue par **une souris qui vit dans un vieux bidon d'huile** (accueil en brouillon : « Psst ! Des trucs tombés de l'établi, pas chers ! »).
+
+**Adversaires des combats** : ils jouent le chat, le voisin, le mécano, et des **versions corrompues des cartes de la zone 1** (+1 ATK, +1 PV, comme les cartes étranges), Mathis.
+
+**Passage de la zone 1 à la zone 2** : animation de la porte du garage qui s'ouvre (plus tard). En attendant : un écran noir avec un texte (la porte du garage grince…), puis la zone 2.
+
+**Obstacle « Boîte à outils »** : au début de chaque combat de la zone 2, une Boîte à outils est posée dans un couloir libre **côté ennemi**, au hasard. Elle se comporte comme une carte à **0 ATK, 3 PV** : elle n'attaque pas, prend les coups dans son couloir à la place de la balance et disparaît à 0 PV. Elle ne peut être ni sacrifiée ni déplacée.
+
+**La voiture (boss)** : à chaque tour, s'il y a moins de 2 obstacles sur le plateau et au moins une case libre, elle pose une Boîte à outils sur une case libre **au hasard des deux côtés**.
+
 ### Zone 1 : détails (propositions de Claude validées par Mathis, étape 4)
 
 **Cartes de la zone 1** (vendues à la boutique, trouvées dans les coffres) :
@@ -251,7 +285,7 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 ## 8. Personnages
 
 - **Hermine** : carte alliée parlante, fait avancer l'histoire. **Jamais perdue ni sacrifiable** (garde le narrateur). Doute de plus en plus de la naine de jardin.
-- **Sergent Boulon** (peluche, zone 2) : le plus attachant et drôle possible. Le joueur **tape lui-même son prénom** (à la demande du Sergent qui l'a oublié). Défaut « Sergent Boulon », puis « Sergent [prénom] Boulon » ; textes en deux versions (avec/sans prénom) ; **limite de caractères**. Pas de voix : onomatopées/grognements.
+- **Sergent Boulon** (peluche, zone 2) : le plus attachant et drôle possible. Il s'appelle simplement **« Sergent Boulon »** : le joueur ne tape pas de prénom (Mathis, étape 6 : nommer une carte se fait déjà à la création de carte après une défaite). Pas de voix : onomatopées/grognements.
 - **Nain/naine de jardin** : on la libère sans la garder dans certains cas ; peut trahir si on la garde jusqu'à un certain stade.
 - **Vieux monsieur** : boss final et mini-boss de zone 1.
 - **Enfant** : carte finale.

@@ -37,6 +37,10 @@ var phase: int = Phase.NOT_STARTED
 ## Résultat final (Balance.Outcome), NONE tant que le combat continue.
 var outcome: int = Balance.Outcome.NONE
 
+## Obstacle posé au début du combat dans un couloir libre côté ennemi, au hasard
+## (zone 2, « Établi encombré » : la Boîte à outils). Null = pas d'obstacle.
+var start_obstacle: CardData = null
+
 ## Cartes ennemies prévues mais pas encore posées (couloir occupé), dans l'ordre.
 var _pending_enemy: Array[EnemyPlacement] = []
 var _enemy_plan: EnemyPlan
@@ -60,6 +64,8 @@ func start() -> void:
 		return
 	player_cards.draw_starting_hand()
 	_enemy_places_cards(0)
+	if start_obstacle != null:
+		place_obstacle(E, start_obstacle)
 	turn = 1
 	turn_started.emit(turn)
 	_set_phase(Phase.DRAW)
@@ -180,6 +186,20 @@ func _enemy_places_cards(for_turn: int) -> void:
 		if not board.place_card(E, placement.lane, CardInstance.new(placement.card)):
 			still_waiting.append(placement)
 	_pending_enemy = still_waiting
+
+
+## Pose un obstacle dans un couloir libre de `side`, au hasard. Renvoie le couloir,
+## ou -1 s'il n'y a aucune place.
+func place_obstacle(side: int, obstacle: CardData) -> int:
+	var free: Array[int] = []
+	for lane: int in Board.LANE_COUNT:
+		if board.is_lane_free(side, lane):
+			free.append(lane)
+	if free.is_empty():
+		return -1
+	var lane: int = free[board.rng.randi_range(0, free.size() - 1)]
+	board.place_card(side, lane, CardInstance.new(obstacle))
+	return lane
 
 
 ## Vérification de la balance. Renvoie true si le combat est terminé.

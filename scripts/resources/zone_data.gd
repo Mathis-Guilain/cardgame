@@ -49,5 +49,9 @@ extends Resource
 ## Scène jouée après la victoire contre le mini-boss (zone 1 : l'hermine se présente).
 @export var outro_dialogue: DialogueData
 
+## Spécificité de la zone 2 (« Établi encombré ») : obstacle posé au début de chaque
+## combat dans un couloir libre côté ennemi. Null = pas d'obstacle.
+@export var start_obstacle: CardData
+
 ## Bonbons fixes gagnés à chaque victoire, en plus de money_earned() du combat.
 @export_range(0, 99) var win_bonus: int = 0
