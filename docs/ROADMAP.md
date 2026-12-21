@@ -72,6 +72,17 @@ Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur dé
 - [x] O. Objets qui tombent (voiture) : on voit le **vrai objet** tomber, puis il se transforme en carte.
 - [x] P. **Sons** : actions en combat et hors combat, voix marmonnées selon le personnage. Musique : plus tard, pas encore d'idée précise.
 
+## Étape 6 quater — Retours de Mathis après la 3e partie
+
+- [x] Bourse et objets sur la table ; flèche de tour ; plus aucun message de tour, victoire ou défaite.
+- [x] Chemin seul éclairé entre les combats, sans les couloirs.
+- [x] Dessins de toutes les cartes, nouveaux dos et couleurs ; dessiner soi-même ses cartes créées.
+- [x] Sigils Maladroit, Invocateur, Parrain, Fêtard et trois cartes d'invocation.
+- [x] Sons plus graves ; gros coups (5 dégâts et plus) ; hermine sarcastique et hautaine.
+- [x] Bugs : ombre d'une carte soulevée, bonus du Chef de bande affiché en retard.
+- [x] Nouveau décor (stand au crépuscule, garage) et menu.
+- [x] Version Windows à envoyer aux testeurs : `build/JeuCartes.zip`.
+
 ## Conseils
 
 - Si Claude Code te demande de choisir, réponds avec ce que dit GAME_DESIGN.md ; en cas de doute, demande-moi à moi (ou à lui de te poser la question).

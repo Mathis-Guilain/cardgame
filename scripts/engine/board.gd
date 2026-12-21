@@ -29,6 +29,8 @@ signal attack_raised(side: int, lane: int, card: CardInstance, amount: int)
 signal card_damaged(side: int, lane: int, card: CardInstance, amount: int)
 signal card_frozen(side: int, lane: int, card: CardInstance)
 signal card_died(side: int, lane: int, card: CardInstance)
+## Une carte vient d'être créée pendant le combat (juste après son `card_placed`).
+signal card_summoned(side: int, lane: int, card: CardInstance)
 signal card_revived(side: int, lane: int, card: CardInstance)
 signal direct_damage(side: int, lane: int, amount: int)
 
@@ -82,6 +84,47 @@ func place_card(side: int, lane: int, card: CardInstance) -> bool:
 	card_placed.emit(side, lane, card)
 	for sigil: Sigil in card.sigils:
 		sigil.on_placed(self, card, side, lane)
+	return true
+
+
+## Pose une carte créée pendant le combat (Invocateur, Fils à papa) et prévient les
+## sigils de son camp. Renvoie false si le couloir n'est pas libre.
+func summon_card(side: int, lane: int, card: CardInstance) -> bool:
+	card.is_token = true
+	card.is_summoned = true
+	if not place_card(side, lane, card):
+		return false
+	card_summoned.emit(side, lane, card)
+	for ally: CardInstance in cards_of(side):
+		var ally_lane: int = lane_of(side, ally)
+		if ally == card or ally_lane == -1:
+			continue
+		for sigil: Sigil in ally.sigils:
+			sigil.on_ally_summoned(self, ally, side, ally_lane, card)
+	return true
+
+
+## Détruit la carte d'un couloir (objet Ciseaux) : elle meurt comme au combat.
+func destroy_card(side: int, lane: int) -> bool:
+	var card: CardInstance = get_card(side, lane)
+	if card == null:
+		return false
+	_kill(side, lane, card)
+	return true
+
+
+## Pousse d'un couloir vers la droite la carte de `lane` et toutes celles qui la
+## touchent. Renvoie false (et rien ne bouge) si le bord ou un obstacle bloque.
+func push_right(side: int, lane: int) -> bool:
+	var last: int = lane
+	while get_card(side, last) != null:
+		if not get_card(side, last).data.can_be_moved:
+			return false
+		last += 1
+	if last == lane or not is_valid_lane(last):
+		return false
+	for from_lane: int in range(last - 1, lane - 1, -1):
+		move_card(side, from_lane, from_lane + 1)
 	return true
 
 
@@ -192,6 +235,13 @@ func attack_of(side: int, lane: int) -> int:
 			continue
 		for sigil: Sigil in neighbour.sigils:
 			total += sigil.neighbour_attack_bonus()
+	# Bonus des cartes invoquées (Parrain), où qu'il soit de son côté.
+	if card.is_summoned:
+		for ally: CardInstance in cards_of(side):
+			if ally == card:
+				continue
+			for sigil: Sigil in ally.sigils:
+				total += sigil.summoned_attack_bonus()
 	# Malus des cartes adverses en face et en diagonale (Berceuse).
 	for facing_lane: int in [lane - 1, lane, lane + 1]:
 		var facing: CardInstance = get_card(opponent(side), facing_lane)

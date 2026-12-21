@@ -1,0 +1,24 @@
+JeuCartes - version de test
+===========================
+
+LANCER LE JEU
+1. Fais un clic droit sur le .zip puis "Extraire tout".
+2. Ouvre le dossier JeuCartes et double-clique sur JeuCartes.exe.
+3. Windows peut afficher "Windows a protege votre ordinateur", parce que le jeu n'est
+   pas signe. Clique "Informations complementaires" puis "Executer quand meme".
+Il faut Windows 10 ou 11 (64 bits). Rien a installer.
+
+JOUER
+- Clic gauche sur le deck : piocher.
+- Clic sur une carte de ta main, puis sur un couloir : la poser.
+- Une tete de mort sur une carte = une carte de ton terrain a sacrifier.
+- La cloche : finir ton tour, puis passer a la suite.
+- Les objets a gauche servent une seule fois : un clic pour les utiliser.
+- Passe la souris sur une carte ou un objet pour lire ce qu'il fait.
+- Clic droit : annuler. Tab : journal du combat.
+- Tu gagnes quand la balance penche de 7 points de ton cote.
+La partie se sauvegarde toute seule entre les combats.
+
+TES RETOURS
+Dis-moi ce que tu n'as pas compris, ce qui etait trop facile ou trop dur, et les bugs
+(avec une capture d'ecran si possible). Merci !

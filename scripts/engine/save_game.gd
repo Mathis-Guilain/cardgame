@@ -80,6 +80,10 @@ static func to_dict(run: ZoneRun, flags: Dictionary) -> Dictionary:
 		"offered_events": run.offered_events.duplicate(),
 		"ally_joined": run.ally_joined,
 		"ally_met": run.ally_met,
+		# Un combat interrompu recommence : les objets utilisés pendant ce combat reviennent.
+		"items": _item_paths(run.items + run.items_used if run.stage == ZoneRun.Stage.COMBAT else run.items),
+		"item_offer": run.item_offer.resource_path if run.item_offer != null else "",
+		"chest_item_taken": run.chest_item_taken,
 		"left_behind": _cards_to_list(run.left_behind),
 	}
 
@@ -120,6 +124,10 @@ static func from_dict(data: Dictionary) -> ZoneRun:
 	run.offered_events = _ints(data.get("offered_events", []))
 	run.ally_joined = bool(data.get("ally_joined", false))
 	run.ally_met = bool(data.get("ally_met", false))
+	run.items = _items_from_paths(data.get("items", []))
+	var offered: Array[ItemData] = _items_from_paths([data.get("item_offer", "")])
+	run.item_offer = null if offered.is_empty() else offered[0]
+	run.chest_item_taken = bool(data.get("chest_item_taken", false))
 	run.left_behind = _cards_from_list(data.get("left_behind", []))
 	return run
 
@@ -145,7 +153,9 @@ static func _card_to_dict(card: CardData) -> Dictionary:
 		"attack_bonus": card.attack_bonus,
 		"health_bonus": card.health_bonus,
 		"is_created": card.is_created,
+		"weak_art": card.weak_art.resource_path if card.weak_art != null else "",
 		"art": card.art.resource_path if card.art != null else "",
+		"drawing": Drawing.to_text(card.art),
 	}
 
 
@@ -175,7 +185,28 @@ static func _card_from_dict(data: Dictionary) -> CardData:
 	var art_path: String = str(data.get("art", ""))
 	if art_path != "" and ResourceLoader.exists(art_path):
 		card.art = load(art_path) as Texture2D
+	elif str(data.get("drawing", "")) != "":
+		card.art = Drawing.from_text(str(data["drawing"]))
+	elif card.id != &"created" and ResourceLoader.exists("res://data/cards/%s.tres" % card.id):
+		# Ancienne sauvegarde, d'avant les dessins.
+		card.art = (load("res://data/cards/%s.tres" % card.id) as CardData).art
+	var weak_art_path: String = str(data.get("weak_art", ""))
+	if weak_art_path != "" and ResourceLoader.exists(weak_art_path):
+		card.weak_art = load(weak_art_path) as Texture2D
 	return card
+
+
+static func _item_paths(items: Array[ItemData]) -> Array:
+	return items.map(func(item: ItemData) -> String: return item.resource_path)
+
+
+static func _items_from_paths(paths: Variant) -> Array[ItemData]:
+	var items: Array[ItemData] = []
+	if paths is Array:
+		for path: Variant in paths:
+			if str(path) != "" and ResourceLoader.exists(str(path)):
+				items.append(load(str(path)) as ItemData)
+	return items
 
 
 static func _cards_to_list(cards: Array[CardData]) -> Array:

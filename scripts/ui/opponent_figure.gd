@@ -102,13 +102,28 @@ func _build_person(spec: Dictionary) -> void:
 	_ball(_body, head, Vector3(0.4, 0.45, 0.38), skin)
 	_ball(_body, head + Vector3(0, -0.02, 0.4), Vector3(0.07, 0.09, 0.08), skin.darkened(0.1))
 	_eyes(_body, head + Vector3(0, 0.1, 0.33), 0.15, 0.085, look == &"old_man")
-	_box(_body, head + Vector3(0, -0.2, 0.34), Vector3(0.18, 0.025, 0.03), skin.darkened(0.55))
+	# Bouche en trois morceaux : un sourire, ou une moue pour les fâchés.
+	var smile: float = -1.0 if look in [&"old_man", &"furious_mechanic"] else 1.0
+	_ball(_body, head + Vector3(0, -0.21, 0.335), Vector3(0.075, 0.017, 0.02), skin.darkened(0.6))
+	for side: float in [-1.0, 1.0]:
+		var corner: MeshInstance3D = _ball(_body, head + Vector3(side * 0.09, -0.21 + 0.016 * smile, 0.32), Vector3(0.045, 0.016, 0.02), skin.darkened(0.6))
+		corner.rotation.z = side * smile * 0.6
+		_ball(_body, head + Vector3(side * 0.4, 0.02, 0.0), Vector3(0.06, 0.1, 0.07), skin.darkened(0.06))
+		_ball(_body, head + Vector3(side * 0.22, -0.07, 0.3), Vector3(0.07, 0.045, 0.03), skin.lerp(Color(0.95, 0.35, 0.3), 0.35))
+		_ball(_body, Vector3(side * 0.5, 0.98, 0) * size, Vector3(0.17, 0.17, 0.17) * size, shirt)
+		if extra != "angry":
+			var brow: MeshInstance3D = _box(_body, head + Vector3(side * 0.16, 0.235, 0.345), Vector3(0.15, 0.028, 0.04), hair)
+			brow.rotation.z = -side * 0.12
+	# Col et boutons.
+	_cylinder(_body, Vector3(0, 1.22 * size, 0), 0.2 * size, 0.09, shirt.lightened(0.3))
+	for i: int in 3:
+		_ball(_body, Vector3(0, (1.0 - 0.2 * i) * size, (0.3 + 0.045 * i) * size), Vector3.ONE * 0.028, shirt.lightened(0.5))
 	if extra != "cap" and extra != "hat":
 		_ball(_body, head + Vector3(0, 0.16, -0.08), Vector3(0.43, 0.4, 0.38), hair)
 	match extra:
 		"cap":
-			_ball(_body, head + Vector3(0, 0.2, -0.03), Vector3(0.43, 0.32, 0.42), shirt.darkened(0.25))
-			_box(_body, head + Vector3(0, 0.25, 0.46), Vector3(0.5, 0.05, 0.3), shirt.darkened(0.35))
+			_ball(_body, head + Vector3(0, 0.26, -0.03), Vector3(0.43, 0.29, 0.42), shirt.darkened(0.25))
+			_box(_body, head + Vector3(0, 0.33, 0.44), Vector3(0.5, 0.045, 0.28), shirt.darkened(0.35))
 		"bun":
 			_ball(_body, head + Vector3(0, 0.62, -0.1), Vector3(0.2, 0.18, 0.2), hair)
 		"glasses":

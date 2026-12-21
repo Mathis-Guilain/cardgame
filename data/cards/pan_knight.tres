@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1_script"]
 [ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="2_sigil_script"]
 [ext_resource type="Resource" path="res://data/sigils/human_shield.tres" id="3_human_shield"]
+[ext_resource type="Texture2D" path="res://art/cards/pan_knight.svg" id="9_art"]
 
 [resource]
 script = ExtResource("1_script")
@@ -13,3 +14,4 @@ health = 3
 sacrifice_cost = 0
 sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_human_shield")])
 strange_name = "Chevalier sans visage"
+art = ExtResource("9_art")

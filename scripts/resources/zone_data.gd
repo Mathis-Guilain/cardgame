@@ -32,6 +32,9 @@ extends Resource
 ## Carte vendue comme service par la boutique (l'Ordure dorée).
 @export var golden_trash_card: CardData
 
+## Objets : la boutique en vend un au hasard par visite, un coffre en propose parfois un.
+@export var items: Array[ItemData] = []
+
 ## Nombre de cartes proposées à chaque visite de la boutique (et dans un coffre).
 @export_range(1, 9) var merchant_offer_size: int = 3
 

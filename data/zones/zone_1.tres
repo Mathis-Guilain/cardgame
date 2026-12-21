@@ -17,13 +17,21 @@
 [ext_resource type="Resource" path="res://data/cards/lost_balloon.tres" id="7_lost_balloon"]
 [ext_resource type="Resource" path="res://data/cards/big_brother.tres" id="7_big_brother"]
 [ext_resource type="Resource" path="res://data/zones/zone_2.tres" id="10_next_zone"]
+[ext_resource type="Resource" path="res://data/cards/birthday_magician.tres" id="20_birthday_magician"]
+[ext_resource type="Resource" path="res://data/cards/camp_leader.tres" id="20_camp_leader"]
+[ext_resource type="Resource" path="res://data/cards/pinata.tres" id="20_pinata"]
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="21_item"]
+[ext_resource type="Resource" path="res://data/items/scissors.tres" id="22_scissors"]
+[ext_resource type="Resource" path="res://data/items/trash_bag.tres" id="22_trash_bag"]
+[ext_resource type="Resource" path="res://data/items/big_candy.tres" id="22_big_candy"]
 
 [resource]
 script = ExtResource("1_zone")
 display_name = "Le stand"
 encounters = Array[ExtResource("2_plan")]([ExtResource("4_visitor_1"), ExtResource("4_visitor_2"), ExtResource("4_visitor_3"), ExtResource("4_visitor_2"), ExtResource("4_visitor_3")])
 boss = ExtResource("5_boss")
-merchant_cards = Array[ExtResource("3_card")]([ExtResource("7_ice_cream_seller"), ExtResource("7_stand_mascot"), ExtResource("7_playground_boss"), ExtResource("7_grumpy_grandpa"), ExtResource("7_lost_balloon"), ExtResource("7_big_brother")])
+merchant_cards = Array[ExtResource("3_card")]([ExtResource("7_ice_cream_seller"), ExtResource("7_stand_mascot"), ExtResource("7_playground_boss"), ExtResource("7_grumpy_grandpa"), ExtResource("7_lost_balloon"), ExtResource("7_big_brother"), ExtResource("20_birthday_magician"), ExtResource("20_camp_leader"), ExtResource("20_pinata")])
+items = Array[ExtResource("21_item")]([ExtResource("22_scissors"), ExtResource("22_trash_bag"), ExtResource("22_big_candy")])
 reward_card = ExtResource("6_ermine")
 defeat_lines = Array[String](["Une voix rit derrière le stand : « Allez, on recommence ! Aujourd'hui, c'est gratuit. »", "« Perdre, c'est apprendre. Et toi, tu apprends beaucoup. »", "« Encore une partie ? Le stand ne ferme jamais, tu sais… »"])
 outdoor = true

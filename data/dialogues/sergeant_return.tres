@@ -21,7 +21,7 @@ text = "J'ai tenu la position. Personne n'a pris la boîte. Personne n'a essayé
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Je l'ai entendu demander de tes nouvelles à un tournevis."
+text = "Il a demandé de tes nouvelles à un tournevis. Le tournevis avait l'air gêné."
 
 [sub_resource type="Resource" id="line_4"]
 script = ExtResource("2_line")
@@ -36,7 +36,7 @@ text = "… Je savais que tu reviendrais. J'ai compté les jours. Pour l'exercic
 [sub_resource type="Resource" id="line_6"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Il est content de te voir."
+text = "Il est content de te voir. Je n'explique pas, je constate."
 
 [sub_resource type="Resource" id="line_7"]
 script = ExtResource("2_line")

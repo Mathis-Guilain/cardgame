@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="CardData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/cards/ermine.svg" id="9_art"]
 
 [resource]
 script = ExtResource("1_script")
@@ -10,3 +11,4 @@ attack = 1
 health = 2
 sacrifice_cost = 0
 is_permanent = true
+art = ExtResource("9_art")

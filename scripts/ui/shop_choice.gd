@@ -41,6 +41,17 @@ func buy_golden() -> bool:
 	return false
 
 
+func buy_item() -> bool:
+	var item: ItemData = run.item_offer
+	if run.buy_item():
+		status_text = "%s : un clic pendant un combat pour t'en servir." % item.display_name
+		changed.emit()
+		return true
+	status_text = "Tu as déjà %d objets." % ZoneRun.MAX_ITEMS if not run.has_room_for_item() else "Pas assez de %s." % run.zone.currency_name
+	changed.emit()
+	return false
+
+
 ## Le joueur peut-il jeter cette carte du deck ?
 func can_pick(index: int) -> bool:
 	return run.can_remove_card(run.deck[index])

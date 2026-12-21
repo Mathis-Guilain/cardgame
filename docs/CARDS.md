@@ -10,12 +10,19 @@ Les mini-boss de zone (voiture, plante géante, bonhomme de neige, grand miroir,
 |---|---|---|
 | Chevalier à la casserole | 1/3 | Bouclier humain |
 | Petit mage | 2/1 | — |
-| Archer maladroit | 2/1 | Crabe |
+| Archer maladroit | 2/1 | Maladroit |
 | Voleur | 1/2 | Planqué |
 | Soigneur stagiaire | 0/3 | Infirmier |
 | Gobelin | 1/1 | — |
 
 Le deck de départ fait 15 cartes : à composer avec ces 6 modèles (doublons autorisés, à confirmer avec Mathis).
+
+Cartes d'invocation (boutique et coffres des zones 1 et 2 ; cartes inventées par Claude, sigils de Mathis) :
+| Carte | Stats | Coût | Sigil |
+|---|---|---|---|
+| Magicien d'anniversaire | 2/2 | 1 | Invocateur |
+| Animatrice de colo | 1/3 | 1 | Parrain |
+| Piñata | 1/3 | 1 | Fêtard |
 
 ## 2. Alliés (un par zone, minoritaires, uniques)
 | Zone | Carte | Stats | Sigil | Notes |
@@ -63,5 +70,5 @@ Le « voisin » et le « mécano » de la zone 2 sont de vraies personnes transf
 | Cartes des zones précédentes corrompues | Zones 3 à 7 | Dosage ~60 % / 25 % / ≤10 %. Zone 7 : égal entre toutes. |
 
 ## 6. Sigils utilisés par ces cartes
-Bouclier humain, Crabe, Planqué, Infirmier, Chef de bande, Givrant, Rapiécée, Berceuse, Lent, Tourbillon, Fouineur, Incontrôlable.
+Bouclier humain, Maladroit, Invocateur, Parrain, Fêtard, Crabe, Planqué, Infirmier, Chef de bande, Givrant, Rapiécée, Berceuse, Lent, Tourbillon, Fouineur, Incontrôlable.
 Définitions dans `GAME_DESIGN.md` section 4. Sigils sans carte attribuée pour l'instant : Fils à papa, Rancunier, Fantôme, Radin.

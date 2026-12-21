@@ -47,7 +47,7 @@ func test_each_card_gets_its_own_sigil_instance() -> void:
 
 func test_base_cards_get_their_sigil_behavior() -> void:
 	var archer := CardInstance.new(load("res://data/cards/clumsy_archer.tres") as CardData)
-	check_eq(archer.sigils.size(), 1, "l'Archer maladroit a le comportement Crabe")
+	check_eq(archer.sigils.size(), 1, "l'Archer maladroit a le comportement Maladroit")
 
 
 # --- Planqué -------------------------------------------------------------------

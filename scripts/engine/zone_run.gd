@@ -51,6 +51,12 @@ const CREATION_OFFER_SIZE: int = 3
 ## Nombre maximum de sigils sur une carte (autel).
 const MAX_SIGILS: int = 3
 
+## Nombre maximum d'objets posés sur la table.
+const MAX_ITEMS: int = 3
+
+## Une chance sur... qu'un coffre propose un objet à la place d'une carte.
+const CHEST_ITEM_CHANCE: float = 0.4
+
 ## Nombre d'événements proposés au choix.
 const EVENT_CHOICE_SIZE: int = 2
 
@@ -98,6 +104,15 @@ var golden_trash_bought_this_visit: bool = false
 ## Coffre : les 3 cartes proposées, et celle que le joueur a gardée (null avant son choix).
 var chest_offer: Array[CardData] = []
 var chest_taken: CardData = null
+
+## Objets à usage unique du joueur (MAX_ITEMS au plus), et ceux déjà utilisés dans le
+## combat en cours : ils reviennent si ce combat recommence sans pénalité.
+var items: Array[ItemData] = []
+var items_used: Array[ItemData] = []
+## Objet proposé par la boutique ou le coffre en ce moment (null : aucun).
+var item_offer: ItemData = null
+## Coffre : vrai si le joueur a gardé l'objet au lieu d'une carte.
+var chest_item_taken: bool = false
 
 ## Autel : vrai une fois la greffe faite pendant cette visite (une seule, gratuite).
 var grafted_this_visit: bool = false
@@ -160,12 +175,15 @@ func finish_combat(combat: Combat) -> void:
 	if combat.outcome != Balance.Outcome.PLAYER_WON:
 		defeats_on_current += 1
 		if zone.defeat_resets_zone:
+			items_used.clear()
 			_apply_defeat_penalties()
 			_set_stage(Stage.CARD_CREATION)
 			return
+		give_back_items()
 		stage_changed.emit(stage)  # zone 1 : même combat, on recommence
 		return
 	defeats_on_current = 0
+	items_used.clear()
 	_add_money(zone.win_bonus + combat.money_earned())
 	if is_boss_fight():
 		if zone.reward_card != null:
@@ -176,6 +194,50 @@ func finish_combat(combat: Combat) -> void:
 		_set_stage(Stage.ALLY)
 		return
 	_open_event_choice()
+
+
+# --- Objets --------------------------------------------------------------------
+
+func has_room_for_item() -> bool:
+	return items.size() < MAX_ITEMS
+
+
+## L'objet vient d'être utilisé pendant un combat.
+func spend_item(item: ItemData) -> bool:
+	if not items.has(item):
+		return false
+	items.erase(item)
+	items_used.append(item)
+	return true
+
+
+## Le combat recommence comme s'il n'avait pas eu lieu : les objets utilisés reviennent.
+func give_back_items() -> void:
+	items.append_array(items_used)
+	items_used.clear()
+
+
+func can_buy_item() -> bool:
+	return stage == Stage.SHOP and item_offer != null and has_room_for_item() and money >= item_offer.price
+
+
+func buy_item() -> bool:
+	if not can_buy_item():
+		return false
+	items.append(item_offer)
+	_add_money(-item_offer.price)
+	item_offer = null
+	return true
+
+
+## Garde l'objet du coffre, à la place d'une carte.
+func take_chest_item() -> bool:
+	if stage != Stage.CHEST or item_offer == null or chest_taken != null or not has_room_for_item():
+		return false
+	items.append(item_offer)
+	item_offer = null
+	chest_item_taken = true
+	return true
 
 
 # --- Allié et choix après le mini-boss ------------------------------------------
@@ -303,10 +365,11 @@ func preview_created_card(attack_index: int, health_index: int, sigil_index: int
 
 ## Crée la carte et l'ajoute au deck ; elle n'est jamais perdue (pas « gagnée dans la zone »).
 ## Puis le combat reprend au début de la zone.
-func create_card(attack_index: int, health_index: int, sigil_index: int, card_name: String) -> CardData:
+func create_card(attack_index: int, health_index: int, sigil_index: int, card_name: String, drawing: Texture2D = null) -> CardData:
 	if not can_create_card(attack_index, health_index, sigil_index, card_name):
 		return null
 	var card: CardData = preview_created_card(attack_index, health_index, sigil_index, card_name)
+	card.art = drawing
 	deck.append(card)
 	if zone_defeats >= SHORTCUT_DEFEATS:
 		_set_stage(Stage.SHORTCUT_OFFER)
@@ -473,6 +536,7 @@ func _open_shop() -> void:
 	golden_trash_bought_this_visit = false
 	while not pool.is_empty() and shop_offer.size() < zone.merchant_offer_size:
 		shop_offer.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+	item_offer = null if zone.items.is_empty() else zone.items[rng.randi_range(0, zone.items.size() - 1)]
 	_set_stage(Stage.SHOP)
 
 
@@ -551,7 +615,7 @@ func upgrade(index: int, stat: int) -> bool:
 
 ## Garde une des cartes du coffre (gratuite, une seule).
 func take_chest_card(card: CardData) -> bool:
-	if stage != Stage.CHEST or chest_taken != null or not chest_offer.has(card):
+	if stage != Stage.CHEST or chest_taken != null or chest_item_taken or not chest_offer.has(card):
 		return false
 	chest_taken = card
 	deck.append(card)
@@ -565,6 +629,12 @@ func _open_chest() -> void:
 	chest_taken = null
 	while not pool.is_empty() and chest_offer.size() < zone.merchant_offer_size:
 		chest_offer.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+	# Parfois, un objet prend la place d'une carte (s'il reste de la place sur la table).
+	item_offer = null
+	chest_item_taken = false
+	if not zone.items.is_empty() and has_room_for_item() and chest_offer.size() > 1 and rng.randf() < CHEST_ITEM_CHANCE:
+		chest_offer.pop_back()
+		item_offer = zone.items[rng.randi_range(0, zone.items.size() - 1)]
 	_set_stage(Stage.CHEST)
 
 
@@ -573,11 +643,13 @@ func _open_chest() -> void:
 func leave_event() -> void:
 	if not [Stage.SHOP, Stage.CHEST, Stage.ALTAR, Stage.UPGRADE].has(stage):
 		return
-	if stage == Stage.CHEST and chest_taken == null and not chest_offer.is_empty():
+	if stage == Stage.CHEST and chest_taken == null and not chest_item_taken and not chest_offer.is_empty():
 		return
 	shop_offer.clear()
 	chest_offer.clear()
 	chest_taken = null
+	chest_item_taken = false
+	item_offer = null
 	event_choices.clear()
 	if on_shortcut:
 		if stage == Stage.CHEST:

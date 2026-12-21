@@ -6,12 +6,12 @@
 [sub_resource type="Resource" id="line_0"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Encore dehors. Je commence à connaître le papier peint par cœur."
+text = "Encore dehors. À ce rythme, je vais mourir de vieillesse, et je suis en carton."
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Je connais un passage par derrière. Tu viens ?"
+text = "Bon. Il y a un passage par derrière. Je le connaissais depuis le début, mais c'était si divertissant. Tu viens ?"
 
 [resource]
 script = ExtResource("1_dialogue")

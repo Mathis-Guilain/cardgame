@@ -99,6 +99,10 @@ Se pioche dans la pile d'Ordures (illimitée), ne fait pas partie du deck. Une O
 | Sigil | Effet |
 |---|---|
 | Fils à papa | À sa mort, invoque dans le même couloir une version plus faible de la carte : moitié de l'attaque et des PV (arrondi vers le bas, au moins 1 PV), mêmes sigils sauf Fils à papa. La version faible est une **autre carte** avec son propre nom (ex. Voisin → « Fils du voisin », Mathis) ; à défaut, « … junior » (brouillon). Elle a un **design différent** |
+| Maladroit | Après son attaque, se déplace d'un couloir vers la droite en **poussant** les cartes sur son passage. Ne bouge pas si le bord est atteint ou si la file à pousser est bloquée (Mathis, 3e partie) |
+| Invocateur | Quand elle est posée, invoque à sa gauche, si le couloir est libre, une mini-copie d'elle-même : moitié des stats (au moins 1 PV), sans sigil (Mathis, 3e partie) |
+| Parrain | +1 d'attaque à toutes les cartes **invoquées** de son camp tant qu'il est en vie (Mathis, 3e partie) |
+| Fêtard | Gagne +1 d'attaque jusqu'à la fin du combat chaque fois qu'une carte est **invoquée** dans son camp (Mathis, 3e partie) |
 | Crabe | Après son attaque, se déplace d'un couloir vers la droite. Reste sur place si elle est déjà tout à droite ou si le couloir de droite est occupé |
 | Planqué | Pendant le tour où elle est posée : ne tape pas et ne prend pas de dégâts. Une attaque contre elle va directement dans la balance (sauf Bouclier humain, voir ci-dessous) |
 | Rancunier | Quand une attaque le touche, renvoie tous les dégâts de cette attaque à l'attaquant, même s'il meurt du coup |
@@ -118,6 +122,7 @@ Se pioche dans la pile d'Ordures (illimitée), ne fait pas partie du deck. Une O
 | Susceptible | Chaque fois qu'elle est touchée par une attaque et qu'elle survit, la carte gagne +1 d'attaque jusqu'à la fin du combat, Mathis. |
 
 Précisions de mise en œuvre :
+- **Carte invoquée** (Mathis) : toute carte créée pendant le combat (Invocateur, Fils à papa), seulement dans son propre camp. Les cartes posées depuis la main et les Ordures ne comptent pas.
 - **Planqué**, côté ennemi : une carte ennemie posée pendant la phase de l'ennemi reste planquée jusqu'au début de la phase d'attaque suivante de l'ennemi, pour qu'elle soit protégée pendant une attaque du joueur (sinon le sigil ne servirait à rien chez l'ennemi). Côté joueur, cela revient bien au « tour où elle est posée ».
 - **Bouclier humain le plus proche** : à égalité de distance, celui de gauche. Un Bouclier lui-même planqué ne protège pas.
 - **Crabe** : il se déplace seulement s'il a vraiment attaqué (pas s'il est planqué ou à 0 d'attaque), et il n'attaque pas une deuxième fois dans son nouveau couloir.
@@ -152,6 +157,12 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
   - acheter une **Ordure dorée** : une Ordure (0/1, coût 0, sans sigil) qui fait **partie du deck** : elle se pioche avec les autres cartes et, quand elle meurt, va dans la défausse comme une carte normale.
 - Provisoire (choix de Claude) : chaque service **une fois par visite**, au prix de **2**.
 - **Pas de revente**.
+
+### Objets (Mathis, 3e partie)
+- Objets à **usage unique**, posés sur la table : **3 au maximum**. Un clic pendant son tour les utilise.
+- On les achète à la **boutique** (un objet proposé par visite) ; le **coffre** en propose parfois un à la place d'une des 3 cartes.
+- **Ciseaux** (prix 3) : détruit une carte ennemie au choix. **Sac poubelle** (2) : 2 Ordures dans la main. **Gros bonbon** (2) : +2 points sur la balance.
+- Provisoire (choix de Claude) : prix ; chance de 40 % dans un coffre ; les ciseaux ne coupent pas les obstacles (boîte à outils) ; les objets utilisés reviennent si le combat est perdu en zone 1 ou interrompu ; les objets non utilisés sont gardés après une défaite en zone 2.
 
 ### Coffre (propositions de Claude validées par Mathis, étape 5)
 - Événement de toutes les zones (zone 1 comprise).
@@ -200,7 +211,7 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 - **À partir de la zone 2** :
   - le joueur est renvoyé au début de la zone ;
   - les cartes gagnées dans cette zone (achetées, trouvées dans un coffre, Ordures dorées) retournent dans l'ombre, avec les sigils greffés dessus. **Tout le reste est gardé** (Mathis) : cartes jetées à la poubelle, greffes et améliorations faites sur les cartes d'avant la zone ;
-  - à la place de l'ancienne « carte améliorée au choix », un **événement spécial de création de carte** (Mathis) : on choisit la carte qui donne l'**attaque** parmi **3 cartes du deck tirées au hasard**, puis celle des **PV** parmi 3, puis celle des **sigils** parmi 3 (choix de Claude : jamais deux fois la même carte dans un choix, et des cartes qui ont un sigil pour le 3e) ; la nouvelle carte prend ces caractéristiques (stats actuelles, améliorations comprises ; l'hermine peut servir de source). Les 3 cartes sources **restent** dans le deck. Son coût est **le plus élevé des 3**. Le joueur lui **donne un nom à la création** (obligatoire, 20 caractères au plus), sans pouvoir la renommer ensuite. La carte créée est **toujours gardée**, même après une autre défaite. La création est **obligatoire** (Mathis). **Pas de menu** : une carte vierge au centre de la table se remplit à chaque choix, le nom se tape directement dessus, un clic droit revient au choix précédent ;
+  - à la place de l'ancienne « carte améliorée au choix », un **événement spécial de création de carte** (Mathis) : on choisit la carte qui donne l'**attaque** parmi **3 cartes du deck tirées au hasard**, puis celle des **PV** parmi 3, puis celle des **sigils** parmi 3 (choix de Claude : jamais deux fois la même carte dans un choix, et des cartes qui ont un sigil pour le 3e) ; la nouvelle carte prend ces caractéristiques (stats actuelles, améliorations comprises ; l'hermine peut servir de source). Les 3 cartes sources **restent** dans le deck. Son coût est **le plus élevé des 3**. Le joueur lui **donne un nom à la création** (obligatoire, 20 caractères au plus), sans pouvoir la renommer ensuite. La carte créée est **toujours gardée**, même après une autre défaite. La création est **obligatoire** (Mathis). **Pas de menu** : une carte vierge au centre de la table se remplit à chaque choix, le nom se tape directement dessus, un clic droit revient au choix précédent. Le joueur peut aussi **dessiner l'image de sa carte** sur une feuille posée sur la table (facultatif, Mathis, 3e partie) ;
   - perte de **50 % de l'argent**, arrondi en bas (Mathis) : 7 bonbons → on en perd 3 ;
   - si le deck a **moins de 10 cartes**, on le complète jusqu'à 10 avec des cartes **tirées au hasard dans le deck de départ** (Mathis) ;
   - **animation explicative** (Mathis) : les cartes gagnées dans la zone deviennent noires et s'enfoncent dans l'ombre, les bonbons tombent de la balance et roulent hors de la table pendant que l'argent diminue, les lumières de progression s'éteignent une à une. L'**hermine explique** ce qui se passe à la **première** défaite de ce type (dialogue ; brouillon de Claude) ;
@@ -296,9 +307,13 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Balance** (Mathis) : elle ne bouge pas à chaque coup ; elle est mise à jour à la fin de l'attaque du joueur et à la fin du tour de l'adversaire, avec une animation marquée (le fléau oscille, le chiffre grossit, l'écart du tour s'affiche). Les règles ne changent pas : la vérification de victoire se fait toujours à ces deux moments. Après test (Mathis) : la caméra **zoome sur la balance** pendant qu'elle bouge, puis revient ; chaque camp a son plateau (ennemi au fond, joueur devant, sans étiquette) et y reçoit **un bonbon par point marqué** ; on ne retire jamais de bonbon quand l'autre camp marque, et le fléau penche selon l'écart. Les bonbons ont une **vraie physique** (Mathis) : ils tombent, s'entassent, et ceux qui débordent **roulent sur la table** (affichage seulement). Après chaque combat, les plateaux **basculent et se vident**. Le chiffre est remplacé par un **cadran à aiguille** au sommet de la balance : l'aiguille part du centre et s'approche d'une **zone rouge** à chaque bout (±7).
 
-**Rythme** (Mathis) : jeu ralenti pour mettre en valeur les animations et aider à comprendre ; chaque fin de tour annonce « Tes cartes attaquent ! » puis « Au tour de l'adversaire… ».
+**Rythme** (Mathis) : jeu ralenti pour mettre en valeur les animations et aider à comprendre ; **aucun message** de tour, de victoire ou de défaite (Mathis, 3e partie) : une **flèche** sur la table se tourne vers celui qui joue (dorée : le joueur, rouge : l'adversaire), les cartes qui attaquent s'illuminent, une victoire envoie des confettis et une lumière chaude, une défaite éteint à moitié la lampe, qui devient rouge.
 
-**Sons** (Mathis, 2e partie) : un bruitage par action, en combat et hors combat, et des **voix marmonnées** qui suivent le texte, avec un ton par personnage (hermine aiguë et rapide, Sergent bourru, vieux monsieur lent et très grave…). Le narrateur n'a pas de voix. Volume réglable dans le menu. Les sons sont provisoires : fabriqués par `tools/make_sounds.py`, chaque fichier `.wav` de `audio/` peut être remplacé. **Musique** : à définir.
+**Table et décor** (Mathis, 3e partie ; style de Claude) : zone 1 dehors au crépuscule devant le garage, zone 2 dans le garage. L'argent est dans une **bourse** sur la table. Entre deux combats, les couloirs disparaissent et la pièce s'assombrit : seul le chemin est éclairé. Un coup d'**au moins 5 dégâts** fait trembler la table, avec une onde de choc et un son lourd. Une carte soulevée n'a plus d'ombre. Les bonus d'attaque d'une voisine s'affichent dès qu'ils changent.
+
+**Dessins des cartes** (Claude, à la demande de Mathis) : `tools/make_art.py` dessine toutes les cartes (`art/cards/`) et leurs cadres (`art/frames/`). Chaque image peut être remplacée.
+
+**Sons** (Mathis, 2e partie) : un bruitage par action, en combat et hors combat, et des **voix marmonnées** qui suivent le texte, avec un ton par personnage (sons graves plutôt qu'aigus, Mathis, 3e partie ; hermine rapide, Sergent bourru, vieux monsieur lent et très grave…). Le narrateur n'a pas de voix. Volume réglable dans le menu. Les sons sont provisoires : fabriqués par `tools/make_sounds.py`, chaque fichier `.wav` de `audio/` peut être remplacé. **Musique** : à définir.
 
 **Personnages en face de la table** (Mathis) : une silhouette par adversaire (formes provisoires, en attendant les dessins de Mathis). Combat normal : zoom et **une seule phrase courte** au début (un visiteur qui revient dit autre chose ; brouillons dans `data/enemies/`). Vieux monsieur : zoom aussi sur ses phrases importantes (révélation des cartes étranges). Une **carte qui parle** passe au premier plan. Quand **deux cartes discutent**, elles restent toutes les deux à l'écran et celle qui parle se soulève (Mathis).
 
@@ -308,7 +323,7 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 ## 8. Personnages
 
-- **Hermine** : carte alliée parlante, fait avancer l'histoire. **Jamais perdue** (garde le narrateur) ; sacrifiable seulement en combat. Doute de plus en plus de la naine de jardin.
+- **Hermine** : carte alliée parlante, fait avancer l'histoire. **Sarcastique et hautaine** (Mathis, 3e partie) : elle se moque du joueur et se croit supérieure, mais elle l'aide toujours ; pas de gros mots. **Jamais perdue** (garde le narrateur) ; sacrifiable seulement en combat. Doute de plus en plus de la naine de jardin.
 - **Sergent Boulon** (peluche, zone 2) : le plus attachant et drôle possible. Il s'appelle simplement **« Sergent Boulon »** : le joueur ne tape pas de prénom (Mathis, étape 6 : nommer une carte se fait déjà à la création de carte après une défaite). Il parle avec de vraies phrases, en faux dur au grand cœur (Mathis, 2e partie) ; sa voix sera marmonnée.
 - **Nain/naine de jardin** : on la libère sans la garder dans certains cas ; peut trahir si on la garde jusqu'à un certain stade.
 - **Vieux monsieur** : boss final et mini-boss de zone 1.

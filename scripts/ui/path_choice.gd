@@ -47,6 +47,7 @@ func open(choices: Array[int], props: Dictionary, outdoor: bool) -> void:
 	for i: int in TRUNK_STONES:
 		_add_stone(START.lerp(FORK, i / float(TRUNK_STONES - 1)), i, trunk)
 	_build_signpost()
+	Props.light(_decor, Vector3(0, 1.5, 1.7), Color(1.0, 0.78, 0.5), 1.3, 2.6)
 	for i: int in _choices.size():
 		_build_branch(i, stone)
 	_build_scenery(outdoor)
@@ -126,7 +127,7 @@ func _refresh_lit() -> void:
 	for i: int in _spots.size():
 		var lit: bool = active and i == hovered
 		_path_materials[i].emission_energy_multiplier = 0.45 if lit else 0.0
-		_spots[i].light_energy = 6.0 if lit else 1.2
+		_spots[i].light_energy = 9.0 if lit else 3.0
 		if not active:
 			continue
 		if _prop_tweens[i] != null:

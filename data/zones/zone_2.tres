@@ -23,13 +23,21 @@
 [ext_resource type="Resource" path="res://data/cards/neighbors_cat.tres" id="7_cat"]
 [ext_resource type="Resource" path="res://data/cards/neighbor.tres" id="7_neighbor"]
 [ext_resource type="Resource" path="res://data/cards/mechanic.tres" id="7_mechanic"]
+[ext_resource type="Resource" path="res://data/cards/birthday_magician.tres" id="20_birthday_magician"]
+[ext_resource type="Resource" path="res://data/cards/camp_leader.tres" id="20_camp_leader"]
+[ext_resource type="Resource" path="res://data/cards/pinata.tres" id="20_pinata"]
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="21_item"]
+[ext_resource type="Resource" path="res://data/items/scissors.tres" id="22_scissors"]
+[ext_resource type="Resource" path="res://data/items/trash_bag.tres" id="22_trash_bag"]
+[ext_resource type="Resource" path="res://data/items/big_candy.tres" id="22_big_candy"]
 
 [resource]
 script = ExtResource("1_zone")
 display_name = "L'entrée du garage"
 encounters = Array[ExtResource("2_plan")]([ExtResource("4_zone2_cat"), ExtResource("4_zone2_neighbor"), ExtResource("4_zone2_mechanic"), ExtResource("4_zone2_neighbor_and_cat"), ExtResource("4_zone2_furious_mechanic")])
 boss = ExtResource("4_zone2_car")
-merchant_cards = Array[ExtResource("3_card")]([ExtResource("5_wrench"), ExtResource("5_tape_roll"), ExtResource("5_flashlight"), ExtResource("5_screw_jar"), ExtResource("5_tough_tire"), ExtResource("5_rusty_mower")])
+merchant_cards = Array[ExtResource("3_card")]([ExtResource("5_wrench"), ExtResource("5_tape_roll"), ExtResource("5_flashlight"), ExtResource("5_screw_jar"), ExtResource("5_tough_tire"), ExtResource("5_rusty_mower"), ExtResource("20_birthday_magician"), ExtResource("20_camp_leader"), ExtResource("20_pinata")])
+items = Array[ExtResource("21_item")]([ExtResource("22_scissors"), ExtResource("22_trash_bag"), ExtResource("22_big_candy")])
 shop_line = "Une souris sort la tête d'un vieux bidon d'huile : « Psst ! Des trucs tombés de l'établi, pas chers ! »"
 golden_trash_card = ExtResource("5_golden_trash")
 defeat_resets_zone = true

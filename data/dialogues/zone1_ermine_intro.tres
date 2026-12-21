@@ -11,22 +11,22 @@ text = "Le vieux monsieur range ses cartes sans un mot, puis rentre dans le gara
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Psst. Oui, toi. En bas. La carte qui parle."
+text = "Bravo. Tu as battu un vieillard et trois passants. J'en frissonne."
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Ne fais pas cette tête. Tu as bien joué avec un chevalier qui se bat à la casserole."
+text = "Oui, c'est la carte qui parle. Ferme la bouche, on dirait un poisson. Tu joues bien avec un type armé d'une casserole."
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Il faut que j'entre dans ce garage. Et toi, tu as l'air d'aimer les cartes."
+text = "Je dois entrer dans ce garage. Je n'ai pas de pouces. Tu en as deux, c'est ta seule qualité pour l'instant."
 
 [sub_resource type="Resource" id="line_4"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Prends-moi dans ton deck. Je ne tape pas très fort… mais je parle beaucoup."
+text = "Allez, prends-moi dans ton deck. De rien. Et tiens-moi par les bords, je suis une pièce rare."
 
 [sub_resource type="Resource" id="line_5"]
 script = ExtResource("2_line")

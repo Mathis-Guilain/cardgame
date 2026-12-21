@@ -1,4 +1,5 @@
 ﻿# Cache de Godot 4 (regenere automatiquement)
 .godot/
 *.tmp
-
+# Version à envoyer aux testeurs (refaite par tools/make_build.sh)
+build/

@@ -14,6 +14,9 @@ extends Resource
 ## Dessin de la carte (format 3:2, ex. 600 × 400). Vide = un cadre vide.
 @export var art: Texture2D
 
+## Dessin de la version faible (Fils à papa). Vide = le même dessin.
+@export var weak_art: Texture2D
+
 ## L'objet en 3D qui tombe du ciel avant de devenir cette carte (vide = la carte tombe).
 @export var falling_model: PackedScene
 
@@ -31,6 +34,9 @@ extends Resource
 
 ## Faux pour une carte qu'on ne peut jamais sacrifier (l'hermine).
 @export var can_be_sacrificed: bool = true
+
+## Faux pour un obstacle : on ne peut ni le pousser (Maladroit) ni le couper (Ciseaux).
+@export var can_be_moved: bool = true
 
 ## Vrai : la carte ne quitte jamais le deck (l'hermine). Ni poubelle, ni autel, ni
 ## copie étrange. Elle peut être sacrifiée pendant un combat : elle revient au suivant.

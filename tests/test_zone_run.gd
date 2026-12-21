@@ -41,7 +41,7 @@ func test_zone_1_data() -> void:
 	check(zone.shop_line != "", "l'enfant marchand tient la boutique")
 	check(zone.golden_trash_card != null, "la boutique vend l'Ordure dorée")
 	check(zone.boss != null and zone.boss.opponent_name == "Le vieux monsieur", "mini-boss : le vieux monsieur")
-	check_eq(zone.merchant_cards.size(), 6, "6 cartes de la zone")
+	check_eq(zone.merchant_cards.size(), 9, "6 cartes de la zone et 3 cartes d'invocation")
 	check_eq(zone.win_bonus, 0, "aucun bonbon fixe par victoire")
 	for card: CardData in zone.merchant_cards:
 		check(card.price > 0, "%s a un prix" % card.display_name)

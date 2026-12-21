@@ -153,7 +153,7 @@ func test_chest_gives_one_free_card_among_three() -> void:
 	var run := new_run()
 	reach_chest(run)
 	check_eq(run.stage, ZoneRun.Stage.CHEST, "on ouvre le coffre")
-	check_eq(run.chest_offer.size(), 3, "3 cartes")
+	check_eq(run.chest_offer.size() + (1 if run.item_offer != null else 0), 3, "3 choix (parfois un objet à la place d'une carte)")
 	var card: CardData = run.chest_offer[1]
 	var deck_size: int = run.deck.size()
 	check(run.take_chest_card(card), "carte gardée")

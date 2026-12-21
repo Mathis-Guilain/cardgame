@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"big_candy"
+display_name = "Gros bonbon"
+description = "Ajoute 2 points de ton côté de la balance."
+price = 2

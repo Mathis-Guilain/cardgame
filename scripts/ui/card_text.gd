@@ -61,7 +61,7 @@ static func tooltip(card: CardInstance) -> String:
 	if card.frozen_phases > 0:
 		lines.append("[Gelé] ne fera rien à son prochain tour.")
 	if card.is_weak_copy:
-		lines.append("[Version faible] invoquée par Fils à papa.")
+		lines.append("[Version faible]")
 	return "\n".join(lines)
 
 
@@ -79,6 +79,8 @@ static func notes(card: CardInstance) -> Array[String]:
 		bonus.append("+%d PV" % card.data.health_bonus)
 	if not bonus.is_empty():
 		lines.append("Améliorée : %s" % ", ".join(bonus))
+	if card.is_summoned:
+		lines.append("Carte invoquée")
 	if card.data.is_created:
 		lines.append("Créée par toi")
 	return lines

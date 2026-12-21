@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1_script"]
 [ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="2_sigil_script"]
 [ext_resource type="Resource" path="res://data/sigils/spiteful.tres" id="3_spiteful"]
+[ext_resource type="Texture2D" path="res://art/cards/grumpy_grandpa.svg" id="9_art"]
 
 [resource]
 script = ExtResource("1_script")
@@ -14,3 +15,4 @@ sacrifice_cost = 1
 sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_spiteful")])
 price = 3
 strange_name = "Papy qui se souvient"
+art = ExtResource("9_art")

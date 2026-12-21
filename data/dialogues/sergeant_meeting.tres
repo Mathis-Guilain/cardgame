@@ -16,7 +16,7 @@ text = "Attaque surprise ! Le sol ne s'y attendait pas."
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Je crois que c'est le sol qui a gagné."
+text = "Le sol a gagné. Sans bouger. Prends des notes."
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2_line")
@@ -26,7 +26,7 @@ text = "Silence dans les rangs, la belette !"
 [sub_resource type="Resource" id="line_4"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Hermine."
+text = "Hermine. On en faisait des manteaux de roi. Toi, on t'a gagné à la pêche aux canards."
 
 [sub_resource type="Resource" id="line_5"]
 script = ExtResource("2_line")
@@ -36,7 +36,7 @@ text = "Sergent Boulon. Je garde cette boîte depuis très longtemps. Seul. Dans
 [sub_resource type="Resource" id="line_6"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Il y a une veilleuse dans ta boîte."
+text = "Il y a une veilleuse dans ta boîte. En forme de lapin."
 
 [sub_resource type="Resource" id="line_7"]
 script = ExtResource("2_line")

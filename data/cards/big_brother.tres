@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1_script"]
 [ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="2_sigil_script"]
 [ext_resource type="Resource" path="res://data/sigils/touchy.tres" id="3_sigil"]
+[ext_resource type="Texture2D" path="res://art/cards/big_brother.svg" id="9_art"]
 
 [resource]
 script = ExtResource("1_script")
@@ -14,3 +15,4 @@ sacrifice_cost = 2
 sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_sigil")])
 price = 4
 strange_name = "Grand frère parti"
+art = ExtResource("9_art")

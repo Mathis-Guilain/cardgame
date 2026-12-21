@@ -8,7 +8,7 @@ const CARDS_DIR: String = "res://data/cards"
 const EXPECTED: Dictionary = {
 	&"pan_knight": ["Chevalier à la casserole", 1, 3, 0, &"human_shield"],
 	&"little_mage": ["Petit mage", 2, 1, 1, &""],
-	&"clumsy_archer": ["Archer maladroit", 2, 1, 1, &"crab"],
+	&"clumsy_archer": ["Archer maladroit", 2, 1, 1, &"clumsy"],
 	&"thief": ["Voleur", 1, 2, 1, &"hidden"],
 	&"trainee_healer": ["Soigneur stagiaire", 0, 3, 0, &"nurse"],
 	&"goblin": ["Gobelin", 1, 1, 0, &""],

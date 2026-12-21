@@ -6,17 +6,17 @@
 [sub_resource type="Resource" id="line_0"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Aïe. La maison reprend ce qu'elle t'a prêté."
+text = "Magnifique. J'ai vu des plantes vertes mieux jouer. La maison reprend ce qu'elle t'a prêté."
 
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Mais elle adore les défaites. Regarde, elle te laisse coudre quelque chose."
+text = "Ne boude pas, c'est vilain. Elle adore les perdants : elle te laisse coudre une carte. Tu devrais finir avec une belle collection."
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Trouve-lui un joli nom. Les cartes sont très susceptibles."
+text = "Donne-lui un nom, et dessine-la si tu sais tenir un crayon. Applique-toi. Je devrai la fréquenter."
 
 [resource]
 script = ExtResource("1_dialogue")

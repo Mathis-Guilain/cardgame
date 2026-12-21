@@ -14,11 +14,26 @@ const WIDTH: float = 0.64
 const LENGTH: float = 0.9
 const THICKNESS: float = 0.02
 
-const COLOR_PLAYER := Color(0.93, 0.88, 0.76)
-const COLOR_ENEMY := Color(0.86, 0.74, 0.70)
-const COLOR_TRASH := Color(0.62, 0.58, 0.52)
-const COLOR_WEAK := Color(0.72, 0.72, 0.78)
-const COLOR_STRANGE := Color(0.2, 0.15, 0.22)
+## Cadres dessinés par tools/make_art.py : la face et le dos de chaque sorte de carte.
+const FACES: Dictionary = {
+	&"player": preload("res://art/frames/player.svg"),
+	&"enemy": preload("res://art/frames/enemy.svg"),
+	&"trash": preload("res://art/frames/trash.svg"),
+	&"weak": preload("res://art/frames/weak.svg"),
+	&"strange": preload("res://art/frames/strange.svg"),
+	&"created": preload("res://art/frames/created.svg"),
+}
+const BACKS: Dictionary = {
+	&"player": preload("res://art/frames/back.svg"),
+	&"enemy": preload("res://art/frames/back_enemy.svg"),
+	&"trash": preload("res://art/frames/back_trash.svg"),
+}
+## Tranche du carton, de la couleur du bord de chaque cadre.
+const EDGES: Dictionary = {
+	&"player": Color("2f6f73"), &"enemy": Color("7d2430"), &"trash": Color("4a5140"),
+	&"weak": Color("5b6484"), &"strange": Color("0d0812"), &"created": Color("8a4fa0"),
+}
+const CORNER: float = 0.045
 ## Cadre violet autour des cartes étranges.
 const COLOR_STRANGE_FRAME := Color(0.55, 0.2, 0.7)
 const TEXT_DARK := Color(0.12, 0.1, 0.08)
@@ -83,10 +98,16 @@ var _art_material: StandardMaterial3D
 ## Parties surélevées : { Part : pastille }.
 var _lifted: Dictionary = {}
 var _lift_tween: Tween
+## Face de la carte : le cadre dessiné. Sa couleur sert aux éclairs et à l'assombrir.
 var _body_material: StandardMaterial3D
+var _edge_material: StandardMaterial3D
+var _back_material: StandardMaterial3D
+## Languette qui sort sous la carte soulevée, avec l'explication des sigils.
+var _slip: MeshInstance3D
+var _slip_height: float = 0.0
 var _frame_material: StandardMaterial3D
 ## Couleur normale du corps de la carte (pour revenir après set_dimmed).
-var _base_color: Color = COLOR_PLAYER
+var _base_color: Color = Color.WHITE
 
 
 func _init() -> void:
@@ -107,19 +128,45 @@ func show_card(card_instance: CardInstance, card_side: int, is_trash: bool, atta
 	_set_text_color(TEXT_LIGHT if card.data.is_strange else TEXT_DARK)
 	_show_modifications(card.data, card.data.is_strange)
 	_show_attack_change(attack - card.data.attack, card.data.is_strange)
-	if is_trash:
-		_body_material.albedo_color = COLOR_TRASH
-	elif card.data.is_strange:
-		_body_material.albedo_color = COLOR_STRANGE
-	elif card.is_weak_copy:
-		_body_material.albedo_color = COLOR_WEAK
-	elif side == Board.Side.ENEMY:
-		_body_material.albedo_color = COLOR_ENEMY
-	else:
-		_body_material.albedo_color = COLOR_PLAYER
-	_base_color = _body_material.albedo_color
+	_wear(_look_of(is_trash))
+	_body_material.albedo_color = Color.WHITE
+	_base_color = Color.WHITE
 	if _raised:
 		_build_details()
+
+
+func _look_of(is_trash: bool) -> StringName:
+	if is_trash or card.data.id == &"golden_trash":
+		return &"trash"
+	if card.data.is_strange:
+		return &"strange"
+	if card.is_weak_copy:
+		return &"weak"
+	if card.data.is_created:
+		return &"created"
+	return &"enemy" if side == Board.Side.ENEMY else &"player"
+
+
+## Met le cadre et le dos `look` à la carte.
+func _wear(look: StringName) -> void:
+	_body_material.albedo_texture = FACES[look]
+	_body_material.emission_texture = FACES[look]
+	_edge_material.albedo_color = EDGES[look]
+	_back_material.albedo_texture = BACKS.get(look, BACKS[&"enemy" if side == Board.Side.ENEMY else &"player"])
+
+
+## Change seulement l'attaque affichée (bonus d'une voisine qui arrive ou qui part).
+## Rend vrai si le chiffre a changé.
+func refresh_attack(attack: int) -> bool:
+	if _attack_label.text == str(attack):
+		return false
+	_attack_label.text = str(attack)
+	var color: Color = TEXT_LIGHT if card.data.is_strange else TEXT_DARK
+	_attack_label.modulate = color
+	_attack_label.outline_modulate = color
+	_show_attack_change(attack - card.data.attack, card.data.is_strange)
+	pop_attack()
+	return true
 
 
 ## Carte en cours de création : « ? » à la place de ce qui n'est pas encore choisi.
@@ -145,8 +192,10 @@ func _show_cost(data: CardData) -> void:
 
 func _show_art(data: CardData) -> void:
 	_art_material.albedo_texture = data.art
+	_art_material.emission_texture = data.art
+	_art_material.emission_enabled = _raised and data.art != null
 	# Sans dessin : un cadre à peine plus sombre montre où il ira.
-	_art_material.albedo_color = Color.WHITE if data.art != null else Color(0, 0, 0, 0.09)
+	_art_material.albedo_color = Color.WHITE if data.art != null else Color(1, 1, 1, 0.12)
 
 
 ## Un logo posé à plat, de largeur `size`.
@@ -226,6 +275,8 @@ func _set_lift(height: float) -> void:
 ## Assombrit la carte : elle ne peut pas être choisie pour le moment.
 func set_dimmed(dimmed: bool) -> void:
 	_body_material.albedo_color = _base_color.darkened(0.55) if dimmed else _base_color
+	if _art_material.albedo_texture != null:
+		_art_material.albedo_color = Color(0.4, 0.4, 0.4) if dimmed else Color.WHITE
 
 
 ## Cadre coloré autour de la carte ; Color.TRANSPARENT pour l'enlever.
@@ -243,11 +294,10 @@ const RAISE_TIME: float = 0.16
 ## Marge entre la carte soulevée et le bord de l'écran.
 const RAISE_MARGIN: float = 0.06
 
-## Place du texte des sigils : entre le nom et les stats.
-const DETAILS_TOP: float = -0.25
-const DETAILS_BOTTOM: float = 0.25
-## Tailles de texte essayées, de la plus lisible à la plus petite.
-const DETAILS_SIZES: Array[int] = [22, 20, 18, 16, 14, 12]
+## Languette des explications : marge autour du texte, et tailles de texte essayées.
+const SLIP_MARGIN: float = 0.03
+const SLIP_MAX: float = 0.62
+const DETAILS_SIZES: Array[int] = [27, 24, 21, 18, 16]
 
 
 func is_raised() -> bool:
@@ -260,8 +310,8 @@ func raise(camera: Camera3D) -> void:
 		return
 	_raised = true
 	_raise_glow = 1.0
-	_raise_target = _facing(camera)
 	_build_details()
+	_raise_target = _facing(camera)
 	_animate_raise(1.0)
 
 
@@ -278,7 +328,7 @@ func talk_at(camera: Camera3D, at: Vector3, speaking: bool) -> void:
 		_raised = true
 		_raise_target = goal
 		_raise_glow = glow
-		_build_details()
+		_prepare_for_camera(true)
 		_animate_raise(1.0)
 		return
 	var from: Transform3D = _raise_target
@@ -315,7 +365,8 @@ func _facing(camera: Camera3D) -> Transform3D:
 	var half_width: float = half_height * screen.x / maxf(screen.y, 1.0)
 	var limit := Vector2(half_width - WIDTH / 2.0 - RAISE_MARGIN, half_height - LENGTH / 2.0 - RAISE_MARGIN)
 	at.x = clampf(at.x, -limit.x, limit.x)
-	at.y = clampf(at.y, -limit.y, limit.y)
+	# La languette dépasse sous la carte : on lui garde de la place.
+	at.y = clampf(at.y, -limit.y + _slip_height, limit.y)
 	# Le dessus de la carte (+Y) regarde la caméra, le bas du texte (+Z) est vers le bas.
 	return eye * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), at)
 
@@ -333,22 +384,32 @@ func _animate_raise(goal: float) -> void:
 func _set_raise(amount: float) -> void:
 	_raise_amount = amount
 	# Près de la caméra, la carte n'est plus sous la lampe : elle s'éclaire un peu seule.
-	_body_material.emission_enabled = amount > 0.0
-	_body_material.emission = _body_material.albedo_color * Color(1.0, 0.92, 0.78)
-	_body_material.emission_energy_multiplier = lerpf(0.08, 0.35, _raise_glow) * amount
+	_prepare_for_camera(amount > 0.0)
+	for material: StandardMaterial3D in [_body_material, _art_material]:
+		material.emission_energy_multiplier = lerpf(0.12, 0.5, _raise_glow) * amount
 	if amount <= 0.0:
 		_visual.transform = Transform3D.IDENTITY
 	else:
 		_visual.global_transform = global_transform.interpolate_with(_raise_target, amount)
 
 
-## Écrit chaque sigil avec son explication ; le texte rétrécit s'il y en a beaucoup.
+## Tout près de la lampe, une carte soulevée jetterait une ombre énorme sur la table (et
+## en recevrait) : elle n'a plus d'ombre du tout tant qu'elle est en l'air.
+func _prepare_for_camera(near: bool) -> void:
+	var shadow: int = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if near else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_body.cast_shadow = shadow
+	for material: StandardMaterial3D in [_body_material, _art_material, _edge_material]:
+		material.disable_receive_shadows = near
+	_body_material.emission_enabled = near
+	_art_material.emission_enabled = near and _art_material.albedo_texture != null
+
+
+## Écrit chaque sigil avec son explication sur la languette ; le texte rétrécit s'il y
+## en a beaucoup.
 func _build_details() -> void:
 	_clear_details()
-	for label: Label3D in [_sigil_label, _graft_label, _state_label]:
-		label.visible = false
 	var dark: bool = card.data.is_strange
-	var soft: Color = Color(0.75, 0.7, 0.8) if dark else Color(0.27, 0.21, 0.16)
+	var soft: Color = Color(0.8, 0.75, 0.86) if dark else Color(0.27, 0.21, 0.16)
 	var strong: Color = TEXT_LIGHT if dark else TEXT_DARK
 	var gold: Color = TEXT_GRAFTED_ON_DARK if dark else TEXT_GRAFTED
 	# Chaque ligne : [texte, couleur, titre ?]
@@ -359,20 +420,40 @@ func _build_details() -> void:
 			lines.append([sigil_data.description, soft, false])
 	for note: String in CardText.notes(card):
 		lines.append([note, soft, false])
-	_art.visible = lines.is_empty()  # le texte prend la place du dessin
-	var room: float = DETAILS_BOTTOM - DETAILS_TOP
+	if lines.is_empty():
+		return
 	for font_size: int in DETAILS_SIZES:
-		if _details_height(lines, font_size) <= room or font_size == DETAILS_SIZES[-1]:
+		if _details_height(lines, font_size) <= SLIP_MAX or font_size == DETAILS_SIZES[-1]:
+			_slip_height = _details_height(lines, font_size) + 2.0 * SLIP_MARGIN
+			_show_slip(dark)
 			_write_details(lines, font_size)
 			return
 
 
+func _show_slip(dark: bool) -> void:
+	var box := BoxMesh.new()
+	box.size = Vector3(WIDTH - 0.05, 0.006, _slip_height + 0.05)
+	var paper := StandardMaterial3D.new()
+	paper.albedo_color = Color("2a1c36") if dark else Color("f6e6bf")
+	paper.emission_enabled = true
+	paper.emission = paper.albedo_color
+	paper.emission_energy_multiplier = 0.4
+	paper.disable_receive_shadows = true
+	box.material = paper
+	_slip = MeshInstance3D.new()
+	_slip.mesh = box
+	_slip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_slip.position = Vector3(0, 0.004, LENGTH / 2.0 + _slip_height / 2.0 - 0.025)
+	_visual.add_child(_slip)
+
+
 func _write_details(lines: Array[Array], font_size: int) -> void:
-	var z: float = DETAILS_TOP
+	var z: float = LENGTH / 2.0 + SLIP_MARGIN
 	for line: Array in lines:
 		var height: float = _line_height(line, font_size)
-		var label: Label3D = _make_label(Vector3(0, THICKNESS + 0.002, z + height / 2.0), _line_size(line, font_size), line[2])
+		var label: Label3D = _make_label(Vector3(0, 0.0085, z + height / 2.0), _line_size(line, font_size), line[2])
 		label.reparent(_details, false)
+		label.width = _details_width()
 		label.text = line[0]
 		label.modulate = line[1]
 		label.outline_modulate = line[1]
@@ -392,18 +473,24 @@ func _line_size(line: Array, font_size: int) -> int:
 
 
 func _line_height(line: Array, font_size: int) -> float:
-	var width: float = _sigil_label.width
-	var size: Vector2 = ThemeDB.fallback_font.get_multiline_string_size(line[0], HORIZONTAL_ALIGNMENT_CENTER, width, _line_size(line, font_size))
+	var width: float = _details_width()
+	var font: Font = Style.title_font() if line[2] else Style.body_font()
+	var size: Vector2 = font.get_multiline_string_size(line[0], HORIZONTAL_ALIGNMENT_CENTER, width, _line_size(line, font_size))
 	return (size.y + 4.0) * _sigil_label.pixel_size
 
 
+func _details_width() -> float:
+	return (WIDTH - 0.11) / _sigil_label.pixel_size
+
+
 func _clear_details() -> void:
+	if _slip != null:
+		_slip.queue_free()
+		_slip = null
+	_slip_height = 0.0
 	for label: Node in _details.get_children():
 		_details.remove_child(label)
 		label.queue_free()
-	_art.visible = true
-	for label: Label3D in [_sigil_label, _graft_label, _state_label]:
-		label.visible = true
 
 
 # --- Animations ----------------------------------------------------------------
@@ -504,7 +591,7 @@ func show_disguised(original: CardData, card_side: int) -> void:
 	_show_art(original)
 	_set_text_color(TEXT_DARK)
 	_show_modifications(original, false)
-	_body_material.albedo_color = COLOR_ENEMY if side == Board.Side.ENEMY else COLOR_PLAYER
+	_wear(&"enemy" if side == Board.Side.ENEMY else &"player")
 	set_highlight(Color.TRANSPARENT)
 
 
@@ -542,7 +629,7 @@ func _tween() -> Tween:
 
 
 func _set_text_color(color: Color) -> void:
-	for label: Label3D in [_name_label, _sigil_label, _state_label, _attack_label, _health_label]:
+	for label: Label3D in [_name_label, _sigil_label, _attack_label, _health_label]:
 		label.modulate = color
 		label.outline_modulate = color
 
@@ -601,6 +688,8 @@ func sink_into_shadow(delay: float = 0.0) -> Tween:
 	var tween: Tween = _tween()
 	tween.tween_interval(delay)
 	tween.tween_property(_body_material, "albedo_color", Color(0.03, 0.02, 0.04), 0.6)
+	tween.parallel().tween_property(_art_material, "albedo_color", Color(0.03, 0.02, 0.04), 0.6)
+	tween.parallel().tween_property(_edge_material, "albedo_color", Color(0.03, 0.02, 0.04), 0.6)
 	tween.parallel().tween_method(_set_text_color, TEXT_DARK, Color(0.1, 0.05, 0.12), 0.6)
 	tween.tween_interval(0.25)
 	tween.tween_property(self, "position:y", position.y - 0.6, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -615,15 +704,14 @@ func _build() -> void:
 	add_child(_visual)
 	_details = Node3D.new()
 	_visual.add_child(_details)
-	_body_material = StandardMaterial3D.new()
-	_body_material.albedo_color = COLOR_PLAYER
-	_body_material.roughness = 0.85
+	_body_material = _paper()
+	_edge_material = _paper()
+	_back_material = _paper()
 	_body = MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(WIDTH, THICKNESS, LENGTH)
-	box.material = _body_material
-	_body.mesh = box
-	_body.position.y = THICKNESS / 2.0
+	_body.mesh = _card_mesh()
+	_body.set_surface_override_material(0, _body_material)
+	_body.set_surface_override_material(1, _edge_material)
+	_body.set_surface_override_material(2, _back_material)
 	_visual.add_child(_body)
 
 	_frame_material = StandardMaterial3D.new()
@@ -641,7 +729,10 @@ func _build() -> void:
 	var top: float = THICKNESS + 0.002
 	_art_material = StandardMaterial3D.new()
 	_art_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_art_material.roughness = 0.85
+	_art_material.roughness = 0.75
+	_art_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_art_material.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	_art_material.emission = Color.WHITE
 	_art = MeshInstance3D.new()
 	var art_plane := PlaneMesh.new()
 	art_plane.size = ART_SIZE
@@ -652,14 +743,21 @@ func _build() -> void:
 	_skulls = Node3D.new()
 	_skulls.position = Vector3(0, top, STAT_Z)
 	_visual.add_child(_skulls)
-	_name_label = _make_label(Vector3(0, top, -0.35), 32, true)
-	_name_label.line_spacing = -8.0
-	_sigil_label = _make_label(Vector3(0, top, SIGIL_Z), 29, false)
-	_graft_label = _make_label(Vector3(0, top, SIGIL_Z + 0.07), 29, true)
-	_state_label = _make_label(Vector3(0, top, ART_Z), 28, true)
+	_name_label = _make_label(Vector3(0, top, -0.346), 29, true)
+	_name_label.line_spacing = -14.0
+	_name_label.width = 0.5 / _name_label.pixel_size
+	_sigil_label = _make_label(Vector3(0, top, SIGIL_Z), 33, false)
+	_sigil_label.outline_size = 2
+	_graft_label = _make_label(Vector3(0, top, SIGIL_Z + 0.062), 25, true)
+	_state_label = _make_label(Vector3(0, top + 0.001, ART_Z), 32, true)
+	_state_label.modulate = Color.WHITE
+	_state_label.outline_size = 12
 	_attack_label = _make_label(Vector3(-STAT_X, top, STAT_Z), 58, true)
 	_attack_label.width = (WIDTH / 2.0 - 0.02) / _attack_label.pixel_size
 	_health_label = _make_label(Vector3(STAT_X, top, STAT_Z), 58, true)
+	# Cette police descend bas : on remonte un peu les chiffres dans leur pastille.
+	for label: Label3D in [_attack_label, _health_label]:
+		label.offset = Vector2(0, 7)
 	_health_label.width = (WIDTH / 2.0 - 0.02) / _health_label.pixel_size
 	_badge_material = StandardMaterial3D.new()
 	_badge_material.albedo_color = Color(0.95, 0.72, 0.15)
@@ -690,6 +788,75 @@ func _build() -> void:
 	add_child(area)
 
 
+func _paper() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.roughness = 0.75
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	material.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	material.emission = Color.WHITE
+	return material
+
+
+## Le carton aux coins arrondis, le même pour toutes les cartes et les piles.
+## Surfaces : 0 = face, 1 = tranche, 2 = dos.
+static func _card_mesh(thickness: float = THICKNESS) -> ArrayMesh:
+	if _meshes.has(thickness):
+		return _meshes[thickness]
+	var outline := PackedVector2Array()
+	for corner: int in 4:
+		var center: Vector2 = Vector2(WIDTH / 2.0 - CORNER, LENGTH / 2.0 - CORNER) * [Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1), Vector2(1, -1)][corner]
+		for step: int in 6:
+			outline.append(center + Vector2.from_angle((corner + step / 5.0) * PI / 2.0) * CORNER)
+	var mesh := ArrayMesh.new()
+	for part: int in 3:
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i: int in outline.size():
+			var a: Vector2 = outline[i]
+			var b: Vector2 = outline[(i + 1) % outline.size()]
+			if part == 1:
+				tool.set_normal(Vector3(a.x + b.x, 0, a.y + b.y).normalized())
+				for point: Vector3 in [Vector3(a.x, 0, a.y), Vector3(b.x, 0, b.y), Vector3(b.x, thickness, b.y), Vector3(a.x, 0, a.y), Vector3(b.x, thickness, b.y), Vector3(a.x, thickness, a.y)]:
+					tool.add_vertex(point)
+				continue
+			var top: bool = part == 0
+			tool.set_normal(Vector3.UP if top else Vector3.DOWN)
+			for point: Vector2 in ([Vector2.ZERO, a, b] if top else [Vector2.ZERO, b, a]):
+				var u: float = point.x / WIDTH + 0.5
+				tool.set_uv(Vector2(u if top else 1.0 - u, point.y / LENGTH + 0.5))
+				tool.add_vertex(Vector3(point.x, thickness if top else 0.0, point.y))
+		tool.commit(mesh)
+	_meshes[thickness] = mesh
+	return mesh
+
+
+static var _meshes: Dictionary = {}
+
+
+## Une pile de cartes face cachée (deck, Ordures, défausse), épaisse de `thickness`.
+static func make_pile(look: StringName, thickness: float) -> MeshInstance3D:
+	var pile := MeshInstance3D.new()
+	pile.mesh = _card_mesh(thickness)
+	var top := StandardMaterial3D.new()
+	top.albedo_texture = BACKS[look]
+	top.roughness = 0.75
+	top.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var edge := StandardMaterial3D.new()
+	edge.albedo_color = Color("e2cfa2")
+	pile.set_surface_override_material(0, top)
+	pile.set_surface_override_material(1, edge)
+	pile.set_surface_override_material(2, edge)
+	return pile
+
+
+## La carte arrive face cachée et se retourne pendant son trajet.
+func flip_in(duration: float = 0.35) -> void:
+	if instant:
+		return
+	rotation.z = PI
+	_tween().tween_property(self, "rotation:z", 0.0, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
 ## Texte posé à plat sur la carte, lisible depuis le côté du joueur.
 func _make_label(at: Vector3, font_size: int, bold: bool) -> Label3D:
 	var label := Label3D.new()
@@ -697,14 +864,16 @@ func _make_label(at: Vector3, font_size: int, bold: bool) -> Label3D:
 	label.rotation_degrees = Vector3(-90, 0, 0)
 	label.pixel_size = 0.0021
 	label.font_size = font_size
+	label.font = Style.title_font() if bold else Style.body_font()
 	label.outline_size = 0
+	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	label.modulate = Color(0.12, 0.1, 0.08)
 	label.width = (WIDTH - 0.06) / label.pixel_size
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.double_sided = false
 	if bold:
-		label.outline_size = 2
+		label.outline_size = 1
 		label.outline_modulate = Color(0.12, 0.1, 0.08)
 	_visual.add_child(label)
 	return label

@@ -61,7 +61,7 @@ func test_full_combat_on_table_ends() -> void:
 		turns += 1
 	check_eq(table.combat.phase, Combat.Phase.ENDED, "le combat se termine (en %d tours)" % turns)
 	check(table._can_ring() and table._bell_glow.visible, "la cloche brille : on peut passer à la suite")
-	check(table._end_label.visible, "le message de fin s'affiche")
+	check(table._room.mood in [Room.Mood.WON, Room.Mood.LOST], "la lumière montre la fin du combat")
 	table._on_bell_clicked()
 	check(table.combat.phase != Combat.Phase.ENDED or table._paths.visible, "on passe à la suite")
 	table.queue_free()
@@ -191,7 +191,7 @@ func test_first_strange_card_darkens_the_room() -> void:
 			check_eq(node._name_label.text, card.data.display_name, "après la mutation, elle porte son nom étrange")
 	check(found or table.combat.phase == Combat.Phase.ENDED, "la carte étrange est sur la table")
 	table._new_combat()
-	check_eq(table._lamp.light_energy, 3.0, "lumière normale au combat suivant")
+	check_eq(table._lamp.light_energy, light_before, "lumière normale au combat suivant")
 	table.queue_free()
 
 
@@ -263,8 +263,8 @@ func test_chest_on_table() -> void:
 	table.run.event_choices = forced_chest
 	table._on_event_chosen(ZoneRun.EventType.CHEST)
 	check(table._chest.visible, "le coffre apparaît")
-	check_eq(table._chest_cards.size(), 3, "3 cartes sortent du coffre")
-	var chosen: Card3D = table._chest_cards[2]
+	check_eq(table._chest_cards.size() + (1 if table._offered_item != null else 0), 3, "3 choix sortent du coffre (parfois un objet)")
+	var chosen: Card3D = table._chest_cards[1]
 	var data: CardData = chosen.card.data
 	table._on_chest_card_clicked(chosen)
 	check(table.run.deck.has(data), "la carte choisie est dans le deck")
@@ -832,7 +832,7 @@ func test_raised_card_text_always_fits() -> void:
 	node.show_card(CardInstance.new(card), P, false, 1)
 	node.raise(table._camera)
 	var last := node._details.get_child(-1) as Label3D
-	check(last.position.z < Card3D.DETAILS_BOTTOM, "trois sigils tiennent au-dessus des stats")
+	check(last.position.z < Card3D.LENGTH / 2.0 + node._slip_height, "trois sigils tiennent sur la languette")
 	table.queue_free()
 
 
@@ -1086,3 +1086,134 @@ func test_entering_zone_2_keeps_deck_and_money() -> void:
 	check_eq(again.run.deck.size(), cards.size(), "avec le même deck")
 	again.queue_free()
 	SaveGame.erase(TEST_SAVE)
+
+
+# --- Objets, bourse, flèche, dessin (3e partie) ----------------------------------
+
+const SCISSORS: ItemData = preload("res://data/items/scissors.tres")
+const TRASH_BAG: ItemData = preload("res://data/items/trash_bag.tres")
+const BIG_CANDY: ItemData = preload("res://data/items/big_candy.tres")
+
+
+func put(table: Node3D, side: int, lane: int, id: String) -> CardInstance:
+	var card := CardInstance.new(load("res://data/cards/%s.tres" % id) as CardData)
+	table.combat.board.remove_card(side, lane)
+	table.combat.board.place_card(side, lane, card)
+	return card
+
+
+func test_items_are_used_with_one_click() -> void:
+	var table := open_table()
+	table.run.items.assign([SCISSORS, TRASH_BAG, BIG_CANDY])
+	table._refresh_hud()
+	check_eq(table._item_models.size(), 3, "3 objets sur la table")
+	var hand: int = table.combat.player_cards.hand.size()
+	table._on_item_clicked(table._item_models[1])
+	check_eq(table.combat.player_cards.hand.size(), hand + 2, "sac poubelle : 2 Ordures en main")
+	table._on_item_clicked(table._item_models[1])
+	check_eq(table._shown_balance, 2, "gros bonbon : la balance montre +2")
+	var enemy: CardInstance = put(table, E, 0, "pan_knight")
+	table._run_queue()
+	table._on_item_clicked(table._item_models[0])
+	check(table._aimed_item != null and table.combat.board.get_card(E, 0) == enemy, "ciseaux : on choisit d'abord une cible")
+	table._on_card_clicked(table._nodes[enemy])
+	check(table.combat.board.get_card(E, 0) == null, "ciseaux : la carte ennemie est détruite")
+	check(table._item_models.is_empty() and table.run.items.is_empty(), "plus d'objet sur la table")
+	check_nodes_match(table, "après les objets")
+	table.queue_free()
+
+
+func test_scissors_can_be_cancelled() -> void:
+	var table := open_table()
+	table.run.items.assign([SCISSORS])
+	put(table, E, 0, "goblin")
+	table._run_queue()
+	table._on_item_clicked(table._item_models[0])
+	table._on_item_clicked(table._item_models[0])
+	check(table._aimed_item == null, "un deuxième clic annule")
+	check_eq(table.run.items.size(), 1, "l'objet n'est pas dépensé")
+	table.queue_free()
+
+
+func test_item_from_the_shop_and_the_chest() -> void:
+	var table := open_table()
+	table.run.money = 10
+	force_end(table, true)
+	var shop: Array[int] = [ZoneRun.EventType.SHOP]
+	table.run.event_choices = shop
+	table._on_event_chosen(ZoneRun.EventType.SHOP)
+	check(table._offered_item != null, "un objet sur le comptoir")
+	var price: int = table._offered_item.item.price
+	var before: int = table.run.money
+	table._on_shop_item_clicked(table._offered_item)
+	check_eq(table.run.money, before - price, "l'objet est payé")
+	check_eq(table._item_models.size(), 1, "il est posé sur la table")
+	table._on_shop_left()
+	force_end(table, true)
+	var chest: Array[int] = [ZoneRun.EventType.CHEST]
+	table.run.event_choices = chest
+	table.run.choose_event(ZoneRun.EventType.CHEST)
+	table.run.item_offer = SCISSORS
+	table._close_paths()
+	table._open_chest_scene()
+	var deck: int = table.run.deck.size()
+	table._on_chest_item_clicked(table._offered_item)
+	check_eq(table._item_models.size(), 2, "l'objet du coffre rejoint les autres")
+	check_eq(table.run.deck.size(), deck, "à la place d'une carte")
+	check(table._chest_cards.is_empty() and not table._chest.visible, "le coffre est rangé")
+	table.queue_free()
+
+
+func test_neighbor_bonus_is_shown_at_once() -> void:
+	var table := open_table()
+	var goblin: CardInstance = put(table, E, 1, "goblin")
+	table._run_queue()
+	var node: Card3D = table._nodes[goblin]
+	var before: String = node._attack_label.text
+	put(table, E, 2, "playground_boss")
+	# On joue seulement la file, sans l'alignement final : c'est elle qui doit le montrer.
+	while not table._queue.is_empty():
+		(table._queue.pop_front() as Callable).call()
+	check(node._attack_label.text != before, "le bonus du Chef de bande se voit dès qu'il est posé")
+	check_eq(node._attack_label.text, str(table.combat.board.attack_of(E, 1)), "avec la bonne valeur")
+	table.queue_free()
+
+
+func test_raised_card_has_no_shadow() -> void:
+	var table := open_table()
+	var card: CardInstance = put(table, P, 0, "goblin")
+	table._run_queue()
+	var node: Card3D = table._nodes[card]
+	node.raise(table._camera)
+	check_eq(node._body.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "pas d'ombre en l'air")
+	node.lower()
+	check_eq(node._body.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "l'ombre revient sur la table")
+	table.queue_free()
+
+
+func test_only_the_path_is_lit_between_fights() -> void:
+	var table := open_table()
+	check(table._player_slots[0].visible and table._arrow.visible, "couloirs et flèche en combat")
+	var light: float = table._lamp.light_energy
+	force_end(table, true)
+	check(not table._player_slots[0].visible and not table._enemy_slots[0].visible, "les couloirs disparaissent")
+	check(not table._arrow.visible, "la flèche aussi")
+	check(table._lamp.light_energy < light * 0.3, "la pièce est sombre")
+	table._demo_skip_event()
+	check(table._player_slots[0].visible, "ils reviennent au combat suivant")
+	check_eq(table._lamp.light_energy, light, "et la lumière aussi")
+	table.queue_free()
+
+
+func test_drawing_goes_on_the_created_card() -> void:
+	var sheet := DrawingSheet.new()
+	check(sheet.result() == null, "feuille vide : pas de dessin")
+	sheet.color = Color.RED
+	sheet.stroke(Vector2(50, 50), Vector2(100, 50))
+	check(sheet.image.get_pixel(75, 50).is_equal_approx(Color.RED), "le trait est sur l'image")
+	sheet.stroke(Vector2(-20, -20), Vector2(400, 300))  # hors de la feuille : rien ne casse
+	var art: Texture2D = sheet.result()
+	check(art != null and Drawing.to_text(art) != "", "le dessin peut être sauvegardé")
+	sheet.clear()
+	check(sheet.result() == null, "effacé")
+	sheet.free()

@@ -20,6 +20,16 @@ func on_placed(_board: Board, _card: CardInstance, _side: int, _lane: int) -> vo
 	pass
 
 
+## Une autre carte du même camp vient d'être créée pendant le combat (invoquée).
+func on_ally_summoned(_board: Board, _card: CardInstance, _side: int, _lane: int, _summoned: CardInstance) -> void:
+	pass
+
+
+## Bonus d'attaque donné à toutes les autres cartes invoquées du même camp.
+func summoned_attack_bonus() -> int:
+	return 0
+
+
 ## La phase d'attaque du camp de la carte commence (avant toute action).
 func on_attack_phase_start(_board: Board, _card: CardInstance, _side: int, _lane: int) -> void:
 	pass

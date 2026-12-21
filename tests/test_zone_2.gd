@@ -153,7 +153,7 @@ func test_zone_2_shop_never_sells_the_enemies() -> void:
 	for card: CardData in zone_2().merchant_cards:
 		ids.append(card.id)
 		check(card.price > 0, "%s a un prix" % card.display_name)
-	check_eq(ids.size(), 6, "6 cartes de garage")
+	check_eq(ids.size(), 9, "6 cartes de garage et 3 cartes d'invocation")
 	for enemy: StringName in [&"neighbors_cat", &"neighbor", &"mechanic", &"furious_mechanic"]:
 		check(not ids.has(enemy), "%s n'est pas en vente" % enemy)
 

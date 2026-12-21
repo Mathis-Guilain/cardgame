@@ -127,6 +127,25 @@ func play_card(card: CardInstance, lane: int, sacrifice_lanes: Array[int] = []) 
 	return true
 
 
+## Vrai si le joueur peut utiliser cet objet maintenant (pendant son tour), sur cette
+## case si l'objet se vise.
+func can_use_item(item: ItemData, side: int = -1, lane: int = -1) -> bool:
+	if phase != Phase.DRAW and phase != Phase.PLAY:
+		return false
+	var effect: Item = Item.create(item)
+	if effect == null:
+		return false
+	return not effect.needs_target() or effect.can_target(self, side, lane)
+
+
+## Utilise un objet. L'appelant le retire ensuite de la réserve du joueur (ZoneRun).
+func use_item(item: ItemData, side: int = -1, lane: int = -1) -> bool:
+	if not can_use_item(item, side, lane):
+		return false
+	Item.create(item).use(self, side, lane)
+	return true
+
+
 ## Termine la phase de pose du joueur et joue la fin du tour (phases 2 à 6).
 ## Renvoie false si ce n'est pas le moment (il faut d'abord piocher).
 func end_turn() -> bool:

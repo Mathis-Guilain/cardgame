@@ -85,48 +85,72 @@ def save(folder, name, samples, volume=0.7):
 
 # --- Bruitages -----------------------------------------------------------------
 
+def soften(samples, cut=1500):
+    """Coupe les aigus (deux filtres à la suite) : le jeu doit sonner grave et doux."""
+    k, a, b, out = 1 - math.exp(-TAU * cut / RATE), 0.0, 0.0, []
+    for v in samples:
+        a += k * (v - a)
+        b += k * (a - b)
+        out.append(b)
+    return out
+
+
+def wood(freq, seconds=0.18, decay=26):
+    """Coup sur du bois : une note courte et sourde."""
+    return mix((tone(freq, seconds, decay, end=freq * 0.8), 0, 1), (tone(freq * 2.6, seconds * 0.5, decay * 2), 0, 0.25), (noise(0.03, 150, 1400, 110), 0, 0.5))
+
+
 def make_sfx():
     thud = lambda f, s=0.2: tone(f, s, 16, end=f * 0.45)
-    creak = lambda s: mix(*[(tone(random.uniform(190, 260) + 90 * i / 12, 0.03, 50, wave_shape="saw"), s * (i / 12) ** 0.8, 0.5) for i in range(12)])
-    crumple = lambda s: mix(*[(noise(0.05, 900, 7000, 60), random.uniform(0, s), random.uniform(0.3, 1)) for _ in range(16)])
+    creak = lambda s: mix(*[(tone(random.uniform(95, 130) + 45 * i / 12, 0.035, 50, wave_shape="saw"), s * (i / 12) ** 0.8, 0.5) for i in range(12)])
+    crumple = lambda s: mix(*[(noise(0.05, 300, 2200, 60), random.uniform(0, s), random.uniform(0.3, 1)) for _ in range(16)])
     sfx = {
         # Combat
-        "draw": (swell(noise(0.17, 700, 1800, 0, end_high=7000)), 0.4),
-        "place": (mix((thud(150, 0.12), 0, 1), (noise(0.06, 800, 5000, 60), 0, 0.5)), 0.6),
-        "attack": (swell(noise(0.2, 300, 5000, 0, end_high=900)), 0.5),
-        "hit": (mix((thud(190), 0, 1), (noise(0.09, 300, 4000, 45), 0, 0.8)), 0.8),
-        "die": (mix((tone(420, 0.45, 5, end=90, wave_shape="soft"), 0, 0.7), (crumple(0.3), 0.05, 0.5)), 0.6),
-        "heal": (chimes([659, 880, 1109], 0.08), 0.45),
-        "attack_up": (mix((tone(130, 0.32, 3, end=390, wave_shape="saw"), 0, 0.7), (tone(784, 0.2, 12, wave_shape="soft"), 0.24, 0.5)), 0.5),
-        "freeze": (mix(*[(tone(f, 0.35, 11), 0.05 * i, 0.5) for i, f in enumerate([2100, 2660, 3170, 2380])]), 0.35),
-        "move": (swell(noise(0.22, 250, 1600, 0)), 0.45),
-        "sacrifice": (mix((noise(0.28, 1000, 3000, 5, end_high=8000), 0, 0.8), (tone(300, 0.35, 7, end=120), 0.05, 0.6)), 0.55),
-        "mutate": (swell(mix((tone(70, 1.3, 0, end=52, wave_shape="saw"), 0, 0.6), (tone(74.5, 1.3, 0, end=50, wave_shape="saw"), 0, 0.6), (tone(590, 1.3, 0, end=380), 0, 0.12))), 0.65),
-        "bell": (mix((metal(1180, 1.3, 3.2), 0, 1), (noise(0.02, 2000, 9000, 150), 0, 0.4)), 0.5),
-        "scale": (mix((creak(0.35), 0, 0.4), (metal(520, 0.4, 11), 0.3, 0.7)), 0.4),
-        "candy": (mix((tone(1500, 0.06, 70), 0, 0.8), (noise(0.03, 1500, 8000, 120), 0, 0.5)), 0.35),
+        "draw": (swell(noise(0.17, 250, 900, 0, end_high=2200)), 0.4),
+        "place": (mix((thud(110, 0.14), 0, 1), (noise(0.05, 200, 1600, 60), 0, 0.5)), 0.6),
+        "attack": (swell(noise(0.2, 120, 1900, 0, end_high=400)), 0.5),
+        "hit": (mix((thud(130), 0, 1), (noise(0.09, 120, 1500, 45), 0, 0.8)), 0.8),
+        "big_hit": (mix((tone(82, 0.9, 5, end=30), 0, 1.3), (noise(0.5, 40, 900, 8), 0, 0.9), (thud(150, 0.25), 0, 0.8), (tone(41, 1.1, 3), 0.05, 0.7)), 1.0),
+        "die": (mix((tone(210, 0.45, 5, end=55, wave_shape="soft"), 0, 0.7), (crumple(0.3), 0.05, 0.5)), 0.6),
+        "heal": (chimes([220, 277, 330], 0.09), 0.45),
+        "attack_up": (mix((tone(75, 0.32, 3, end=190, wave_shape="saw"), 0, 0.7), (wood(262), 0.24, 0.6)), 0.5),
+        "summon": (mix((tone(98, 0.3, 4, end=233, wave_shape="soft"), 0, 0.8), (wood(196), 0.24, 0.9), (crumple(0.15), 0.2, 0.3)), 0.55),
+        "freeze": (mix(*[(tone(f, 0.35, 11), 0.05 * i, 0.5) for i, f in enumerate([523, 659, 784, 587])]), 0.35),
+        "move": (swell(noise(0.22, 100, 700, 0)), 0.5),
+        "sacrifice": (mix((noise(0.28, 300, 900, 5, end_high=2400), 0, 0.8), (tone(165, 0.35, 7, end=65), 0.05, 0.7)), 0.55),
+        "mutate": (swell(mix((tone(70, 1.3, 0, end=52, wave_shape="saw"), 0, 0.6), (tone(74.5, 1.3, 0, end=50, wave_shape="saw"), 0, 0.6), (tone(220, 1.3, 0, end=140), 0, 0.12))), 0.65),
+        # La « cloche » est un petit gong de bois : deux coups sourds et une résonance grave.
+        "bell": (mix((wood(147, 0.3, 12), 0, 1), (tone(110, 0.8, 5), 0, 0.5), (tone(165, 0.5, 8), 0, 0.2)), 0.6),
+        "turn": (mix((creak(0.3), 0, 0.35), (wood(131, 0.25, 16), 0.3, 1)), 0.6),
+        "scale": (mix((creak(0.35), 0, 0.4), (wood(156, 0.4, 11), 0.3, 0.8)), 0.45),
+        "candy": (wood(294, 0.09, 45), 0.35),
+        "coins": (mix(*[(wood(random.choice([220, 247, 277]), 0.1, 40), 0.055 * i, 0.6) for i in range(5)]), 0.45),
         "shadow": (swell(mix((tone(62, 0.9, 0, end=82, wave_shape="soft"), 0, 1), (noise(0.9, 60, 300, 0), 0, 0.8))), 0.55),
-        "fall": (tone(1500, 0.75, 0.4, end=330, attack=0.15), 0.35),
-        "crash": (mix((thud(95, 0.45), 0, 1.2), (noise(0.25, 150, 5000, 16), 0, 0.9), *[(metal(random.uniform(700, 1700), 0.2, 22), 0.08 + 0.09 * i + random.uniform(0, 0.03), 0.45) for i in range(5)]), 0.9),
-        "become_card": (mix((tone(260, 0.12, 14, end=880, wave_shape="soft"), 0, 0.8), (noise(0.05, 900, 7000, 70), 0.1, 0.6)), 0.55),
-        "win": (chimes([523, 659, 784, 1047], 0.13, 0.7, 5), 0.55),
-        "lose": (mix(*[(tone(f, 0.55, 4, wave_shape="soft", end=f * 0.97), 0.26 * i, 0.6) for i, f in enumerate([392, 349, 311, 233])]), 0.5),
+        "fall": (tone(420, 0.75, 0.4, end=110, attack=0.15), 0.35),
+        "crash": (mix((thud(75, 0.45), 0, 1.2), (noise(0.25, 60, 1800, 16), 0, 0.9), *[(wood(random.uniform(180, 380), 0.2, 22), 0.08 + 0.09 * i + random.uniform(0, 0.03), 0.45) for i in range(5)]), 0.9),
+        "become_card": (mix((tone(110, 0.14, 12, end=294, wave_shape="soft"), 0, 0.8), (noise(0.05, 300, 1800, 70), 0.1, 0.6)), 0.55),
+        "win": (chimes([196, 247, 294, 392], 0.14, 0.9, 4), 0.6),
+        "lose": (mix(*[(tone(f, 0.7, 3.5, wave_shape="soft", end=f * 0.96), 0.3 * i, 0.6) for i, f in enumerate([196, 175, 156, 110])]), 0.55),
+        # Objets
+        "scissors": (mix((noise(0.07, 500, 2400, 30), 0, 0.8), (noise(0.09, 400, 2000, 25), 0.13, 1), (wood(210, 0.12, 35), 0.14, 0.6)), 0.55),
+        "bag": (mix((crumple(0.3), 0, 0.9), (thud(95), 0.28, 0.9)), 0.55),
         # Hors combat
-        "stone": (mix((tone(480, 0.05, 80, end=300), 0, 0.9), (noise(0.04, 700, 4000, 90), 0, 0.7)), 0.4),
-        "grow": (swell(mix((tone(180, 0.6, 0, end=520, wave_shape="soft"), 0, 0.5), (noise(0.6, 300, 900, 0, end_high=4000), 0, 0.7))), 0.45),
-        "chest_open": (mix((creak(0.5), 0, 0.6), (chimes([784, 988, 1319], 0.07, 0.5), 0.5, 0.6)), 0.5),
-        "chest_close": (mix((thud(130, 0.18), 0, 1), (metal(900, 0.12, 30), 0.02, 0.3)), 0.6),
-        "hammer": (mix((metal(1450, 0.22, 20), 0, 0.7), (thud(170, 0.12), 0, 0.9)), 0.65),
-        "altar": (mix((swell(noise(0.9, 120, 700, 0, end_high=2600)), 0, 1), (tone(98, 1.0, 2.5, wave_shape="saw"), 0.1, 0.35), (chimes([330, 311], 0.02, 0.8, 4), 0.35, 0.3)), 0.65),
-        "buy": (mix((metal(1700, 0.35, 9), 0.09, 0.7), (tone(1900, 0.06, 50), 0, 0.5)), 0.45),
-        "refuse": (mix((tone(155, 0.12, 5, wave_shape="saw"), 0, 0.7), (tone(116, 0.18, 6, wave_shape="saw"), 0.13, 0.7)), 0.4),
-        "trash": (mix((crumple(0.22), 0, 0.7), (metal(330, 0.35, 12), 0.25, 0.8)), 0.55),
-        "create": (chimes([523, 784, 1047, 1319, 1568], 0.09, 0.8, 5), 0.5),
-        "light_off": (mix((tone(900, 0.04, 90, end=300), 0, 0.8), (noise(0.03, 1000, 6000, 120), 0, 0.5)), 0.4),
-        "button": (mix((tone(620, 0.04, 80, end=360), 0, 0.9), (noise(0.02, 1000, 5000, 150), 0, 0.4)), 0.4),
+        "stone": (mix((tone(210, 0.06, 60, end=130), 0, 0.9), (noise(0.04, 200, 1300, 90), 0, 0.6)), 0.4),
+        "grow": (swell(mix((tone(90, 0.6, 0, end=230, wave_shape="soft"), 0, 0.5), (noise(0.6, 100, 350, 0, end_high=1300), 0, 0.7))), 0.45),
+        "chest_open": (mix((creak(0.5), 0, 0.6), (chimes([196, 247, 330], 0.08, 0.6), 0.5, 0.6)), 0.5),
+        "chest_close": (mix((thud(95, 0.2), 0, 1), (wood(180, 0.12, 30), 0.02, 0.4)), 0.6),
+        "hammer": (mix((metal(330, 0.2, 24), 0, 0.5), (thud(120, 0.15), 0, 1)), 0.65),
+        "altar": (mix((swell(noise(0.9, 60, 350, 0, end_high=1200)), 0, 1), (tone(73, 1.0, 2.5, wave_shape="saw"), 0.1, 0.35), (chimes([165, 156], 0.02, 0.9, 4), 0.35, 0.3)), 0.65),
+        "buy": (mix((wood(247, 0.12, 30), 0, 0.8), (wood(330, 0.16, 22), 0.1, 0.8)), 0.5),
+        "refuse": (mix((tone(110, 0.12, 5, wave_shape="saw"), 0, 0.7), (tone(82, 0.18, 6, wave_shape="saw"), 0.13, 0.7)), 0.4),
+        "trash": (mix((crumple(0.22), 0, 0.7), (thud(100, 0.3), 0.22, 0.9)), 0.55),
+        "create": (chimes([147, 196, 247, 294, 392], 0.1, 0.9, 4), 0.5),
+        "pencil": (swell(noise(0.09, 500, 1500, 0)), 0.18),
+        "light_off": (mix((tone(260, 0.06, 60, end=110), 0, 0.9), (noise(0.03, 200, 1200, 120), 0, 0.5)), 0.45),
+        "button": (wood(220, 0.08, 50), 0.4),
     }
     for name, (samples, volume) in sfx.items():
-        save("sfx", name, samples, volume)
+        save("sfx", name, soften(samples), volume)
     return len(sfx)
 
 
@@ -191,17 +215,17 @@ def voices():
             **{k: o for k, o in options.items() if k != "bend"}) for i, v in enumerate(vowels)]
     neighbor = person(135, 0.15, ["o", "a", "eu", "e"])
     return {
-        "ermine": person(390, 0.085, ["i", "e", "eu", "a"], throat=1.45, mumble=3200, bend=1.6),
+        "ermine": person(235, 0.095, ["i", "e", "eu", "a"], throat=1.2, mumble=1700, bend=1.2),
         "sergeant_bolt": person(112, 0.13, ["o", "a", "eu", "o"], throat=0.95, growl=0.6, breath=0.15, bend=-1.2, mumble=1300),
         "old_man": person(72, 0.3, ["ou", "o", "eu", "ou"], throat=0.85, growl=0.3, breath=0.2, bend=-0.8, mumble=800),
-        "child": person(320, 0.11, ["a", "e", "i", "o"], throat=1.3, mumble=2800, bend=1.5),
-        "mother": person(215, 0.14, ["e", "a", "eu", "o"], throat=1.15, mumble=2200),
+        "child": person(225, 0.12, ["a", "e", "i", "o"], throat=1.15, mumble=1700, bend=1.3),
+        "mother": person(170, 0.14, ["e", "a", "eu", "o"], throat=1.05, mumble=1500),
         "collector": person(150, 0.17, ["eu", "o", "e", "ou"], throat=1.05, breath=0.12, mumble=1400, bend=0.6),
         "neighbor": neighbor,
         "mechanic": person(105, 0.15, ["o", "eu", "a", "ou"], growl=0.25, mumble=1300),
-        "furious_mechanic": person(125, 0.12, ["a", "o", "a", "e"], growl=0.75, breath=0.25, mumble=2000, bend=2.0),
-        "cat": [meow(620, 0.42), meow(700, 0.32), meow(540, 0.5)],
-        "neighbor_and_cat": neighbor[:3] + [meow(700, 0.32)],
+        "furious_mechanic": person(125, 0.12, ["a", "o", "a", "e"], growl=0.75, breath=0.25, mumble=1500, bend=2.0),
+        "cat": [meow(330, 0.42), meow(370, 0.34), meow(290, 0.5)],
+        "neighbor_and_cat": neighbor[:3] + [meow(370, 0.34)],
         "car": [engine(34, 0.55), engine(42, 0.4), engine(29, 0.7)],
     }
 

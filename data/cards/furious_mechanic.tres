@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1_script"]
 [ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="2_sigil_script"]
 [ext_resource type="Resource" path="res://data/sigils/uncontrollable.tres" id="3_sigil"]
+[ext_resource type="Texture2D" path="res://art/cards/furious_mechanic.svg" id="9_art"]
 
 [resource]
 script = ExtResource("1_script")
@@ -12,3 +13,4 @@ attack = 4
 health = 3
 sacrifice_cost = 2
 sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_sigil")])
+art = ExtResource("9_art")

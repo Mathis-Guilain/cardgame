@@ -33,8 +33,9 @@ func _init(text: String, size: Vector2, color: Color) -> void:
 	_label = Label3D.new()
 	_label.text = text
 	_label.font_size = 64
+	_label.font = Style.title_font()
 	# Le texte rétrécit s'il est plus large que le bouton.
-	var width: float = ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x + 24.0
+	var width: float = Style.title_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x + 24.0
 	_label.pixel_size = minf(0.0024, size.x * 0.94 / width)
 	_label.outline_size = 12
 	_label.outline_modulate = Color(0.12, 0.08, 0.05)

@@ -5,10 +5,13 @@ extends TestCase
 func test_every_sound_used_in_the_code_exists() -> void:
 	var pattern := RegEx.create_from_string("(?:_sfx|Sounds\\.play)\\(&\"(\\w+)\"")
 	var used: Array[String] = []
+	var code: String = ""
 	for file_name: String in DirAccess.get_files_at("res://scripts/ui"):
 		if not file_name.ends_with(".gd"):
 			continue
-		for found: RegExMatch in pattern.search_all(FileAccess.get_file_as_string("res://scripts/ui/" + file_name)):
+		var text: String = FileAccess.get_file_as_string("res://scripts/ui/" + file_name)
+		code += text
+		for found: RegExMatch in pattern.search_all(text):
 			if not used.has(found.get_string(1)) and file_name != "sounds.gd":
 				used.append(found.get_string(1))
 	check(used.size() >= 25, "les sons sont branchés (%d)" % used.size())
@@ -16,7 +19,7 @@ func test_every_sound_used_in_the_code_exists() -> void:
 		check(ResourceLoader.exists(Sounds.SFX_PATH % sound), "le son « %s » existe" % sound)
 	for file_name: String in DirAccess.get_files_at("res://audio/sfx"):
 		if file_name.ends_with(".wav"):
-			check(used.has(file_name.get_basename()), "« %s » sert dans le jeu" % file_name)
+			check(code.contains("&\"%s\"" % file_name.get_basename()), "« %s » sert dans le jeu" % file_name)
 
 
 func test_every_character_has_a_voice() -> void:

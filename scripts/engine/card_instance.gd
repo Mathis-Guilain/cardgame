@@ -28,6 +28,9 @@ var frozen_phases: int = 0
 ## au lieu d'aller dans la défausse. Ex. la version faible d'un Fils à papa.
 var is_token: bool = false
 
+## Vrai pour une carte invoquée (Invocateur, Fils à papa) : voir Parrain et Fêtard.
+var is_summoned: bool = false
+
 ## Vrai pour la version faible invoquée par Fils à papa (l'affichage la dessine différemment).
 var is_weak_copy: bool = false
 
@@ -67,6 +70,23 @@ func restore() -> void:
 	health = max_health
 	frozen_phases = 0
 	hidden = false
+
+
+## Version faible de cette carte : moitié de l'attaque et des PV (arrondi vers le bas,
+## au moins 1 PV), avec ces sigils. L'affichage la dessine différemment.
+func make_weak(weak_name: String, weak_sigils: Array[SigilData]) -> CardInstance:
+	var weak_data := CardData.new()
+	weak_data.id = data.id
+	weak_data.display_name = weak_name
+	weak_data.attack = floori(data.attack / 2.0)
+	weak_data.health = maxi(floori(data.health / 2.0), 1)
+	weak_data.sacrifice_cost = data.sacrifice_cost
+	weak_data.sigils = weak_sigils
+	weak_data.art = data.weak_art if data.weak_art != null else data.art
+	var weak := CardInstance.new(weak_data)
+	weak.is_token = true
+	weak.is_weak_copy = true
+	return weak
 
 
 func is_dead() -> bool:
