@@ -258,6 +258,7 @@ var _after_dialogue: Callable
 
 func _ready() -> void:
 	get_viewport().physics_object_picking = true
+	add_child(Sounds.new())
 	_build_world()
 	_build_hud()
 	if resume_save and load_saved_game():
@@ -674,6 +675,7 @@ func _speak(line: String, delay: float = 0.0) -> float:
 	_speech_tween.tween_callback(func() -> void:
 		_speech = line
 		_figure.talk(Tempo.of(hold))
+		Sounds.talk(run.current_enemy().look, Tempo.of(hold * 0.85))
 		_refresh_hud())
 	_speech_tween.tween_interval(Tempo.of(hold))
 	_speech_tween.tween_callback(func() -> void:
@@ -821,6 +823,7 @@ func _on_boss_card_clicked(node: Card3D) -> void:
 	journal.add("Tu gardes : %s" % node.card.data.display_name)
 	node.set_highlight(COLOR_SELECTED)
 	node.leave_to(DECK_POS)
+	_sfx(&"draw")
 	for other: Card3D in _chest_cards:
 		if other != node:
 			other.sink_into_shadow(0.4)
@@ -854,6 +857,8 @@ func _on_dialogue_line(speaker: String) -> void:
 		_talkers[i].set_highlight(COLOR_SELECTED if speaking else Color.TRANSPARENT)
 		if speaking:
 			_talking_card = _talkers[i]
+			if not instant:
+				Sounds.talk(talking.id, DialoguePanel.reading_time(_dialogue.dialogue.lines[_dialogue.index].text))
 
 
 ## Les cartes qui parlent dans le dialogue en cours. Celle qui vient d'arriver est à droite.
@@ -1028,6 +1033,7 @@ func _on_path_chosen(event_type: int) -> void:
 		return
 	if not instant:
 		_busy = true
+		_sfx(&"grow", 0.15)
 		await get_tree().create_timer(Tempo.of(_paths.play_choice(event_type, _event_model(event_type).position))).timeout
 		_busy = false
 	_on_event_chosen(event_type)
@@ -1102,6 +1108,7 @@ func _on_upgrade_requested(stat: int) -> void:
 			hit.tween_property(_hammer, "rotation_degrees:z", HAMMER_DOWN, Tempo.of(0.12)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			hit.tween_property(_hammer, "rotation_degrees:z", HAMMER_UP, Tempo.of(0.22)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			await get_tree().create_timer(Tempo.of(0.12)).timeout
+			_sfx(&"hammer")
 			if _bench_card != null:
 				_bench_card.shake(Color(1.0, 0.9, 0.5))
 			await hit.finished
@@ -1109,6 +1116,7 @@ func _on_upgrade_requested(stat: int) -> void:
 	if _bench_card != null:
 		_bench_card.show_card(CardInstance.new(card), P, false, card.attack)
 		_bench_card.set_highlight(COLOR_SELECTED)
+		_sfx(&"heal")
 		if not instant:
 			var pulse: Tween = create_tween()
 			pulse.tween_property(_bench_card, "scale", Vector3(1.35, 1.35, 1.35), Tempo.of(0.18)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -1224,6 +1232,7 @@ func _refresh_choices() -> void:
 func _on_choice_clicked(node: Card3D) -> void:
 	if _busy:
 		return
+	_sfx(&"move")
 	var index: int = node.get_meta("deck_index")
 	if _altar_choice.is_open:
 		_altar_choice.click_card(index)
@@ -1305,8 +1314,10 @@ func _on_shop_card_clicked(node: Card3D) -> void:
 		bought = _shop.buy(node.card.data)
 	if not bought:
 		node.shake(Color(1.0, 0.4, 0.3))
+		_sfx(&"refuse")
 		return
 	journal.add("Boutique : %s achetée." % node.card.data.display_name)
+	_sfx(&"buy")
 	_remove_shop_card(node, DECK_POS)
 	_lay_out_choices()
 	_refresh_shop()
@@ -1330,6 +1341,7 @@ func _on_bin_clicked() -> void:
 	if not _shop.click_bin():
 		return
 	journal.add("Boutique : %s jetée à la poubelle." % thrown.display_name)
+	_sfx(&"trash", 0.15)
 	# La carte choisie s'envole dans la poubelle, les autres se resserrent.
 	for node: Card3D in _choice_nodes:
 		if node.card.data == thrown:
@@ -1420,6 +1432,7 @@ func _animate_defeat(lit_before: int, money_before: int) -> float:
 		_set_light(i, true)
 	for i: int in lit_before:
 		var bulb: int = lit_before - 1 - i
+		_sfx(&"light_off", 0.5 + 0.35 * i)
 		get_tree().create_timer(Tempo.of(0.5 + 0.35 * i)).timeout.connect(_set_light.bind(bulb, false))
 	var lights_time: float = 0.5 + 0.35 * lit_before
 	var cards_time: float = 0.6 + 0.15 * lost.size() + 1.8
@@ -1503,6 +1516,7 @@ func _on_create_requested() -> void:
 	_forge_result.show_card(CardInstance.new(card), P, false, card.attack)
 	if not instant:
 		_busy = true
+		_sfx(&"create")
 		_refresh_hud()
 		var pulse: Tween = create_tween()
 		pulse.tween_property(_forge_result, "scale", Vector3(1.8, 1.8, 1.8), Tempo.of(0.25)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -1650,6 +1664,7 @@ func _on_graft_requested() -> void:
 		return
 	journal.add("%s est sacrifié(e) : « %s » passe sur %s." % [sacrifice_name, sigil.display_name, receiver_data.display_name])
 	var grafted: CardData = run.deck[receiver_index]
+	_sfx(&"altar")
 	if _altar_left != null:
 		_altar_left.shake(Color(1.0, 0.45, 0.1))
 		_altar_left.die()
@@ -1726,12 +1741,15 @@ func _open_chest_scene(already_there: bool = false) -> void:
 	for node: Card3D in _chest_cards:
 		node.scale = Vector3(0.3, 0.3, 0.3)
 		node.visible = false
+	_sfx(&"chest_open", 0.35)
 	var tween: Tween = create_tween()
 	tween.tween_property(_chest, "scale", Vector3.ONE, Tempo.of(0.4)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_chest_lid, "rotation:x", deg_to_rad(-105.0), Tempo.of(0.5)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	for i: int in count:
 		var node: Card3D = _chest_cards[i]
-		tween.tween_callback(func() -> void: node.visible = true)
+		tween.tween_callback(func() -> void:
+			node.visible = true
+			_sfx(&"draw"))
 		tween.tween_property(node, "position", _chest_card_pos(i, count), Tempo.of(0.35)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tween.parallel().tween_property(node, "scale", Vector3.ONE, Tempo.of(0.35))
 
@@ -1751,12 +1769,14 @@ func _on_chest_card_clicked(node: Card3D) -> void:
 	journal.add("Tu gardes : %s" % node.card.data.display_name)
 	node.set_highlight(COLOR_SELECTED)
 	node.leave_to(DECK_POS)
+	_sfx(&"draw")
 	for other: Card3D in _chest_cards:
 		if other != node:
 			other.leave_to(CHEST_POS + Vector3(0, 0.3, 0))
 	_chest_cards.clear()
 	if not instant:
 		await get_tree().create_timer(Tempo.of(0.6)).timeout
+		_sfx(&"chest_close", 0.25)
 		var tween: Tween = create_tween()
 		tween.tween_property(_chest_lid, "rotation:x", 0.0, Tempo.of(0.3))
 		tween.tween_property(_chest, "scale", Vector3(0.05, 0.05, 0.05), Tempo.of(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
@@ -1804,11 +1824,18 @@ func _connect_engine_signals() -> void:
 
 # --- Actions du joueur ---------------------------------------------------------
 
+## Joue un son (rien en mode instantané). `delay` : en temps du jeu, comme les animations.
+func _sfx(sound: StringName, delay: float = 0.0) -> void:
+	if not instant:
+		Sounds.play(sound, Tempo.of(delay))
+
+
 func _on_draw_pressed() -> void:
 	if _busy:
 		return
 	var names: Array[String] = []
 	for card: CardInstance in input.draw():
+		_sfx(&"draw", 0.1 * names.size())
 		names.append(card.data.display_name)
 	if not names.is_empty():
 		journal.add("Tu pioches : %s" % " + ".join(names))
@@ -1856,6 +1883,7 @@ func _on_bell_clicked() -> void:
 func _ring_bell() -> void:
 	if instant:
 		return
+	_sfx(&"bell")
 	if _bell_tween != null and _bell_tween.is_valid():
 		_bell_tween.kill()
 	_bell_knob.position.y = BELL_KNOB_Y
@@ -1937,6 +1965,7 @@ func _on_card_placed(side: int, lane: int, card: CardInstance) -> void:
 			var strange_node: Card3D = _node_for(card, side, spawn)
 			strange_node.show_disguised(card.data.original if card.data.original != null else card.data, side)
 			strange_node.move_to(_slot_pos(side, lane))
+			_sfx(&"place", 0.12)
 			return 0.7)
 		_queue.append(func() -> float:
 			# 2. … puis elle mute sous les yeux du joueur.
@@ -1944,6 +1973,7 @@ func _on_card_placed(side: int, lane: int, card: CardInstance) -> void:
 			if strange_node == null:
 				return 0.0
 			strange_node.mutate(card, side, attack, health, first)
+			_sfx(&"mutate")
 			if first:
 				_darken_room()
 			return 2.0 if first else 1.0)
@@ -1955,6 +1985,7 @@ func _on_card_placed(side: int, lane: int, card: CardInstance) -> void:
 		node.show_card(card, side, combat.player_cards.is_trash(card), attack, health)
 		node.set_highlight(Color.TRANSPARENT)
 		node.move_to(_slot_pos(side, lane))
+		_sfx(&"place", 0.12)
 		return 0.4)
 
 
@@ -1962,6 +1993,7 @@ func _on_card_placed(side: int, lane: int, card: CardInstance) -> void:
 func _on_obstacle_announced(side: int, lane: int) -> void:
 	_queue.append(func() -> float:
 		_show_fall_shadow(_slot_pos(side, lane))
+		_sfx(&"shadow")
 		return 0.9)
 
 
@@ -1975,13 +2007,14 @@ func _on_obstacle_falling(side: int, lane: int, obstacle: CardInstance) -> void:
 			return 0.0)
 		return
 	_queue.append(func() -> float:
+		_sfx(&"fall")
 		if obstacle.data.falling_model == null or instant:
-			_node_for(obstacle, side, _slot_pos(side, lane)).drop_from(FALL_HEIGHT, _shake_table)
+			_node_for(obstacle, side, _slot_pos(side, lane)).drop_from(FALL_HEIGHT, _on_object_landed)
 			return 0.5
 		_fallen_object = obstacle.data.falling_model.instantiate() as FallingObject
 		_fallen_object.position = _slot_pos(side, lane)
 		add_child(_fallen_object)
-		_fallen_object.fall(FALL_HEIGHT, _shake_table)
+		_fallen_object.fall(FALL_HEIGHT, _on_object_landed)
 		return FallingObject.FALL_TIME + 0.15)
 	_queue.append(func() -> float:
 		_hide_fall_shadow()
@@ -2007,7 +2040,8 @@ func _queue_object_becomes_card(side: int, lane: int, card: CardInstance) -> voi
 				return  # une autre partie a commencé entre-temps
 			var node: Card3D = _node_for(card, side, _slot_pos(side, lane))
 			node.show_card(card, side, false, attack, health)
-			node.pop_in())
+			node.pop_in()
+			_sfx(&"become_card"))
 		return 0.75)
 
 
@@ -2038,6 +2072,11 @@ func _hide_fall_shadow() -> void:
 	_fall_shadow.visible = false
 
 
+func _on_object_landed() -> void:
+	_shake_table()
+	_sfx(&"crash")
+
+
 ## Petite secousse de la caméra quand quelque chose s'écrase sur la table.
 func _shake_table() -> void:
 	var shake: Tween = create_tween()
@@ -2052,6 +2091,7 @@ func _on_card_removed(_side: int, _lane: int, card: CardInstance) -> void:
 			return 0.0
 		_nodes.erase(card)
 		node.leave_to(DISCARD_POS)
+		_sfx(&"sacrifice")
 		return 0.35)
 
 
@@ -2061,6 +2101,7 @@ func _on_card_moved(side: int, _from_lane: int, to_lane: int, card: CardInstance
 		if node == null:
 			return 0.0
 		node.move_to(_slot_pos(side, to_lane))
+		_sfx(&"move")
 		return 0.35)
 
 
@@ -2073,10 +2114,12 @@ func _on_card_attacked(side: int, _lane: int, attacker: CardInstance, target: Ca
 		var attacker_node: Card3D = _nodes.get(attacker)
 		if attacker_node != null:
 			attacker_node.lunge(_forward(side))
+			_sfx(&"attack")
 		var target_node: Card3D = _nodes.get(target)
 		if target_node != null:
 			target_node.show_card(target, target_side, combat.player_cards.is_trash(target), target_attack, target_health)
 			target_node.shake()
+			_sfx(&"hit", 0.06)
 		return 0.45)
 
 
@@ -2086,6 +2129,7 @@ func _on_direct_damage(side: int, lane: int, _amount: int) -> void:
 		var node: Card3D = _nodes.get(attacker)
 		if node != null:
 			node.lunge(_forward(side))
+			_sfx(&"attack")
 		return 0.35)
 
 
@@ -2096,6 +2140,7 @@ func _on_card_died(_side: int, _lane: int, card: CardInstance) -> void:
 			return 0.0
 		_nodes.erase(card)
 		node.die()
+		_sfx(&"die")
 		return 0.4)
 
 
@@ -2108,6 +2153,7 @@ func _on_card_healed(side: int, lane: int, card: CardInstance, _amount: int) -> 
 			return 0.0
 		node.show_card(card, side, combat.player_cards.is_trash(card), attack, health)
 		node.shake(Color(0.5, 1.0, 0.5))
+		_sfx(&"heal")
 		return 0.3)
 
 
@@ -2122,6 +2168,7 @@ func _on_attack_raised(side: int, lane: int, card: CardInstance, _amount: int) -
 		node.show_card(card, side, combat.player_cards.is_trash(card), attack, health)
 		node.shake(Color(1.0, 0.65, 0.2))
 		node.pop_attack()
+		_sfx(&"attack_up")
 		return 0.35)
 
 
@@ -2131,6 +2178,7 @@ func _on_card_frozen(_side: int, _lane: int, card: CardInstance) -> void:
 		if node == null:
 			return 0.0
 		node.shake(Color(0.55, 0.8, 1.0))
+		_sfx(&"freeze")
 		return 0.3)
 
 
@@ -2179,6 +2227,10 @@ func _on_combat_ended(outcome: int) -> void:
 		_hide_fall_shadow()
 		_end_label.text = "VICTOIRE !" if outcome == Balance.Outcome.PLAYER_WON else "DÉFAITE…"
 		_end_label.visible = true
+		if outcome == Balance.Outcome.PLAYER_WON:
+			_sfx(&"win")
+		else:
+			_sfx(&"lose")
 		return 0.0)
 
 
@@ -2309,6 +2361,7 @@ func _animate_balance(value: int, points: Array[int] = []) -> float:
 	zoom.tween_property(_camera, "transform", Transform3D(Basis(), SCALE_ZOOM_EYE).looking_at(SCALE_ZOOM_TARGET, Vector3.UP), Tempo.of(zoom_in)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	zoom.tween_interval(Tempo.of(hold))
 	zoom.tween_property(_camera, "transform", _camera_home, Tempo.of(0.45)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_sfx(&"scale", zoom_in)
 	_shown_balance = value
 	_tilt_scale(value, zoom_in, Tween.TRANS_BACK)
 	return zoom_in + hold + 0.45

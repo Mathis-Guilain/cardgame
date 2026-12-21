@@ -44,6 +44,8 @@ func add(points: Array[int], delay: float, animate: bool = true) -> float:
 				var timer: Tween = create_tween()
 				timer.tween_interval(Tempo.of(delay + step * DROP_STEP))
 				timer.tween_callback(_release.bind(candy, side_index, 0.3))
+				timer.tween_interval(0.2)  # le temps de tomber
+				timer.tween_callback(func() -> void: Sounds.play(&"candy", 0.0, 0.15))
 				step += 1
 			else:
 				_release(candy, side_index, 0.06 + 0.02 * n)

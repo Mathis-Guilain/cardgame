@@ -69,6 +69,7 @@ func play(data: DialogueData) -> void:
 
 ## Un clic : finit d'écrire la réplique en cours, ou passe à la suivante.
 func advance() -> void:
+	Sounds.hush()
 	if _tween != null and _tween.is_running():
 		_tween.kill()
 		_text_label.visible_ratio = 1.0
@@ -79,6 +80,11 @@ func advance() -> void:
 		finished.emit()
 		return
 	_show_line(dialogue.lines[index])
+
+
+## Temps que met une réplique à s'écrire.
+static func reading_time(text: String) -> float:
+	return Tempo.of(text.length() / LETTERS_PER_SECOND)
 
 
 func is_last_line() -> bool:
@@ -97,7 +103,7 @@ func _show_line(line: DialogueLine) -> void:
 		_text_label.visible_ratio = 1.0
 		return
 	_text_label.visible_ratio = 0.0
-	var duration: float = Tempo.of(line.text.length() / LETTERS_PER_SECOND)
+	var duration: float = reading_time(line.text)
 	_tween = create_tween()
 	_tween.tween_property(_text_label, "visible_ratio", 1.0, duration)
 

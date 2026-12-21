@@ -72,6 +72,7 @@ func press() -> void:
 	if not enabled or not is_visible_in_tree():
 		return
 	if not instant:
+		Sounds.play(&"button")
 		if _tween != null:
 			_tween.kill()
 		_tween = create_tween()

@@ -91,6 +91,8 @@ func play_opening(delay: float) -> float:
 		node.scale = Vector3.ONE * 0.01
 		var pop: Tween = node.create_tween()
 		pop.tween_property(node, "scale", piece[1], Tempo.of(0.25)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(Tempo.of(at))
+		if node is MeshInstance3D:  # une pierre
+			Sounds.play(&"stone", Tempo.of(at), 0.12)
 		at += STONE_STEP
 	return at + 0.25
 

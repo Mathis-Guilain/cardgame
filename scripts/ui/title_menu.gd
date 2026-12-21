@@ -10,6 +10,7 @@ var save_path: String = SaveGame.DEFAULT_PATH
 
 var _continue_button: Button
 var _confirm: ConfirmationDialog
+var _volume_slider: HSlider
 
 
 func _ready() -> void:
@@ -21,6 +22,7 @@ func _ready() -> void:
 
 
 func _build() -> void:
+	add_child(Sounds.new())
 	var background := ColorRect.new()
 	background.color = Color(0.06, 0.04, 0.04)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -44,6 +46,7 @@ func _build() -> void:
 	_continue_button.visible = SaveGame.exists(save_path)
 	_menu_button(box, "Nouvelle partie", Color(0.86, 0.68, 0.3), _on_new_game_pressed)
 	_menu_button(box, "Quitter", Color(0.45, 0.4, 0.36), func() -> void: get_tree().quit())
+	_build_volume(box)
 	_confirm = ConfirmationDialog.new()
 	_confirm.title = "Nouvelle partie"
 	_confirm.dialog_text = "Ta partie en cours sera effacée. Recommencer depuis le début ?"
@@ -51,6 +54,28 @@ func _build() -> void:
 	_confirm.cancel_button_text = "Non"
 	_confirm.confirmed.connect(_start_new_game)
 	add_child(_confirm)
+
+
+## Réglage du volume : un petit son à chaque changement, pour entendre le résultat.
+func _build_volume(parent: Container) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	parent.add_child(row)
+	var label := Label.new()
+	label.text = "Volume"
+	label.add_theme_font_size_override("font_size", 20)
+	row.add_child(label)
+	_volume_slider = HSlider.new()
+	_volume_slider.max_value = 1.0
+	_volume_slider.step = 0.05
+	_volume_slider.value = Sounds.volume()
+	_volume_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_volume_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_volume_slider.focus_mode = Control.FOCUS_NONE
+	_volume_slider.value_changed.connect(func(value: float) -> void:
+		Sounds.set_volume(value)
+		Sounds.play(&"candy"))
+	row.add_child(_volume_slider)
 
 
 func _menu_button(parent: Container, text: String, color: Color, callback: Callable) -> Button:
@@ -66,6 +91,7 @@ func _menu_button(parent: Container, text: String, color: Color, callback: Calla
 		style.set_border_width_all(3)
 		style.border_color = color.darkened(0.45)
 		button.add_theme_stylebox_override(state, style)
+	button.pressed.connect(func() -> void: Sounds.play(&"button"))
 	button.pressed.connect(callback)
 	parent.add_child(button)
 	return button

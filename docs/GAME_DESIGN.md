@@ -298,6 +298,8 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Rythme** (Mathis) : jeu ralenti pour mettre en valeur les animations et aider à comprendre ; chaque fin de tour annonce « Tes cartes attaquent ! » puis « Au tour de l'adversaire… ».
 
+**Sons** (Mathis, 2e partie) : un bruitage par action, en combat et hors combat, et des **voix marmonnées** qui suivent le texte, avec un ton par personnage (hermine aiguë et rapide, Sergent bourru, vieux monsieur lent et très grave…). Le narrateur n'a pas de voix. Volume réglable dans le menu. Les sons sont provisoires : fabriqués par `tools/make_sounds.py`, chaque fichier `.wav` de `audio/` peut être remplacé. **Musique** : à définir.
+
 **Personnages en face de la table** (Mathis) : une silhouette par adversaire (formes provisoires, en attendant les dessins de Mathis). Combat normal : zoom et **une seule phrase courte** au début (un visiteur qui revient dit autre chose ; brouillons dans `data/enemies/`). Vieux monsieur : zoom aussi sur ses phrases importantes (révélation des cartes étranges). Une **carte qui parle** passe au premier plan. Quand **deux cartes discutent**, elles restent toutes les deux à l'écran et celle qui parle se soulève (Mathis).
 
 **Fin de zone 1** (étape 4.4) : le vieux monsieur range ses cartes et rentre dans le garage ; une carte reste sur la table : l'hermine, qui se présente dans une scène de dialogue (texte qui s'écrit, clic pour avancer), puis rejoint le deck. Dialogue : brouillon de Claude dans `data/dialogues/zone1_ermine_intro.tres`, à réécrire.
