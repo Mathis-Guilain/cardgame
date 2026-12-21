@@ -271,7 +271,7 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Obstacle « Boîte à outils »** : au début de chaque combat de la zone 2, une Boîte à outils est posée dans un couloir libre **côté ennemi**, au hasard. Elle se comporte comme une carte à **0 ATK, 3 PV** : elle n'attaque pas, prend les coups dans son couloir à la place de la balance et disparaît à 0 PV. Elle ne peut être ni sacrifiée ni déplacée.
 
-**La voiture (boss)** (règle changée par Mathis après test) : une Boîte à outils **tombe du ciel tous les 2 tours** (tours 2, 4, 6…), au début du tour du joueur. Une **ombre** montre la case **un tour avant**.
+**La voiture (boss)** (règle changée par Mathis après test) : une Boîte à outils **tombe du ciel tous les 2 tours** (tours 2, 4, 6…), au début du tour du joueur. Une **ombre** montre la case **un tour avant**. On voit tomber le **vrai objet** en 3D, puis il s'aplatit et devient une carte (Mathis).
 - La case est tirée au hasard parmi les 8, des deux côtés, **même occupée** : la carte écrasée **meurt** et va à la défausse (l'hermine aussi ; elles reviennent au combat suivant).
 - Rapiécée et Fils à papa : la case est déjà prise par l'obstacle quand la carte meurt. Le « junior » n'apparaît donc pas, et une Rapiécée ne revient que si la case s'est libérée.
 - Si la case a déjà un obstacle, rien ne tombe. Aucune nouvelle chute n'est annoncée tant qu'il y a **2 obstacles** sur le plateau (celui du début compte).

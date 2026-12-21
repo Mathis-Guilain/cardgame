@@ -437,6 +437,16 @@ func drop_from(height: float, on_impact: Callable) -> void:
 	tween.chain().tween_callback(on_impact)
 
 
+## La carte apparaît sur place, d'un coup, avec un éclair clair.
+func pop_in() -> void:
+	if instant:
+		return
+	scale = Vector3(0.8, 1.0, 0.8)
+	var tween: Tween = create_tween()
+	tween.tween_property(self, "scale", Vector3.ONE, Tempo.of(0.25)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	shake(Color(1.0, 0.95, 0.75))
+
+
 ## Coup en avant vers `direction` (puis retour), pour une attaque.
 func lunge(direction: Vector3) -> Tween:
 	if instant:

@@ -234,6 +234,8 @@ var _figure: OpponentFigure
 var _fall_shadow: MeshInstance3D
 var _shadow_tween: Tween
 var _falling_card: CardInstance
+## L'objet en 3D posé sur sa case, avant qu'il devienne une carte.
+var _fallen_object: FallingObject
 ## Ce que dit l'adversaire en ce moment (sous-titre), et le mouvement de caméra qui va avec.
 var _speech: String = ""
 var _speech_tween: Tween
@@ -620,6 +622,9 @@ func _new_combat() -> void:
 	_end_label.visible = false
 	_strange_seen = false
 	_hide_fall_shadow()
+	if _fallen_object != null:
+		_fallen_object.queue_free()
+		_fallen_object = null
 	_set_room_light(false)
 	combat = run.create_combat(TRASH_CARD)
 	input = PlayInput.new(combat)
@@ -1915,7 +1920,8 @@ func _update_raised_card() -> void:
 
 func _on_card_placed(side: int, lane: int, card: CardInstance) -> void:
 	if card == _falling_card:
-		return  # sa chute est déjà dans la file (_on_obstacle_falling)
+		_queue_object_becomes_card(side, lane, card)  # sa chute est déjà dans la file
+		return
 	var attack: int = combat.board.attack_of(side, lane)
 	var health: int = card.health
 	var spawn: Vector3 = ENEMY_SPAWN if side == E else DISCARD_POS
@@ -1969,12 +1975,40 @@ func _on_obstacle_falling(side: int, lane: int, obstacle: CardInstance) -> void:
 			return 0.0)
 		return
 	_queue.append(func() -> float:
-		var node: Card3D = _node_for(obstacle, side, _slot_pos(side, lane))
-		node.drop_from(FALL_HEIGHT, _shake_table)
-		return 0.5)
+		if obstacle.data.falling_model == null or instant:
+			_node_for(obstacle, side, _slot_pos(side, lane)).drop_from(FALL_HEIGHT, _shake_table)
+			return 0.5
+		_fallen_object = obstacle.data.falling_model.instantiate() as FallingObject
+		_fallen_object.position = _slot_pos(side, lane)
+		add_child(_fallen_object)
+		_fallen_object.fall(FALL_HEIGHT, _shake_table)
+		return FallingObject.FALL_TIME + 0.15)
 	_queue.append(func() -> float:
 		_hide_fall_shadow()
 		return 0.0)
+
+
+## Une fois la carte écrasée partie, l'objet s'aplatit et devient une carte.
+func _queue_object_becomes_card(side: int, lane: int, card: CardInstance) -> void:
+	var attack: int = combat.board.attack_of(side, lane)
+	var health: int = card.health
+	_queue.append(func() -> float:
+		if _fallen_object == null:
+			return 0.0
+		return 0.45)  # on le regarde un instant
+	_queue.append(func() -> float:
+		if _fallen_object == null:
+			return 0.0
+		var object: FallingObject = _fallen_object
+		_fallen_object = null
+		var fight: Combat = combat
+		object.flatten(func() -> void:
+			if combat != fight:
+				return  # une autre partie a commencé entre-temps
+			var node: Card3D = _node_for(card, side, _slot_pos(side, lane))
+			node.show_card(card, side, false, attack, health)
+			node.pop_in())
+		return 0.75)
 
 
 func _show_fall_shadow(at: Vector3) -> void:

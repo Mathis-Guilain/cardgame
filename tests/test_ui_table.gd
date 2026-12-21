@@ -433,6 +433,16 @@ func test_talking_card_comes_to_the_front() -> void:
 	table.queue_free()
 
 
+func test_falling_object_becomes_a_card() -> void:
+	var toolbox := load("res://data/cards/toolbox.tres") as CardData
+	check(toolbox.falling_model != null, "la Boîte à outils a son objet en 3D")
+	var object := toolbox.falling_model.instantiate() as FallingObject
+	check(object != null, "c'est un objet qui tombe")
+	if object != null:
+		check(not object.find_children("*", "MeshInstance3D", true, false).is_empty(), "il est visible")
+		object.free()
+
+
 func test_two_talking_cards_stay_on_screen() -> void:
 	var table := open_table()
 	table._new_run((table.ZONE_1 as ZoneData).next_zone)

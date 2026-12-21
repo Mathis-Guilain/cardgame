@@ -14,6 +14,9 @@ extends Resource
 ## Dessin de la carte (format 3:2, ex. 600 × 400). Vide = un cadre vide.
 @export var art: Texture2D
 
+## L'objet en 3D qui tombe du ciel avant de devenir cette carte (vide = la carte tombe).
+@export var falling_model: PackedScene
+
 ## Dégâts infligés à chaque attaque.
 @export_range(0, 99) var attack: int = 0
 
