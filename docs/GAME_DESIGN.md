@@ -180,7 +180,8 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 - Sur le plateau, une **attaque augmentée par une carte voisine** (ex. Chef de bande) s'affiche **en vert**, une attaque baissée par une carte adverse (ex. Berceuse) **en rouge** (affichage seulement, Mathis).
 - **Boutique sur la table** (Mathis, après test) : les cartes à vendre et l'Ordure dorée sont posées sur un comptoir, chacune avec une étiquette de prix ; un clic achète. « Retirer une carte » est une **poubelle** : un clic étale le deck sur la table, on choisit la carte, un nouveau clic sur la poubelle la jette.
 - **Survol d'une carte** (Mathis, après partie complète) : la carte **se soulève de la table** vers la caméra, sans deuxième carte à côté. Chaque sigil y est écrit avec son explication. Pendant une animation, les cartes restent posées.
-- **Deck et défausse** : un clic sur la pile étale ses cartes sur un tapis (regroupées, ordre de pioche caché).
+- **Plus de boutons en combat** (Mathis, après partie complète) : on **pioche** en cliquant le deck, on **finit son tour** en sonnant une **cloche de comptoir** (elle sert aussi à passer à la suite après le combat), on **annule** avec un clic droit, Échap ou en recliquant la carte. Une lueur montre ce qui est cliquable.
+- **Deck et défausse** : un clic droit sur le deck (ou un clic sur la défausse) étale ses cartes sur un tapis (regroupées, ordre de pioche caché).
 
 ### Garantie « un autel et une amélioration avant le boss »
 - L'autel et l'amélioration sont chacun **proposés** au moins une fois avant le mini-boss (proposés, pas forcément choisis).

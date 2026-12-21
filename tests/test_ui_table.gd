@@ -60,9 +60,9 @@ func test_full_combat_on_table_ends() -> void:
 		check_nodes_match(table, "tour %d" % (turns + 1))
 		turns += 1
 	check_eq(table.combat.phase, Combat.Phase.ENDED, "le combat se termine (en %d tours)" % turns)
-	check(table._continue_button.visible, "le bouton Continuer apparaît")
+	check(table._can_ring() and table._bell_glow.visible, "la cloche brille : on peut passer à la suite")
 	check(table._end_label.visible, "le message de fin s'affiche")
-	table._on_continue_pressed()
+	table._on_bell_clicked()
 	check(table.combat.phase != Combat.Phase.ENDED or table._event_panel.visible, "on passe à la suite")
 	table.queue_free()
 
@@ -361,6 +361,38 @@ func test_card_shows_upgrades_and_grafts() -> void:
 	check(not node._badge.visible, "carte normale : pas de losange")
 	check(node._attack_label.modulate == Card3D.TEXT_DARK, "carte normale : ATK normale")
 	node.free()
+
+
+func test_deck_and_bell_replace_the_buttons() -> void:
+	var table := open_table()
+	check(table._deck_glow.visible and not table._bell_glow.visible, "au début du tour, seul le deck brille")
+	table._on_bell_clicked()
+	check_eq(table.combat.phase, Combat.Phase.DRAW, "sonner avant de piocher ne fait rien")
+	table._on_deck_clicked(true)
+	check(table._pile_display.visible, "clic droit sur le deck : on voit ses cartes")
+	check_eq(table.combat.phase, Combat.Phase.DRAW, "sans piocher")
+	table._pile_display.close()
+	var hand: int = table.combat.player_cards.hand.size()
+	table._on_deck_clicked(false)
+	check_eq(table.combat.player_cards.hand.size(), hand + 2, "clic gauche : 1 carte + 1 Ordure")
+	check(not table._deck_glow.visible and table._bell_glow.visible, "puis la cloche brille")
+	table._on_deck_clicked(false)
+	check_eq(table.combat.player_cards.hand.size(), hand + 2, "on ne pioche pas deux fois")
+	check(not table._pile_display.visible, "et le deck ne s'ouvre pas par erreur")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.pressed = true
+	table.input.mode = PlayInput.Mode.CHOOSE_LANE
+	table._unhandled_input(click)
+	check_eq(table.input.mode, PlayInput.Mode.NONE, "clic droit : on repose la carte choisie")
+	table._on_bell_clicked()
+	check_eq(table.combat.turn, 2, "la cloche finit le tour")
+	table.combat.board.balance.add_player_damage(5)  # rattrape ce que l'ennemi a marqué
+	force_end(table, true)
+	check(not table._bell.visible, "pas de cloche pendant un événement")
+	table._on_deck_clicked(false)
+	check(table._pile_display.visible, "hors combat, un simple clic montre le deck")
+	table.queue_free()
 
 
 func test_pile_display_shows_deck_and_discard() -> void:

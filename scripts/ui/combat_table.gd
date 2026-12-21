@@ -1,7 +1,7 @@
 extends Node3D
 ## Table de combat en 3D (étapes 3 et 4.2). Affichage seulement : aucune règle ici.
 ##
-## Elle joue la zone 1 grâce à ZoneRun : combat → « Continuer » → événement → combat
+## Elle joue la zone 1 grâce à ZoneRun : combat → coup de cloche → événement → combat
 ## suivant… jusqu'au vieux monsieur. Une défaite fait rejouer le même combat.
 ##
 ## Tout est construit en code (la scène ne contient qu'un nœud) :
@@ -31,10 +31,12 @@ const LANE_SPACING: float = 0.9
 const PLAYER_ROW_Z: float = 0.6
 const ENEMY_ROW_Z: float = -0.6
 const HAND_Z: float = 2.0
-const HAND_MAX_WIDTH: float = 5.2
+const HAND_MAX_WIDTH: float = 4.8
 const DECK_POS := Vector3(2.9, 0.0, 1.25)
 const TRASH_POS := Vector3(2.9, 0.0, 0.2)
 const DISCARD_POS := Vector3(2.9, 0.0, -0.85)
+## La cloche de comptoir : finit le tour, puis passe à la suite après le combat.
+const BELL_POS := Vector3(3.0, 0.0, 2.2)
 const ENEMY_SPAWN := Vector3(0.0, 1.2, -2.6)
 const SCALE_POS := Vector3(-2.4, 0.0, 0.1)
 ## Hauteur du fléau.
@@ -149,10 +151,13 @@ var _end_label: Label
 ## Carte sous la souris, et carte soulevée (la même, sauf pendant une animation).
 var _hovered_card: Card3D
 var _raised_card: Card3D
-var _draw_button: Button
-var _end_turn_button: Button
-var _cancel_button: Button
-var _continue_button: Button
+var _bell: Node3D
+var _bell_dome: MeshInstance3D
+var _bell_knob: MeshInstance3D
+var _bell_tween: Tween
+## Lueurs qui respirent autour du deck et de la cloche quand on peut cliquer dessus.
+var _deck_glow: MeshInstance3D
+var _bell_glow: MeshInstance3D
 var _opponent_label: Label
 var _money_label: Label
 ## Fenêtre qui liste les cartes du deck ou de la défausse (clic sur la pile).
@@ -382,6 +387,20 @@ func _demo_skip_event() -> void:
 
 func _process(_delta: float) -> void:
 	_update_raised_card()
+	var pulse: float = 0.55 + 0.45 * sin(Time.get_ticks_msec() / 260.0)
+	for glow: MeshInstance3D in [_deck_glow, _bell_glow]:
+		(glow.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = pulse
+
+
+## Clic droit (ou Échap) : on repose la carte qu'on allait jouer.
+func _unhandled_input(event: InputEvent) -> void:
+	if input == null or input.mode == PlayInput.Mode.NONE:
+		return
+	var click := event as InputEventMouseButton
+	var right_click: bool = click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT
+	if right_click or event.is_action_pressed("ui_cancel"):
+		_on_cancel_pressed()
+		get_viewport().set_input_as_handled()
 
 
 # --- Combat --------------------------------------------------------------------
@@ -1336,6 +1355,51 @@ func _on_end_turn_pressed() -> void:
 	_run_queue()
 
 
+func _can_draw() -> bool:
+	return not _busy and run.stage == ZoneRun.Stage.COMBAT and input.can_draw()
+
+
+## La cloche sert à finir son tour, puis à passer à la suite quand le combat est fini.
+func _can_ring() -> bool:
+	return not _busy and run.stage == ZoneRun.Stage.COMBAT \
+		and (input.can_end_turn() or combat.phase == Combat.Phase.ENDED)
+
+
+## Pile du deck. Clic gauche : piocher. Clic droit : voir ses cartes.
+## En dehors d'un combat, les deux boutons montrent les cartes.
+func _on_deck_clicked(right_button: bool) -> void:
+	var fighting: bool = run.stage == ZoneRun.Stage.COMBAT and combat.phase != Combat.Phase.ENDED
+	if right_button or not fighting:
+		open_pile("deck")
+	elif _can_draw():
+		_on_draw_pressed()
+
+
+func _on_bell_clicked() -> void:
+	if not _can_ring():
+		return
+	_ring_bell()
+	if combat.phase == Combat.Phase.ENDED:
+		_on_continue_pressed()
+	else:
+		_on_end_turn_pressed()
+
+
+## Le bouton de la cloche s'enfonce et le dôme vibre.
+func _ring_bell() -> void:
+	if instant:
+		return
+	if _bell_tween != null and _bell_tween.is_valid():
+		_bell_tween.kill()
+	_bell_knob.position.y = BELL_KNOB_Y
+	_bell_dome.rotation = Vector3.ZERO
+	_bell_tween = create_tween()
+	_bell_tween.tween_property(_bell_knob, "position:y", BELL_KNOB_Y - 0.05, 0.06)
+	_bell_tween.tween_property(_bell_knob, "position:y", BELL_KNOB_Y, 0.12)
+	for angle: float in [5.0, -4.0, 3.0, -2.0, 0.0]:
+		_bell_tween.tween_property(_bell_dome, "rotation:z", deg_to_rad(angle), 0.05)
+
+
 func _on_cancel_pressed() -> void:
 	input.cancel()
 	_sync()
@@ -1798,18 +1862,14 @@ func _make_candy(index: int) -> Node3D:
 
 
 func _refresh_hud() -> void:
-	var ended: bool = combat.phase == Combat.Phase.ENDED
 	_turn_label.text = "Tour %d" % combat.turn
 	_opponent_label.text = _encounter_title()
 	_money_label.text = "%s : %d" % [run.zone.currency_name.capitalize(), run.money]
 	_hint_label.text = "…" if _busy else _hint()
-	_draw_button.disabled = _busy or not input.can_draw()
-	_end_turn_button.disabled = _busy or not input.can_end_turn()
-	_cancel_button.disabled = _busy or input.mode == PlayInput.Mode.NONE
-	_continue_button.visible = ended and not _busy and run.stage == ZoneRun.Stage.COMBAT
+	_deck_glow.visible = _can_draw()
+	_bell_glow.visible = _can_ring()
+	_bell.visible = run.stage == ZoneRun.Stage.COMBAT
 	_refresh_lights()
-	for button: Button in [_draw_button, _end_turn_button, _cancel_button]:
-		button.visible = not ended
 	_show_journal()
 	_autosave()
 
@@ -1836,12 +1896,14 @@ func _hint() -> String:
 	if run.stage == ZoneRun.Stage.SHORTCUT_OFFER:
 		return "L'hermine connaît un raccourci…"
 	if combat.phase != Combat.Phase.ENDED:
+		if input.message == "" and input.mode == PlayInput.Mode.NONE:
+			return "Clique ton deck pour piocher." if input.can_draw() else "Pose des cartes de ta main, puis sonne la cloche."
 		return input.hint()
 	if combat.outcome == Balance.Outcome.PLAYER_WON:
-		return "Victoire ! %s Clique « Continuer »." % _win_money_text()
+		return "Victoire ! %s Sonne la cloche." % _win_money_text()
 	if run.zone.defeat_resets_zone:
-		return "Défaite… Clique « Continuer » : tu repars au début de la zone."
-	return "Défaite… Pas grave : clique « Continuer » pour rejouer ce combat."
+		return "Défaite… Sonne la cloche."
+	return "Défaite… Pas grave : sonne la cloche pour rejouer ce combat."
 
 
 ## Première carte étrange : la lumière baisse et vire au froid, une réplique sombre s'affiche.
@@ -1973,6 +2035,10 @@ func _build_world() -> void:
 	_make_pile("trash", TRASH_POS, Card3D.COLOR_TRASH)
 	(_pile_labels["trash"] as Label3D).text = "Ordures\n∞"
 	_make_pile("discard", DISCARD_POS, Color(0.5, 0.45, 0.4))
+	_build_bell()
+	_deck_glow = _make_glow(Vector2(Card3D.WIDTH + 0.16, Card3D.LENGTH + 0.16), false)
+	_deck_glow.position = DECK_POS + Vector3(0, 0.004, 0)
+	add_child(_deck_glow)
 	_build_scale()
 	_build_chest()
 	_build_altar()
@@ -2025,9 +2091,9 @@ func _make_pile(key: String, at: Vector3, color: Color) -> void:
 	_pile_labels[key] = label
 	if key == "trash":
 		return
-	# Deck et défausse : un clic sur la pile montre ses cartes.
+	# Défausse : un clic montre ses cartes. Deck : clic gauche pour piocher, droit pour voir.
 	var hint := Label3D.new()
-	hint.text = "(clic : voir)"
+	hint.text = "(clic droit : voir)" if key == "deck" else "(clic : voir)"
 	hint.position = at + Vector3(0, 0.125, 0.36)
 	hint.rotation_degrees = Vector3(-90, 0, 0)
 	hint.pixel_size = 0.004
@@ -2044,9 +2110,95 @@ func _make_pile(key: String, at: Vector3, color: Color) -> void:
 	area.add_child(shape)
 	area.input_event.connect(func(_camera: Node, event: InputEvent, _pos: Vector3, _normal: Vector3, _shape: int) -> void:
 		var click := event as InputEventMouseButton
-		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		if click == null or not click.pressed or not click.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+			return
+		if key == "deck":
+			_on_deck_clicked(click.button_index == MOUSE_BUTTON_RIGHT)
+		else:
 			open_pile(key))
 	add_child(area)
+
+
+const BELL_KNOB_Y: float = 0.27
+
+
+## Une cloche de comptoir en laiton : un socle, un dôme et un bouton dessus.
+func _build_bell() -> void:
+	_bell = Node3D.new()
+	_bell.position = BELL_POS
+	add_child(_bell)
+	var foot := CylinderMesh.new()
+	foot.top_radius = 0.25
+	foot.bottom_radius = 0.28
+	foot.height = 0.06
+	_bell_part(foot, Color(0.16, 0.1, 0.07), 0.0).position.y = 0.03
+	var dome := SphereMesh.new()
+	dome.radius = 0.22
+	dome.height = 0.19
+	dome.is_hemisphere = true
+	_bell_dome = _bell_part(dome, Color(0.95, 0.72, 0.28), 0.55)
+	_bell_dome.position.y = 0.07
+	var knob := CylinderMesh.new()
+	knob.top_radius = 0.045
+	knob.bottom_radius = 0.045
+	knob.height = 0.07
+	_bell_knob = _bell_part(knob, Color(0.75, 0.2, 0.14), 0.0)
+	_bell_knob.position.y = BELL_KNOB_Y
+	_bell_glow = _make_glow(Vector2(0.72, 0.72), true)
+	_bell_glow.position.y = 0.004
+	_bell.add_child(_bell_glow)
+
+	var area := Area3D.new()
+	var shape := CollisionShape3D.new()
+	var cylinder := CylinderShape3D.new()
+	cylinder.radius = 0.32
+	cylinder.height = 0.34
+	shape.shape = cylinder
+	area.position.y = 0.17
+	area.add_child(shape)
+	area.input_event.connect(func(_cam: Node, event: InputEvent, _p: Vector3, _n: Vector3, _i: int) -> void:
+		var click := event as InputEventMouseButton
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+			_on_bell_clicked())
+	area.mouse_entered.connect(func() -> void: _bell.scale = Vector3.ONE * (1.1 if _can_ring() else 1.0))
+	area.mouse_exited.connect(func() -> void: _bell.scale = Vector3.ONE)
+	_bell.add_child(area)
+
+
+func _bell_part(mesh: PrimitiveMesh, color: Color, metallic: float) -> MeshInstance3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = metallic
+	material.roughness = 0.35
+	mesh.material = material
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	_bell.add_child(part)
+	return part
+
+
+## Lueur dorée posée à plat sous un objet cliquable (disque ou rectangle).
+func _make_glow(size: Vector2, is_round: bool) -> MeshInstance3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = COLOR_SELECTED
+	var mesh: PrimitiveMesh
+	if is_round:
+		var disc := CylinderMesh.new()
+		disc.top_radius = size.x / 2.0
+		disc.bottom_radius = size.x / 2.0
+		disc.height = 0.002
+		mesh = disc
+	else:
+		var plane := PlaneMesh.new()
+		plane.size = size
+		mesh = plane
+	mesh.material = material
+	var glow := MeshInstance3D.new()
+	glow.mesh = mesh
+	glow.visible = false
+	return glow
 
 
 ## Montre les cartes du deck (triées : l'ordre de pioche reste secret) ou de la défausse.
@@ -2447,26 +2599,6 @@ func _build_hud() -> void:
 	_journal_label.add_theme_font_size_override("font_size", 13)
 	journal_panel.add_child(_journal_label)
 
-	# Boutons d'action : sous la pile du deck, en bas à droite.
-	var buttons := VBoxContainer.new()
-	buttons.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	buttons.offset_left = -270
-	buttons.offset_right = -24
-	buttons.offset_top = -236
-	buttons.offset_bottom = -18
-	buttons.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	buttons.alignment = BoxContainer.ALIGNMENT_END
-	buttons.add_theme_constant_override("separation", 8)
-	root.add_child(buttons)
-	_draw_button = _button(buttons, "Piocher\n1 carte + 1 Ordure", _on_draw_pressed)
-	_style_button(_draw_button, Color(0.86, 0.68, 0.3), 20)
-	_end_turn_button = _button(buttons, "Fin du tour", _on_end_turn_pressed)
-	_style_button(_end_turn_button, Color(0.75, 0.25, 0.18), 22)
-	_cancel_button = _button(buttons, "Annuler", _on_cancel_pressed)
-	_style_button(_cancel_button, Color(0.4, 0.38, 0.36), 15)
-	_continue_button = _button(buttons, "Continuer", _on_continue_pressed)
-	_style_button(_continue_button, Color(0.3, 0.62, 0.3), 22)
-
 	_end_label = Label.new()
 	_end_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_end_label.add_theme_font_size_override("font_size", 64)
@@ -2648,11 +2780,3 @@ func _style_button(button: Button, base: Color, font_size: int) -> void:
 	button.add_theme_color_override("font_disabled_color", Color(0.65, 0.62, 0.58))
 	button.add_theme_color_override("font_outline_color", Color(0.15, 0.1, 0.05))
 	button.add_theme_constant_override("outline_size", 4)
-
-
-func _button(parent: Container, text: String, callback: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.pressed.connect(callback)
-	parent.add_child(button)
-	return button
