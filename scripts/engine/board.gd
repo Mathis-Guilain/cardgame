@@ -94,6 +94,19 @@ func remove_card(side: int, lane: int) -> CardInstance:
 	return card
 
 
+## `newcomer` tombe sur ce couloir et prend la place de la carte qui s'y trouve : elle
+## meurt. Ses sigils de mort se déclenchent quand la case est déjà prise.
+func crush_card(side: int, lane: int, newcomer: CardInstance) -> void:
+	var crushed: CardInstance = get_card(side, lane)
+	if crushed != null:
+		_lanes[side][lane] = null
+		card_died.emit(side, lane, crushed)
+	place_card(side, lane, newcomer)
+	if crushed != null:
+		for sigil: Sigil in crushed.sigils:
+			sigil.on_death(self, crushed, side, lane)
+
+
 ## Déplace une carte vers un couloir libre du même camp. Renvoie false si impossible.
 func move_card(side: int, from_lane: int, to_lane: int) -> bool:
 	var card: CardInstance = get_card(side, from_lane)

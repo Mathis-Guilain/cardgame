@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://data/cards/mechanic.tres" id="3_mechanic"]
 [ext_resource type="Resource" path="res://data/cards/neighbor.tres" id="3_neighbor"]
 [ext_resource type="Resource" path="res://data/cards/neighbors_cat.tres" id="3_neighbors_cat"]
+[ext_resource type="Resource" path="res://data/cards/toolbox.tres" id="4_toolbox"]
 
 [sub_resource type="Resource" id="placement_0"]
 script = ExtResource("2_placement")
@@ -59,5 +60,6 @@ card = ExtResource("3_furious_mechanic")
 script = ExtResource("1_plan")
 opponent_name = "La voiture"
 look = &"car"
+falling_obstacle = ExtResource("4_toolbox")
 opening_lines = Array[String](["« … Vroum. »"])
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7")])

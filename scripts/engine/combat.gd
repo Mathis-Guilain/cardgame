@@ -20,6 +20,11 @@ signal card_played(card: CardInstance, lane: int, sacrificed: Array[CardInstance
 signal combat_ended(outcome: int)
 ## Début d'un moment de la fin du tour (pour que l'affichage puisse l'annoncer).
 signal step_started(step: int)
+## L'ombre d'un objet apparaît sur une case : il tombera au tour suivant.
+signal obstacle_announced(side: int, lane: int)
+## L'objet annoncé arrive (juste avant qu'il écrase la carte de la case).
+## `obstacle` est null si la case a déjà un obstacle : rien ne tombe.
+signal obstacle_falling(side: int, lane: int, obstacle: CardInstance)
 
 enum Phase { NOT_STARTED, DRAW, PLAY, ENDED }
 enum Step { PLAYER_ATTACK, ENEMY_TURN }
@@ -40,6 +45,9 @@ var outcome: int = Balance.Outcome.NONE
 ## Obstacle posé au début du combat dans un couloir libre côté ennemi, au hasard
 ## (zone 2, « Établi encombré » : la Boîte à outils). Null = pas d'obstacle.
 var start_obstacle: CardData = null
+
+## Case visée par le prochain objet qui tombe : { side, lane }, vide si aucun.
+var announced_fall: Dictionary = {}
 
 ## Cartes ennemies prévues mais pas encore posées (couloir occupé), dans l'ordre.
 var _pending_enemy: Array[EnemyPlacement] = []
@@ -68,6 +76,7 @@ func start() -> void:
 		place_obstacle(E, start_obstacle)
 	turn = 1
 	turn_started.emit(turn)
+	_update_falling_obstacle()
 	_set_phase(Phase.DRAW)
 
 
@@ -137,6 +146,7 @@ func end_turn() -> bool:
 	turn += 1
 	board.revive_pending()
 	turn_started.emit(turn)
+	_update_falling_obstacle()
 	_set_phase(Phase.DRAW)
 	return true
 
@@ -203,6 +213,39 @@ func place_obstacle(side: int, obstacle: CardData) -> int:
 	var lane: int = free[board.rng.randi_range(0, free.size() - 1)]
 	board.place_card(side, lane, CardInstance.new(obstacle))
 	return lane
+
+
+## Boss : fait tomber l'objet annoncé au tour d'avant, puis annonce le suivant si
+## c'est le moment. La case est tirée au hasard parmi les 8, des deux côtés.
+func _update_falling_obstacle() -> void:
+	var obstacle: CardData = _enemy_plan.falling_obstacle
+	if obstacle == null:
+		return
+	if not announced_fall.is_empty():
+		var side: int = announced_fall["side"]
+		var lane: int = announced_fall["lane"]
+		announced_fall = {}
+		var target: CardInstance = board.get_card(side, lane)
+		if target != null and target.data == obstacle:
+			obstacle_falling.emit(side, lane, null)
+		else:
+			var fallen := CardInstance.new(obstacle)
+			obstacle_falling.emit(side, lane, fallen)
+			board.crush_card(side, lane, fallen)
+	if (turn + 1) % _enemy_plan.falling_every == 0 and _count_cards(obstacle) < _enemy_plan.max_obstacles:
+		var cell: int = board.rng.randi_range(0, 2 * Board.LANE_COUNT - 1)
+		@warning_ignore("integer_division")
+		announced_fall = { "side": cell / Board.LANE_COUNT, "lane": cell % Board.LANE_COUNT }
+		obstacle_announced.emit(announced_fall["side"], announced_fall["lane"])
+
+
+## Nombre de cartes de ce modèle sur le plateau, des deux côtés.
+func _count_cards(data: CardData) -> int:
+	var count: int = 0
+	for card: CardInstance in board.cards_of(P) + board.cards_of(E):
+		if card.data == data:
+			count += 1
+	return count
 
 
 ## Vérification de la balance. Renvoie true si le combat est terminé.

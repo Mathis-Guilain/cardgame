@@ -12,6 +12,17 @@ extends Resource
 ## S'il revient plus loin dans la zone, il dit la phrase suivante.
 @export var opening_lines: Array[String] = []
 
+## Boss (zone 2, la voiture) : objet qui tombe du ciel pendant le combat et prend la
+## place de la carte qui se trouve là. Null = rien ne tombe.
+@export var falling_obstacle: CardData
+
+## Un objet tombe tous les `falling_every` tours, au début du tour du joueur. Son
+## ombre montre la case un tour avant.
+@export_range(2, 9) var falling_every: int = 2
+
+## Rien ne tombe s'il y a déjà ce nombre d'obstacles sur le plateau.
+@export_range(1, 8) var max_obstacles: int = 2
+
 @export var placements: Array[EnemyPlacement] = []
 
 

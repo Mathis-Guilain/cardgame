@@ -14,13 +14,24 @@ var lines: Array[String] = []
 ## (les signaux du combat gardent déjà le journal en vie, sinon on ferait une boucle).
 var _combat_ref: WeakRef
 
+## Dernier objet tombé du ciel (boss).
+var _falling: CardInstance
+
 
 func _init(combat: Combat) -> void:
 	_combat_ref = weakref(combat)
 	var board: Board = combat.board
 	combat.turn_started.connect(func(turn: int) -> void: add("— Tour %d —" % turn))
 	combat.combat_ended.connect(_on_combat_ended)
+	combat.obstacle_announced.connect(func(side: int, lane: int) -> void:
+		add("Une ombre grandit… (%s, couloir %d)" % [side_name(side), lane + 1]))
+	combat.obstacle_falling.connect(func(_side: int, lane: int, obstacle: CardInstance) -> void:
+		_falling = obstacle
+		if obstacle != null:
+			add("%s tombe du ciel ! (couloir %d)" % [obstacle.data.display_name, lane + 1]))
 	board.card_placed.connect(func(side: int, lane: int, card: CardInstance) -> void:
+		if card == _falling:
+			return  # déjà annoncé : personne ne l'a posé
 		add("%s pose %s (couloir %d)" % [side_name(side), card.data.display_name, lane + 1]))
 	board.card_attacked.connect(func(_side: int, _lane: int, attacker: CardInstance, target: CardInstance, damage: int) -> void:
 		add("%s frappe %s : −%d PV" % [attacker.data.display_name, target.data.display_name, damage]))

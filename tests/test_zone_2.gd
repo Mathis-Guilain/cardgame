@@ -177,3 +177,71 @@ func test_corrupted_cards_are_stronger_zone_1_cards() -> void:
 	check_eq(card.data.display_name, original.strange_name, "nom inquiétant")
 	check(card.data.is_strange and card.data.original == null, "elle arrive déjà transformée")
 	check_eq(original.attack, 1, "la carte d'origine n'est pas modifiée")
+
+
+## Combat contre une voiture qui ne pose aucune carte. Sans obstacle de départ.
+func car_combat(player_card: CardData, seed_value: int = 1) -> Combat:
+	var plan := EnemyPlan.new()
+	plan.falling_obstacle = load(TOOLBOX) as CardData
+	var combat := new_combat(deck_of(player_card), plan, seed_value)
+	combat.start_obstacle = null
+	return combat
+
+
+func next_turn(combat: Combat) -> void:
+	combat.draw_turn()
+	combat.end_turn()
+
+
+func test_car_drops_an_obstacle_every_two_turns() -> void:
+	check((load("res://data/enemies/zone2_car.tres") as EnemyPlan).falling_obstacle == load(TOOLBOX), "la voiture fait tomber des Boîtes à outils")
+	var sides: Array[int] = []
+	for seed_value: int in range(1, 21):
+		var combat := car_combat(make_data(0, 1), seed_value)
+		combat.start()
+		var fall: Dictionary = combat.announced_fall
+		check(not fall.is_empty(), "tour 1 : une ombre")
+		if not sides.has(fall["side"]):
+			sides.append(fall["side"])
+		check_eq(combat._count_cards(load(TOOLBOX) as CardData), 0, "rien n'est encore tombé")
+		next_turn(combat)
+		check(obstacle_lanes(combat, fall["side"]).has(fall["lane"]), "tour 2 : l'objet tombe sur l'ombre")
+		check(combat.announced_fall.is_empty(), "tour 2 : pas de nouvelle ombre")
+		next_turn(combat)
+		check(not combat.announced_fall.is_empty(), "tour 3 : une nouvelle ombre")
+	check_eq(sides.size(), 2, "des deux côtés")
+
+
+func test_falling_obstacle_crushes_the_card() -> void:
+	for id: String in ["ermine", "neighbor"]:
+		var data := load("res://data/cards/%s.tres" % id) as CardData
+		var combat := car_combat(data)
+		combat.start()
+		var card := CardInstance.new(data)
+		combat.announced_fall = { "side": P, "lane": 2 }
+		combat.board.place_card(P, 2, card)
+		next_turn(combat)
+		check_eq(obstacle_lanes(combat, P), [2] as Array[int], "%s : l'obstacle a pris sa place" % id)
+		check(combat.player_cards.discard_pile.has(card), "%s va à la défausse" % id)
+		check_eq(combat.board.cards_of(P).size(), 1, "%s : personne d'autre sur la case" % id)
+
+
+func test_no_fall_on_an_obstacle_or_when_two_are_there() -> void:
+	var toolbox := load(TOOLBOX) as CardData
+	var combat := car_combat(make_data(0, 1))
+	combat.start()
+	combat.announced_fall = { "side": E, "lane": 0 }
+	var first := CardInstance.new(toolbox)
+	combat.board.place_card(E, 0, first)
+	next_turn(combat)
+	check(combat.board.get_card(E, 0) == first, "l'obstacle déjà là ne bouge pas")
+	check_eq(combat._count_cards(toolbox), 1, "rien n'est tombé")
+	combat.board.place_card(E, 1, CardInstance.new(toolbox))
+	next_turn(combat)
+	check(combat.announced_fall.is_empty(), "2 obstacles : pas de nouvelle ombre")
+
+
+func test_other_enemies_drop_nothing() -> void:
+	var combat := new_combat(deck_of(make_data(0, 1)))
+	combat.start()
+	check(combat.announced_fall.is_empty(), "pas de chute hors boss")

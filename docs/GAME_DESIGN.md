@@ -220,7 +220,7 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
    - L'**hermine** est récupérée **après** la victoire contre le vieux monsieur. Elle n'est pas très forte, on pourra l'améliorer plus tard. Elle ne quitte jamais le deck (elle ne part que par l'histoire).
    - L'hermine **ne révèle pas l'histoire dès le début** et **explique peu** : le joueur découvre par lui-même (Mathis).
    - Dialogues (hermine, répliques après défaite) : brouillons écrits par Claude, à réécrire plus tard.
-2. **Entrée du garage.** Établi encombré : un obstacle avec des PV occupe une case. Allié : **Sergent Boulon** (peluche). Boss : **la voiture** ; à chaque tour, s'il y a moins de 2 obstacles et une case libre, elle en pose un ; elle utilise les cartes des adversaires précédents (chat voisin, mécano, transformés en cartes).
+2. **Entrée du garage.** Établi encombré : un obstacle avec des PV occupe une case. Allié : **Sergent Boulon** (peluche). Boss : **la voiture** ; tous les 2 tours, un obstacle tombe du ciel (ombre un tour avant) et écrase la carte qui est là, avec 2 obstacles au maximum ; elle utilise les cartes des adversaires précédents (chat voisin, mécano, transformés en cartes).
 3. **Serre.** Terre fertile : +1 PV par tour aux cartes, plafond à +3, sur plus de cases. Allié : **nain/naine de jardin** qui **trahit** plus tard. Boss : **plante géante** (décor, pas une carte). Ennemis : hérisson, oiseau, taupe. Indice : un nom visible au pied de la plante, jamais commenté.
 4. **Chambre froide.** Givre : une carte gelée par tour. Allié : personnage de glace avec Givrant. Boss : **bonhomme de neige** imposant, 2 cartes gelées par tour. Ennemis : poulet, homard, œuf (aliments).
 5. **Grenier.** Écho. Au début de la zone, **trahison de la naine de jardin** (un petit combat bonus + moment émotionnel ; vu une seule fois même en cas de défaite à ce moment). Allié : **poupée de chiffon** avec Rapiécée. Boss : **grand miroir**, double écho. Ennemis : soldat de plomb, toupie, portrait (+ objets de famille). Indices : photo du garage, reflet dans le miroir.
@@ -260,7 +260,10 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Obstacle « Boîte à outils »** : au début de chaque combat de la zone 2, une Boîte à outils est posée dans un couloir libre **côté ennemi**, au hasard. Elle se comporte comme une carte à **0 ATK, 3 PV** : elle n'attaque pas, prend les coups dans son couloir à la place de la balance et disparaît à 0 PV. Elle ne peut être ni sacrifiée ni déplacée.
 
-**La voiture (boss)** : à chaque tour, s'il y a moins de 2 obstacles sur le plateau et au moins une case libre, elle pose une Boîte à outils sur une case libre **au hasard des deux côtés**.
+**La voiture (boss)** (règle changée par Mathis après test) : une Boîte à outils **tombe du ciel tous les 2 tours** (tours 2, 4, 6…), au début du tour du joueur. Une **ombre** montre la case **un tour avant**.
+- La case est tirée au hasard parmi les 8, des deux côtés, **même occupée** : la carte écrasée **meurt** et va à la défausse (l'hermine aussi ; elles reviennent au combat suivant).
+- Rapiécée et Fils à papa : la case est déjà prise par l'obstacle quand la carte meurt. Le « junior » n'apparaît donc pas, et une Rapiécée ne revient que si la case s'est libérée.
+- Si la case a déjà un obstacle, rien ne tombe. Aucune nouvelle chute n'est annoncée tant qu'il y a **2 obstacles** sur le plateau (celui du début compte).
 
 ### Zone 1 : détails (propositions de Claude validées par Mathis, étape 4)
 

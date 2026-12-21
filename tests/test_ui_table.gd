@@ -431,6 +431,23 @@ func test_talking_card_comes_to_the_front() -> void:
 	table.queue_free()
 
 
+func test_car_shadow_then_fall() -> void:
+	var table := open_table()
+	table._new_run((table.ZONE_1 as ZoneData).next_zone)
+	table.run.encounter_index = table.run.zone.encounters.size()
+	table._new_combat()
+	check(table._fall_shadow.visible, "l'ombre est là dès le tour 1")
+	table._on_draw_pressed()
+	table._on_end_turn_pressed()
+	if table.combat.phase != Combat.Phase.ENDED:
+		check(not table._fall_shadow.visible, "elle part quand l'objet est tombé")
+		check_nodes_match(table, "après la chute")
+	table._new_combat()
+	force_end(table, true)
+	check(not table._fall_shadow.visible, "pas d'ombre après le combat")
+	table.queue_free()
+
+
 func test_two_paths_show_the_events() -> void:
 	var table := open_table()
 	force_end(table, true)

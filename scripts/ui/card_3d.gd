@@ -281,6 +281,20 @@ func move_to(target: Vector3, yaw: float = 0.0, duration: float = 0.35) -> Tween
 	return tween
 
 
+## La carte tombe du ciel sur sa place actuelle, en tournoyant ; `on_impact` est
+## appelé quand elle touche la table.
+func drop_from(height: float, on_impact: Callable) -> void:
+	if instant:
+		return
+	var target: Vector3 = position
+	position = target + Vector3(0, height, 0)
+	rotation = Vector3(0.7, 2.6, -0.5)
+	var tween: Tween = _tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(self, "position", target, Tempo.of(0.4))
+	tween.tween_property(self, "rotation", Vector3.ZERO, Tempo.of(0.4))
+	tween.chain().tween_callback(on_impact)
+
+
 ## Coup en avant vers `direction` (puis retour), pour une attaque.
 func lunge(direction: Vector3) -> Tween:
 	if instant:

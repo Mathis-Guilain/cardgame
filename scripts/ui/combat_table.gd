@@ -30,6 +30,8 @@ const E: int = Board.Side.ENEMY
 const LANE_SPACING: float = 0.9
 const PLAYER_ROW_Z: float = 0.6
 const ENEMY_ROW_Z: float = -0.6
+## Hauteur d'où tombent les objets pendant un combat de boss.
+const FALL_HEIGHT: float = 4.5
 const HAND_Z: float = 2.0
 const HAND_MAX_WIDTH: float = 4.8
 const DECK_POS := Vector3(2.9, 0.0, 1.25)
@@ -226,6 +228,10 @@ var _ermine_node: Card3D
 var _lamp: OmniLight3D
 var _environment: Environment
 var _figure: OpponentFigure
+## Ombre de l'objet qui va tomber (boss), et l'objet qui tombe en ce moment.
+var _fall_shadow: MeshInstance3D
+var _shadow_tween: Tween
+var _falling_card: CardInstance
 ## Ce que dit l'adversaire en ce moment (sous-titre), et le mouvement de caméra qui va avec.
 var _speech: String = ""
 var _speech_tween: Tween
@@ -366,6 +372,12 @@ func _ready() -> void:
 		combat.outcome = Balance.Outcome.PLAYER_WON
 		instant = false
 		_show_zone_done()
+	elif args.has("--demo-car"):
+		# La voiture, tout de suite (des objets tombent un tour sur deux).
+		_new_run(ZONE_1.next_zone)
+		run.encounter_index = run.zone.encounters.size()
+		instant = false
+		_new_combat()
 	elif args.has("--demo-pile"):
 		# Capture d'écran : la fenêtre du deck, au début du premier combat.
 		open_pile("deck")
@@ -578,6 +590,7 @@ func _new_combat() -> void:
 	_queue.clear()
 	_end_label.visible = false
 	_strange_seen = false
+	_hide_fall_shadow()
 	_set_room_light(false)
 	combat = run.create_combat(TRASH_CARD)
 	input = PlayInput.new(combat)
@@ -1623,6 +1636,8 @@ func _connect_engine_signals() -> void:
 	board.balance.changed.connect(_on_balance_changed)
 	combat.combat_ended.connect(_on_combat_ended)
 	combat.step_started.connect(_on_step_started)
+	combat.obstacle_announced.connect(_on_obstacle_announced)
+	combat.obstacle_falling.connect(_on_obstacle_falling)
 	combat.turn_started.connect(func(_turn: int) -> void: _balance_checkpoint())  # fin du tour adverse
 
 
@@ -1743,6 +1758,8 @@ func _update_raised_card() -> void:
 # On note l'état AU MOMENT du signal (PV, attaque), car l'animation est jouée plus tard.
 
 func _on_card_placed(side: int, lane: int, card: CardInstance) -> void:
+	if card == _falling_card:
+		return  # sa chute est déjà dans la file (_on_obstacle_falling)
 	var attack: int = combat.board.attack_of(side, lane)
 	var health: int = card.health
 	var spawn: Vector3 = ENEMY_SPAWN if side == E else DISCARD_POS
@@ -1777,6 +1794,65 @@ func _on_card_placed(side: int, lane: int, card: CardInstance) -> void:
 		node.set_highlight(Color.TRANSPARENT)
 		node.move_to(_slot_pos(side, lane))
 		return 0.4)
+
+
+## Boss : une ombre grandit sur la case où un objet va tomber au tour suivant.
+func _on_obstacle_announced(side: int, lane: int) -> void:
+	_queue.append(func() -> float:
+		_show_fall_shadow(_slot_pos(side, lane))
+		return 0.9)
+
+
+## L'objet tombe, secoue la table et reste sur la case. La carte écrasée meurt juste
+## après (_on_card_died). `obstacle` null : rien ne tombe, l'ombre s'en va.
+func _on_obstacle_falling(side: int, lane: int, obstacle: CardInstance) -> void:
+	_falling_card = obstacle
+	if obstacle == null:
+		_queue.append(func() -> float:
+			_hide_fall_shadow()
+			return 0.0)
+		return
+	_queue.append(func() -> float:
+		var node: Card3D = _node_for(obstacle, side, _slot_pos(side, lane))
+		node.drop_from(FALL_HEIGHT, _shake_table)
+		return 0.5)
+	_queue.append(func() -> float:
+		_hide_fall_shadow()
+		return 0.0)
+
+
+func _show_fall_shadow(at: Vector3) -> void:
+	# Au-dessus des cartes, pour qu'on la voie aussi sur une case occupée.
+	_fall_shadow.position = at + Vector3(0, 0.1, 0)
+	_fall_shadow.visible = true
+	_fall_shadow.scale = Vector3.ONE
+	if instant:
+		return
+	_fall_shadow.scale = Vector3(0.1, 1, 0.1)
+	_shadow_tween = create_tween()
+	_shadow_tween.tween_property(_fall_shadow, "scale", Vector3.ONE, Tempo.of(0.8)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	# Elle respire doucement jusqu'à la chute.
+	_shadow_tween.tween_callback(_pulse_fall_shadow)
+
+
+func _pulse_fall_shadow() -> void:
+	_shadow_tween = create_tween().set_loops()
+	for size: float in [0.85, 1.0]:
+		_shadow_tween.tween_property(_fall_shadow, "scale", Vector3(size, 1, size), Tempo.of(0.5)).set_trans(Tween.TRANS_SINE)
+
+
+func _hide_fall_shadow() -> void:
+	if _shadow_tween != null:
+		_shadow_tween.kill()
+		_shadow_tween = null
+	_fall_shadow.visible = false
+
+
+## Petite secousse de la caméra quand quelque chose s'écrase sur la table.
+func _shake_table() -> void:
+	var shake: Tween = create_tween()
+	for offset: Vector3 in [Vector3(0.05, -0.07, 0), Vector3(-0.04, 0.05, 0), Vector3(0.02, -0.02, 0), Vector3.ZERO]:
+		shake.tween_property(_camera, "position", _camera_home.origin + offset, 0.05)
 
 
 func _on_card_removed(_side: int, _lane: int, card: CardInstance) -> void:
@@ -1896,6 +1972,7 @@ func _show_banner(text: String) -> void:
 func _on_combat_ended(outcome: int) -> void:
 	_balance_checkpoint()
 	_queue.append(func() -> float:
+		_hide_fall_shadow()
 		_end_label.text = "VICTOIRE !" if outcome == Balance.Outcome.PLAYER_WON else "DÉFAITE…"
 		_end_label.visible = true
 		return 0.0)
@@ -2271,6 +2348,20 @@ func _build_world() -> void:
 	_build_bench()
 	_build_counter()
 	_build_forge()
+	_fall_shadow = MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.42
+	disc.bottom_radius = 0.42
+	disc.height = 0.002
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0, 0, 0, 0.55)
+	dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	disc.material = dark
+	_fall_shadow.mesh = disc
+	_fall_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fall_shadow.visible = false
+	add_child(_fall_shadow)
 	_figure = OpponentFigure.new()
 	_figure.position = FIGURE_POS
 	add_child(_figure)
