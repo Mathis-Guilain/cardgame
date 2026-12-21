@@ -54,4 +54,6 @@ card = ExtResource("3_neighbor")
 [resource]
 script = ExtResource("1_plan")
 opponent_name = "Le voisin et son chat"
+look = &"neighbor_and_cat"
+opening_lines = Array[String](["« Il ne mord pas. Il triche, c'est tout. »"])
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6")])

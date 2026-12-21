@@ -396,6 +396,41 @@ func test_deck_and_bell_replace_the_buttons() -> void:
 	table.queue_free()
 
 
+func test_opponent_sits_in_front_of_the_table() -> void:
+	var table := open_table()
+	check(table._figure.visible, "l'adversaire est en face")
+	check_eq(table._figure.look, &"child", "combat 1 : l'enfant")
+	for zone: ZoneData in [table.ZONE_1, (table.ZONE_1 as ZoneData).next_zone]:
+		for enemy: EnemyPlan in zone.encounters + [zone.boss]:
+			table._figure.arrive(enemy.look)
+			check(table._figure.visible, "%s a une silhouette" % enemy.opponent_name)
+			check(not enemy.opening_lines.is_empty(), "%s a une phrase d'ouverture" % enemy.opponent_name)
+	force_end(table, true)
+	check(not table._figure.visible, "il part après le combat")
+	table.queue_free()
+
+
+func test_returning_visitor_says_another_line() -> void:
+	var run := ZoneRun.new(load("res://data/zones/zone_1.tres") as ZoneData, load("res://data/decks/starter_deck.tres") as DeckData)
+	run.encounter_index = 1
+	var first: String = run.opening_line()
+	run.encounter_index = 3
+	check_eq(run.current_enemy(), run.zone.encounters[1], "la maman revient")
+	check(run.opening_line() != first and run.opening_line() != "", "elle dit autre chose")
+
+
+func test_talking_card_comes_to_the_front() -> void:
+	var table := open_table()
+	table._after_dialogue = func() -> void: pass
+	table._dialogue.instant = true
+	table._dialogue.play(table.FIRST_DEFEAT_DIALOGUE)
+	check(table._talking_card != null and table._talking_card.is_raised(), "l'hermine passe au premier plan")
+	while table._dialogue.visible:
+		table._dialogue.advance()
+	check(table._talking_card == null, "elle repart à la fin")
+	table.queue_free()
+
+
 func test_two_paths_show_the_events() -> void:
 	var table := open_table()
 	force_end(table, true)

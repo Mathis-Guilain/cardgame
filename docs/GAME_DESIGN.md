@@ -284,6 +284,8 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Rythme** (Mathis) : jeu ralenti pour mettre en valeur les animations et aider à comprendre ; chaque fin de tour annonce « Tes cartes attaquent ! » puis « Au tour de l'adversaire… ».
 
+**Personnages en face de la table** (Mathis) : une silhouette par adversaire (formes provisoires, en attendant les dessins de Mathis). Combat normal : zoom et **une seule phrase courte** au début (un visiteur qui revient dit autre chose ; brouillons dans `data/enemies/`). Vieux monsieur : zoom aussi sur ses phrases importantes (révélation des cartes étranges). Une **carte qui parle** passe au premier plan.
+
 **Fin de zone 1** (étape 4.4) : le vieux monsieur range ses cartes et rentre dans le garage ; une carte reste sur la table : l'hermine, qui se présente dans une scène de dialogue (texte qui s'écrit, clic pour avancer), puis rejoint le deck. Dialogue : brouillon de Claude dans `data/dialogues/zone1_ermine_intro.tres`, à réécrire.
 
 **Hermine** : **1/2, coût 0, sans sigil**. Elle **peut être sacrifiée pendant un combat** (Mathis, après test), mais on ne peut pas la perdre **entre** les combats : ni autel, ni poubelle. Si elle meurt en combat, elle va à la défausse comme une autre carte et revient au combat suivant.

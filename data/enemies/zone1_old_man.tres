@@ -69,4 +69,6 @@ strange_copy = true
 [resource]
 script = ExtResource("1_plan")
 opponent_name = "Le vieux monsieur"
+look = &"old_man"
+opening_lines = Array[String](["« Assieds-toi. J'ai tout mon temps… et toi aussi, maintenant. »"])
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9")])

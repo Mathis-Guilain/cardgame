@@ -4,6 +4,8 @@ extends PanelContainer
 ## un clic (ou « Suivant ») affiche tout le texte, puis passe à la réplique suivante.
 
 signal finished()
+## Une réplique commence (`speaker` vide = narration).
+signal line_shown(speaker: String)
 
 ## Lettres affichées par seconde (avant Tempo).
 const LETTERS_PER_SECOND: float = 45.0
@@ -84,6 +86,7 @@ func is_last_line() -> bool:
 
 
 func _show_line(line: DialogueLine) -> void:
+	line_shown.emit(line.speaker)
 	var narration: bool = line.speaker == ""
 	_speaker_label.visible = not narration
 	_speaker_label.text = line.speaker

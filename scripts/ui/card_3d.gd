@@ -142,11 +142,14 @@ func is_raised() -> bool:
 
 
 ## La carte se soulève de la table, face à la caméra, pour qu'on puisse la lire.
-func raise(camera: Camera3D) -> void:
+## `centered` : au milieu de l'écran, un peu plus près (carte qui parle).
+func raise(camera: Camera3D, centered: bool = false) -> void:
 	if _raised or card == null:
 		return
 	_raised = true
 	_raise_target = _facing(camera)
+	if centered:
+		_raise_target = camera.global_transform * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0, 0.32, -2.1))
 	_build_details()
 	_animate_raise(1.0)
 

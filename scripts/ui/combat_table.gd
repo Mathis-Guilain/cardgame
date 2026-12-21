@@ -68,6 +68,9 @@ const ALTAR_SLOT_X: float = 0.62
 const BENCH_POS := Vector3(0, 0, -0.55)
 ## Comptoir de la boutique (même place que l'établi) et poubelle à sa droite.
 ## Le décor des deux chemins est derrière la table, la caméra y va.
+## L'adversaire est assis au bout de la table ; la caméra s'approche quand il parle.
+const FIGURE_POS := Vector3(0, 0, -3.1)
+const FIGURE_EYE := Vector3(0, 2.35, 1.15)
 const BACKGROUND := Color(0.05, 0.04, 0.04)
 const PATHS_POS := Vector3(0, -0.2, -9.0)
 const COUNTER_POS := Vector3(0, 0, -0.55)
@@ -222,7 +225,14 @@ var _dialogue: DialoguePanel
 var _ermine_node: Card3D
 var _lamp: OmniLight3D
 var _environment: Environment
-var _strange_label: Label
+var _figure: OpponentFigure
+## Ce que dit l'adversaire en ce moment (sous-titre), et le mouvement de caméra qui va avec.
+var _speech: String = ""
+var _speech_tween: Tween
+## Vrai pendant la phrase d'ouverture : un clic la passe.
+var _opening: bool = false
+## Carte qui parle, au premier plan (l'hermine…).
+var _talking_card: Card3D
 var _banner_label: Label
 ## Vrai une fois que la première carte étrange de ce combat est arrivée.
 var _strange_seen: bool = false
@@ -425,6 +435,12 @@ func _input(event: InputEvent) -> void:
 ## Clic droit (ou Échap) : on repose la carte qu'on allait jouer, ou on annule le choix
 ## en cours à l'autel, à l'établi ou à la boutique.
 func _unhandled_input(event: InputEvent) -> void:
+	if _opening:
+		var any_click := event as InputEventMouseButton
+		if (any_click != null and any_click.pressed) or event.is_action_pressed("ui_cancel"):
+			_speech_tween.custom_step(60.0)
+			get_viewport().set_input_as_handled()
+		return
 	if input == null or _busy:
 		return
 	var click := event as InputEventMouseButton
@@ -471,6 +487,7 @@ func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int =
 	_close_altar()
 	_close_bench()
 	_dialogue.visible = false
+	_dismiss_talking_card()
 	if _ermine_node != null:
 		_ermine_node.queue_free()
 		_ermine_node = null
@@ -487,18 +504,24 @@ func load_saved_game() -> bool:
 		return false
 	var saving: bool = autosave
 	autosave = false  # la remise à zéro ne doit pas écraser la sauvegarde
+	var was_instant: bool = instant
+	instant = true
 	_new_run()
+	instant = was_instant
 	autosave = saving
 	run = saved["run"]
 	var flags: Dictionary = saved["flags"]
 	_defeat_explained = bool(flags.get("defeat_explained", false))
 	_outro_done = bool(flags.get("outro_done", false))
+	instant = was_instant or run.stage != ZoneRun.Stage.COMBAT
 	_new_combat()
+	instant = was_instant
 	if run.stage == ZoneRun.Stage.COMBAT:
 		journal.add("Partie reprise.")
 		_refresh_hud()
 		return true
 	# Hors combat : le combat de la table reste fini et invisible, et l'étape reprend.
+	_figure.visible = false
 	for node: Card3D in _nodes.values():
 		node.visible = false
 	combat.phase = Combat.Phase.ENDED
@@ -555,7 +578,6 @@ func _new_combat() -> void:
 	_queue.clear()
 	_end_label.visible = false
 	_strange_seen = false
-	_strange_label.visible = false
 	_set_room_light(false)
 	combat = run.create_combat(TRASH_CARD)
 	input = PlayInput.new(combat)
@@ -565,8 +587,53 @@ func _new_combat() -> void:
 	journal.add("— %s —" % _encounter_title())
 	if _defeat_line != "":
 		journal.add(_defeat_line)
+	_figure.instant = instant
+	_figure.arrive(run.current_enemy().look)
+	var started: Combat = combat
 	combat.start()
+	if not instant:
+		await _play_opening()
+		if combat != started:
+			return
 	_run_queue()
+
+
+## Début du combat : un zoom sur l'adversaire, une seule phrase, retour à la table.
+## Après une défaite en zone 1, c'est la réplique de la défaite. Un clic passe la phrase.
+func _play_opening() -> void:
+	var line: String = _defeat_line if _defeat_line != "" else run.opening_line()
+	if line == "":
+		return
+	_busy = true
+	_opening = true
+	_refresh_hud()
+	# Pendant l'écran noir entre deux zones, il attend.
+	_speak(line, 1.0 if _transition.visible else 0.35)
+	await _speech_tween.finished
+	_opening = false
+	_busy = false
+
+
+## L'adversaire dit `line` : la caméra s'approche de lui, puis revient.
+## Rend la durée (sans Tempo).
+func _speak(line: String, delay: float = 0.0) -> float:
+	if instant:
+		return 0.0
+	var hold: float = clampf(line.length() * 0.028, 1.1, 2.8)
+	var view := Transform3D(Basis(), FIGURE_EYE).looking_at(FIGURE_POS + OpponentFigure.FACE, Vector3.UP)
+	_speech_tween = create_tween()
+	_speech_tween.tween_interval(Tempo.of(delay))
+	_speech_tween.tween_property(_camera, "transform", view, Tempo.of(0.5)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_speech_tween.tween_callback(func() -> void:
+		_speech = line
+		_figure.talk(Tempo.of(hold))
+		_refresh_hud())
+	_speech_tween.tween_interval(Tempo.of(hold))
+	_speech_tween.tween_callback(func() -> void:
+		_speech = ""
+		_refresh_hud())
+	_speech_tween.tween_property(_camera, "transform", _camera_home, Tempo.of(0.45)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	return delay + 0.5 + hold + 0.45
 
 
 ## « Combat 2/3 : Une maman pressée » ou « Mini-boss : Le vieux monsieur ».
@@ -588,6 +655,8 @@ func _on_continue_pressed() -> void:
 	var money_before: int = run.money
 	run.finish_combat(combat)
 	_defeat_line = ""
+	if run.stage != ZoneRun.Stage.COMBAT:
+		_figure.leave()
 	match run.stage:
 		ZoneRun.Stage.COMBAT:
 			if not won and not run.zone.defeat_lines.is_empty():
@@ -632,7 +701,48 @@ func _play_outro() -> void:
 		_on_outro_finished()
 
 
+## Une carte qui parle passe au premier plan ; pendant la narration, elle se repose.
+func _on_dialogue_line(speaker: String) -> void:
+	var data: CardData = _card_named(speaker)
+	if data == null:
+		if _talking_card != null:
+			_talking_card.lower()
+		return
+	if _talking_card == null:
+		if _ermine_node != null and _ermine_node.card.data == data:
+			_talking_card = _ermine_node
+		else:
+			_talking_card = Card3D.new()
+			_talking_card.instant = instant
+			add_child(_talking_card)
+			_talking_card.position = DECK_POS
+			_talking_card.show_card(CardInstance.new(data), P, false, data.attack)
+	_talking_card.raise(_camera, true)
+
+
+## Carte du deck (ou récompense de la zone) qui porte le nom de celui qui parle.
+func _card_named(speaker: String) -> CardData:
+	var known: Array[CardData] = run.deck.duplicate()
+	if run.zone.reward_card != null:
+		known.append(run.zone.reward_card)
+	for data: CardData in known:
+		if speaker != "" and data.display_name == speaker:
+			return data
+	return null
+
+
+## La carte qui parlait retourne d'où elle vient.
+func _dismiss_talking_card() -> void:
+	if _talking_card == null:
+		return
+	_talking_card.lower()
+	if _talking_card != _ermine_node:
+		_talking_card.leave_to(DECK_POS)
+	_talking_card = null
+
+
 func _on_dialogue_finished() -> void:
+	_dismiss_talking_card()
 	if _after_dialogue.is_valid():
 		var next: Callable = _after_dialogue
 		_after_dialogue = Callable()
@@ -1658,6 +1768,8 @@ func _on_card_placed(side: int, lane: int, card: CardInstance) -> void:
 			if first:
 				_darken_room()
 			return 2.0 if first else 1.0)
+		if first and run.zone.strange_line != "":
+			_queue.append(_speak.bind(run.zone.strange_line))
 		return
 	_queue.append(func() -> float:
 		var node: Card3D = _node_for(card, side, spawn)
@@ -1979,7 +2091,7 @@ func _refresh_hud() -> void:
 	_opponent_label.text = _encounter_title()
 	_money_label.text = "%s : %d" % [run.zone.currency_name.capitalize(), run.money]
 	_hint_label.text = "…" if _busy else _hint()
-	_subtitle_label.text = ""
+	_subtitle_label.text = _speech
 	if _shop.is_open:
 		_subtitle_label.text = _shop.status_text
 	elif _creation_choice.is_open and not _busy:
@@ -2026,26 +2138,15 @@ func _hint() -> String:
 	return "Défaite… Pas grave : sonne la cloche pour rejouer ce combat."
 
 
-## Première carte étrange : la lumière baisse et vire au froid, une réplique sombre s'affiche.
+## Première carte étrange : la lumière baisse et vire au froid (puis le vieux monsieur parle).
 func _darken_room() -> void:
-	var line: String = run.zone.strange_line
-	if line != "":
-		_strange_label.text = line
-		_strange_label.visible = true
-		_strange_label.modulate.a = 0.0
 	if instant:
 		_set_room_light(true)
-		_strange_label.modulate.a = 1.0
 		return
-	var tween: Tween = create_tween().set_parallel(true)
-	_room_tween = tween
-	tween.tween_property(_lamp, "light_energy", 1.3, 1.5)
-	tween.tween_property(_lamp, "light_color", Color(0.75, 0.7, 0.95), 1.5)
-	tween.tween_property(_environment, "ambient_light_energy", 0.25, 1.5)
-	tween.tween_property(_strange_label, "modulate:a", 1.0, 0.8)
-	tween.chain().tween_interval(3.0)
-	tween.chain().tween_property(_strange_label, "modulate:a", 0.0, 1.0)
-	tween.chain().tween_callback(func() -> void: _strange_label.visible = false)
+	_room_tween = create_tween().set_parallel(true)
+	_room_tween.tween_property(_lamp, "light_energy", 1.3, 1.5)
+	_room_tween.tween_property(_lamp, "light_color", Color(0.75, 0.7, 0.95), 1.5)
+	_room_tween.tween_property(_environment, "ambient_light_energy", 0.25, 1.5)
 
 
 ## Lumière normale (false) ou sombre (true), sans animation.
@@ -2170,6 +2271,9 @@ func _build_world() -> void:
 	_build_bench()
 	_build_counter()
 	_build_forge()
+	_figure = OpponentFigure.new()
+	_figure.position = FIGURE_POS
+	add_child(_figure)
 	_paths = PathChoice.new()
 	_paths.position = PATHS_POS
 	_paths.visible = false
@@ -2862,21 +2966,6 @@ func _build_hud() -> void:
 	_banner_label.visible = false
 	root.add_child(_banner_label)
 
-	_strange_label = Label.new()
-	_strange_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_strange_label.offset_top = 110
-	_strange_label.offset_left = -380
-	_strange_label.offset_right = 380
-	_strange_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_strange_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_strange_label.add_theme_font_size_override("font_size", 22)
-	_strange_label.add_theme_color_override("font_color", Card3D.TEXT_LIGHT)
-	_strange_label.add_theme_constant_override("outline_size", 8)
-	_strange_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_strange_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_strange_label.visible = false
-	root.add_child(_strange_label)
-
 	_zone_done_panel = _panel()
 	_zone_done_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_zone_done_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -2963,6 +3052,7 @@ func _build_hud() -> void:
 
 	_dialogue = DialoguePanel.new()
 	_dialogue.visible = false
+	_dialogue.line_shown.connect(_on_dialogue_line)
 	_dialogue.finished.connect(_on_dialogue_finished)
 	root.add_child(_dialogue)
 

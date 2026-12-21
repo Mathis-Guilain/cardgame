@@ -118,6 +118,16 @@ func is_boss_fight() -> bool:
 	return encounter_index >= zone.encounters.size()
 
 
+## Phrase d'ouverture de l'adversaire du combat en cours ("" s'il ne dit rien).
+## Un visiteur qui revient dans la zone dit sa phrase suivante.
+func opening_line() -> String:
+	var enemy: EnemyPlan = current_enemy()
+	if enemy == null or enemy.opening_lines.is_empty():
+		return ""
+	var already_met: int = zone.encounters.slice(0, encounter_index).count(enemy)
+	return enemy.opening_lines[mini(already_met, enemy.opening_lines.size() - 1)]
+
+
 ## Plan de l'adversaire du combat en cours.
 func current_enemy() -> EnemyPlan:
 	return zone.boss if is_boss_fight() else zone.encounters[encounter_index]

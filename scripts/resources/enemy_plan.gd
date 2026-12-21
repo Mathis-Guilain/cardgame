@@ -5,6 +5,13 @@ extends Resource
 ## Nom de l'adversaire affiché au joueur (ex. « Un enfant curieux »).
 @export var opponent_name: String = ""
 
+## Son apparence en face de la table (voir OpponentFigure ; vide = personne).
+@export var look: StringName = &""
+
+## Ce qu'il dit au début du combat : une seule phrase, courte. Brouillons à réécrire.
+## S'il revient plus loin dans la zone, il dit la phrase suivante.
+@export var opening_lines: Array[String] = []
+
 @export var placements: Array[EnemyPlacement] = []
 
 
