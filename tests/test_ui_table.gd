@@ -688,15 +688,15 @@ func test_card_creation_after_a_hard_defeat() -> void:
 	var no_cards: Array[CardData] = []
 	table._new_run(hard_zone, no_cards, 10)
 	force_end(table, false)
-	var panel: CreationPanel = table._creation_panel
+	var panel: CreationChoice = table._creation_choice
 	check(table._dialogue.visible, "première défaite : l'hermine explique")
-	check(not panel.visible, "la création attend la fin du dialogue")
+	check(not panel.is_open, "la création attend la fin du dialogue")
 	var speakers: Array[String] = []
 	while table._dialogue.visible:
 		speakers.append(table._dialogue._speaker_label.text)
 		table._dialogue.advance()
 	check(speakers.has("Hermine"), "c'est l'hermine qui parle")
-	check(panel.visible and table._forge.visible, "la création de carte s'ouvre après la défaite")
+	check(panel.is_open and table._forge.visible, "la création de carte s'ouvre après la défaite")
 	check_eq(table._choice_nodes.size(), 3, "trois cartes proposées, pas tout le deck")
 	var goblin: int = -1
 	var knight: int = -1
@@ -707,25 +707,37 @@ func test_card_creation_after_a_hard_defeat() -> void:
 			knight = i
 	table.run.creation_offers = [[goblin], [knight], [knight]] as Array[Array]
 	panel.click_card(knight)
-	check_eq(panel.current_role(), CreationPanel.Role.ATTACK, "une carte non proposée est refusée")
+	check_eq(panel.current_role(), CreationChoice.Role.ATTACK, "une carte non proposée est refusée")
 	panel.click_card(goblin)
 	panel.click_card(knight)
 	check(not panel.can_create(), "il manque la carte des sigils")
 	panel.click_card(knight)
-	check_eq(table._forge_cards[2] != null, true, "les 3 places sont remplies")
+	check(table._choice_nodes.is_empty(), "les 3 choix sont faits : plus de carte proposée")
+	panel.undo()
+	check_eq(panel.current_role(), CreationChoice.Role.SIGILS, "clic droit : on refait le dernier choix")
+	panel.click_card(knight)
 	check(not panel.can_create(), "pas encore de nom")
-	check(panel._create_button.disabled, "« Créer » grisé sans nom")
-	panel.set_card_name("Gobelier")
+	check(table._create_button.visible and not table._create_button.enabled, "« Créer » éteint sans nom")
+	for letter: String in ["G", "o", "b", "e", "l", "i", "e", "r", "r"]:
+		var key := InputEventKey.new()
+		key.unicode = letter.unicode_at(0)
+		key.pressed = true
+		table._input(key)
+	var backspace := InputEventKey.new()
+	backspace.keycode = KEY_BACKSPACE
+	backspace.pressed = true
+	table._input(backspace)
+	check_eq(panel.card_name, "Gobelier", "le nom se tape au clavier, avec effacement")
 	check(panel.can_create(), "prête")
-	check_eq(table._forge_result._name_label.text, "Gobelier", "l'aperçu porte le nom")
+	check_eq(table._forge_result._name_label.text, "Gobelier_", "l'aperçu porte le nom")
 	var size_before: int = table.run.deck.size()
-	panel.create_requested.emit()
+	table._create_button.press()
 	check_eq(table.run.deck.size(), size_before + 1, "la carte rejoint le deck")
 	var created: CardData = table.run.deck[table.run.deck.size() - 1]
 	check_eq(created.display_name, "Gobelier", "nommée")
 	check_eq(created.attack, 1, "ATK du Gobelin")
 	check_eq(created.health, 3, "PV du Chevalier")
-	check(not panel.visible and not table._forge.visible, "la scène se ferme")
+	check(not panel.is_open and not table._forge.visible, "la scène se ferme")
 	check_eq(table.run.encounter_index, 0, "retour au premier combat")
 	check_eq(table.combat.phase, Combat.Phase.DRAW, "le combat commence")
 	table.queue_free()
@@ -740,14 +752,14 @@ func test_ermine_explains_only_the_first_defeat() -> void:
 	force_end(table, false)
 	while table._dialogue.visible:
 		table._dialogue.advance()
-	var panel: CreationPanel = table._creation_panel
+	var panel: CreationChoice = table._creation_choice
 	for i: int in 3:
 		panel.click_card(table.run.creation_offers[i][0])
 	panel.set_card_name("Une")
-	panel.create_requested.emit()
+	table._create_button.press()
 	force_end(table, false)
 	check(not table._dialogue.visible, "deuxième défaite : pas de nouvelle explication")
-	check(panel.visible, "la création s'ouvre directement")
+	check(panel.is_open, "la création s'ouvre directement")
 	check(not table._zone_done_panel.visible, "pas de fin de zone par erreur")
 	table.queue_free()
 
@@ -757,11 +769,11 @@ func lose_and_create_on_table(table: Node3D) -> void:
 	force_end(table, false)
 	while table._dialogue.visible:
 		table._dialogue.advance()
-	var panel: CreationPanel = table._creation_panel
+	var panel: CreationChoice = table._creation_choice
 	for i: int in 3:
 		panel.click_card(table.run.creation_offers[i][0])
 	panel.set_card_name("Truc")
-	panel.create_requested.emit()
+	table._create_button.press()
 
 
 func test_shortcut_on_the_table() -> void:

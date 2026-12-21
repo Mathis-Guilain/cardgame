@@ -101,6 +101,15 @@ func show_card(card_instance: CardInstance, card_side: int, is_trash: bool, atta
 		_build_details()
 
 
+## Carte en cours de création : « ? » à la place de ce qui n'est pas encore choisi.
+func show_blanks(no_attack: bool, no_health: bool, shown_name: String) -> void:
+	_name_label.text = shown_name
+	if no_attack:
+		_attack_label.text = "ATK ?"
+	if no_health:
+		_health_label.text = "PV ?"
+
+
 ## Assombrit la carte : elle ne peut pas être choisie pour le moment.
 func set_dimmed(dimmed: bool) -> void:
 	_body_material.albedo_color = _base_color.darkened(0.55) if dimmed else _base_color

@@ -80,9 +80,10 @@ const COUNTER_DEPTH: float = 1.4
 const BIN_POS := Vector3(-2.7, 0, 2.2)
 ## Création de carte : plateau du fond, avec 3 places (ATK, PV, sigils) et le résultat.
 const FORGE_POS := Vector3(0, 0, -0.55)
-const FORGE_TOP: float = 0.2
-const FORGE_SLOTS_X: Array[float] = [-1.7, -0.95, -0.2]
-const FORGE_RESULT_X: float = 1.05
+const FORGE_TOP: float = 0.05
+const FORGE_OFFER_Z: float = 1.35
+## La carte qui naît est plus grande que les autres.
+const FORGE_CARD_SCALE: float = 1.35
 const ROLE_COLORS: Array[Color] = [Color(1.0, 0.45, 0.3), Color(0.45, 0.95, 0.45), Color(0.45, 0.7, 1.0)]
 const BENCH_TOP: float = 0.3
 ## Rotation du marteau : levé, puis frappant la carte.
@@ -186,12 +187,13 @@ var _graft_button: TableButton
 var _sigil_buttons: Array[TableButton] = []
 ## « Partir » : quitte l'événement en cours.
 var _leave_button: TableButton
-var _creation_panel: CreationPanel
+var _creation_choice: CreationChoice
 ## Choix « prendre le raccourci ? » (oui / non).
 var _shortcut_panel: PanelContainer
 var _forge: Node3D
-## Copies des 3 cartes choisies, posées sur leurs places, et la carte en train de naître.
-var _forge_cards: Array[Card3D] = [null, null, null]
+## Anneau de la couleur du choix en cours, sous la carte vierge.
+var _forge_ring: StandardMaterial3D
+var _create_button: TableButton
 ## Création de carte : le choix dont les 3 cartes sont posées sur la table (-1 = aucun).
 var _laid_role: int = -1
 var _forge_result: Card3D
@@ -401,12 +403,18 @@ func _process(_delta: float) -> void:
 		(glow.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = pulse
 
 
-## Tab : montre ou cache le journal du combat.
+## Tab : montre ou cache le journal du combat. Pendant la création, on tape le nom.
 func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_TAB:
 		_journal_panel.visible = not _journal_panel.visible
 		get_viewport().set_input_as_handled()
+	elif key != null and not _busy and _creation_choice.is_naming():
+		if key.pressed and not key.echo and key.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+			_on_create_requested()
+			get_viewport().set_input_as_handled()
+		elif _creation_choice.type_key(key):
+			get_viewport().set_input_as_handled()
 
 
 ## Clic droit (ou Échap) : on repose la carte qu'on allait jouer, ou on annule le choix
@@ -424,6 +432,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_upgrade_choice.click_card(_upgrade_choice.card_index)
 	elif _shop.is_open and _shop.to_remove != null:
 		_shop.select_to_remove(_shop.to_remove)
+	elif _creation_choice.is_open:
+		_creation_choice.undo()
 	elif input.mode != PlayInput.Mode.NONE:
 		_on_cancel_pressed()
 	else:
@@ -789,11 +799,11 @@ func _lay_out_choices() -> void:
 	var first_index: Dictionary = {}
 	var counts: Dictionary = {}
 	var order: Array[CardData] = []
-	var creating: bool = _creation_panel.visible
+	var creating: bool = _creation_choice.is_open
 	var indices: Array = range(run.deck.size())
 	if creating:
 		# Création de carte : seulement les 3 cartes proposées pour le choix en cours.
-		_laid_role = _creation_panel.current_role()
+		_laid_role = _creation_choice.current_role()
 		indices = run.creation_offers[_laid_role] if _laid_role != -1 else []
 	for i: int in indices:
 		var data: CardData = run.deck[i]
@@ -810,6 +820,8 @@ func _lay_out_choices() -> void:
 		var in_row: int = mini(columns, order.size() - row * columns)
 		var column: int = i % columns
 		var target := Vector3((column - (in_row - 1) / 2.0) * spacing, 0.0, CHOICE_ROWS_Z[mini(row, CHOICE_ROWS_Z.size() - 1)])
+		if creating:
+			target = Vector3((column - (in_row - 1) / 2.0) * 1.0, 0.0, FORGE_OFFER_Z)
 		var node := Card3D.new()
 		node.instant = instant
 		node.position = old_positions.get(data, DECK_POS)
@@ -849,7 +861,7 @@ func _refresh_choices() -> void:
 			if index == _upgrade_choice.card_index:
 				color = COLOR_SELECTED
 			can_pick = _upgrade_choice.can_pick(index)
-		elif _creation_panel.visible:
+		elif _creation_choice.is_open:
 			color = ROLE_COLORS[_laid_role]
 		elif _shop.is_open:
 			if _shop.to_remove != null and run.deck[index] == _shop.to_remove:
@@ -867,8 +879,8 @@ func _on_choice_clicked(node: Card3D) -> void:
 		_altar_choice.click_card(index)
 	elif _upgrade_choice.is_open:
 		_upgrade_choice.click_card(index)
-	elif _creation_panel.visible:
-		_creation_panel.click_card(index)
+	elif _creation_choice.is_open:
+		_on_offer_clicked(node)
 	elif _shop.is_open and _shop.can_pick(index):
 		_shop.select_to_remove(run.deck[index])
 
@@ -965,14 +977,9 @@ func _on_bin_clicked() -> void:
 		return
 	journal.add("Boutique : %s jetée à la poubelle." % thrown.display_name)
 	# La carte choisie s'envole dans la poubelle, les autres se resserrent.
-	var ghost := Card3D.new()
-	ghost.instant = instant
-	add_child(ghost)
 	for node: Card3D in _choice_nodes:
 		if node.card.data == thrown:
-			ghost.position = node.position
-	ghost.show_card(CardInstance.new(thrown), P, false, thrown.attack)
-	ghost.leave_to(BIN_POS + Vector3(0, 0.4, 0))
+			_fly_card(thrown, node.position, BIN_POS + Vector3(0, 0.4, 0))
 	_lay_out_choices()
 	_refresh_shop()
 
@@ -1083,51 +1090,74 @@ func _open_forge_scene() -> void:
 	for node: Card3D in _nodes.values():
 		node.visible = false
 	_forge.visible = true
-	_creation_panel.open(run)
+	_creation_choice.open(run)
 	_lay_out_choices()
 	_update_forge()
 
 
-## Pose les cartes choisies sur leurs places et montre la carte qui va naître.
+## La carte vierge se remplit avec ce qui est déjà choisi ; ce qui manque est un « ? ».
 func _update_forge() -> void:
-	if not _creation_panel.visible:
+	if not _creation_choice.is_open:
 		return
-	var picks: Array[int] = _creation_panel.picks
-	for role: int in 3:
-		var target: Vector3 = FORGE_POS + Vector3(FORGE_SLOTS_X[role], FORGE_TOP, 0.05)
-		_forge_cards[role] = _place_deck_card(_forge_cards[role], picks[role], target)
-		if _forge_cards[role] != null:
-			_forge_cards[role].set_highlight(ROLE_COLORS[role])
-	var shown_name: String = _creation_panel.card_name().strip_edges()
-	var preview: CardData = run.preview_created_card(picks[0], picks[1], picks[2], shown_name if shown_name != "" else "???")
+	var picks: Array[int] = _creation_choice.picks
+	var role: int = _creation_choice.current_role()
+	var preview: CardData = run.preview_created_card(picks[0], picks[1], picks[2], _creation_choice.card_name)
 	if _forge_result == null:
 		_forge_result = Card3D.new()
 		_forge_result.instant = instant
 		add_child(_forge_result)
-		_forge_result.hovered.connect(_on_card_hovered)
-		_forge_result.position = FORGE_POS + Vector3(FORGE_RESULT_X, FORGE_TOP + 0.6, 0.05)
-		_forge_result.move_to(FORGE_POS + Vector3(FORGE_RESULT_X, FORGE_TOP, 0.05))
+		_forge_result.scale = Vector3.ONE * FORGE_CARD_SCALE
+		_forge_result.position = FORGE_POS + Vector3(0, FORGE_TOP + 0.8, 0)
+		_forge_result.move_to(FORGE_POS + Vector3(0, FORGE_TOP, 0))
 	_forge_result.show_card(CardInstance.new(preview), P, false, preview.attack)
-	_forge_result.set_highlight(COLOR_SELECTED if _creation_panel.can_create() else Color.TRANSPARENT)
-	if _laid_role != _creation_panel.current_role():
+	_forge_result.show_blanks(picks[0] == -1, picks[1] == -1, _creation_choice.card_name + "_" if role == -1 else "?")
+	var color: Color = COLOR_SELECTED if role == -1 else ROLE_COLORS[role]
+	_forge_result.set_highlight(color)
+	_forge_ring.albedo_color = color
+	_forge_ring.emission = color
+	_create_button.visible = role == -1
+	_create_button.set_enabled(_creation_choice.can_create())
+	if _laid_role != role:
 		_lay_out_choices()  # choix suivant : trois nouvelles cartes
 	else:
 		_refresh_choices()
 	_refresh_hud()
 
 
-func _on_create_requested() -> void:
-	if _busy:
+## La carte cliquée fond dans la carte vierge.
+func _on_offer_clicked(node: Card3D) -> void:
+	var data: CardData = node.card.data
+	var from: Vector3 = node.position
+	if _creation_choice.click_card(node.get_meta("deck_index")):
+		_fly_card(data, from, FORGE_POS + Vector3(0, FORGE_TOP + 0.1, 0))
+
+
+## Une copie de la carte vole de `from` à `to` puis disparaît.
+func _fly_card(data: CardData, from: Vector3, to: Vector3) -> void:
+	if instant:
 		return
-	var picks: Array[int] = _creation_panel.picks
-	var card: CardData = run.create_card(picks[0], picks[1], picks[2], _creation_panel.card_name())
+	var ghost := Card3D.new()
+	add_child(ghost)
+	ghost.position = from
+	ghost.show_card(CardInstance.new(data), P, false, data.attack)
+	ghost.leave_to(to)
+
+
+func _on_create_requested() -> void:
+	if _busy or not _creation_choice.can_create():
+		return
+	var picks: Array[int] = _creation_choice.picks
+	var card: CardData = run.create_card(picks[0], picks[1], picks[2], _creation_choice.card_name)
 	if card == null:
 		return
 	journal.add("« %s » rejoint ton deck (ATK %d, PV %d)." % [card.display_name, card.attack, card.health])
-	if not instant and _forge_result != null:
+	_create_button.visible = false
+	_forge_result.show_card(CardInstance.new(card), P, false, card.attack)
+	if not instant:
 		_busy = true
+		_refresh_hud()
 		var pulse: Tween = create_tween()
-		pulse.tween_property(_forge_result, "scale", Vector3(1.4, 1.4, 1.4), Tempo.of(0.25)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		pulse.tween_property(_forge_result, "scale", Vector3(1.8, 1.8, 1.8), Tempo.of(0.25)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		pulse.tween_property(_forge_result, "scale", Vector3.ONE, Tempo.of(0.3))
 		await pulse.finished
 		await _forge_result.leave_to(DECK_POS).finished
@@ -1171,12 +1201,8 @@ func _after_event() -> void:
 
 func _close_forge() -> void:
 	_clear_choices()
-	_creation_panel.visible = false
+	_creation_choice.is_open = false
 	_forge.visible = false
-	for role: int in 3:
-		if _forge_cards[role] != null:
-			_forge_cards[role].queue_free()
-		_forge_cards[role] = null
 	if _forge_result != null:
 		_forge_result.queue_free()
 	_forge_result = null
@@ -1952,7 +1978,11 @@ func _refresh_hud() -> void:
 	_opponent_label.text = _encounter_title()
 	_money_label.text = "%s : %d" % [run.zone.currency_name.capitalize(), run.money]
 	_hint_label.text = "…" if _busy else _hint()
-	_subtitle_label.text = _shop.status_text if _shop.is_open else ""
+	_subtitle_label.text = ""
+	if _shop.is_open:
+		_subtitle_label.text = _shop.status_text
+	elif _creation_choice.is_open and not _busy:
+		_subtitle_label.text = _creation_choice.hint()
 	_deck_glow.visible = _can_draw()
 	_bell_glow.visible = _can_ring()
 	_bell.visible = run.stage == ZoneRun.Stage.COMBAT
@@ -1974,8 +2004,8 @@ func _hint() -> String:
 		return _upgrade_choice.hint()
 	if _altar_choice.is_open:
 		return _altar_choice.hint()
-	if _creation_panel.visible:
-		return "Création : clique la carte qui donne l'attaque, puis celle des PV, puis celle des sigils, et nomme ta carte."
+	if _creation_choice.is_open:
+		return "Clic droit : revenir au choix précédent." if _creation_choice.picks[0] != -1 else ""
 	if _shop.is_open:
 		return ""
 	if _zone_done_panel.visible:
@@ -2389,32 +2419,34 @@ func _build_forge() -> void:
 	_forge.position = FORGE_POS
 	_forge.visible = false
 	add_child(_forge)
-	var board := _box(Vector3(4.0, FORGE_TOP, 1.25), Color(0.2, 0.14, 0.22))
-	board.position = Vector3(0.1, FORGE_TOP / 2.0, 0.05)
-	_forge.add_child(board)
-	var titles: Array[String] = ["ATK", "PV", "Sigils"]
-	for role: int in 3:
-		var slot := _box(Vector3(Card3D.WIDTH + 0.08, 0.01, Card3D.LENGTH + 0.08), ROLE_COLORS[role].darkened(0.5))
-		slot.position = Vector3(FORGE_SLOTS_X[role], FORGE_TOP, 0.05)
-		_forge.add_child(slot)
-		_forge.add_child(_forge_label(titles[role], Vector3(FORGE_SLOTS_X[role], FORGE_TOP + 0.01, -0.5), ROLE_COLORS[role]))
-	_forge.add_child(_forge_label("→", Vector3((FORGE_SLOTS_X[2] + FORGE_RESULT_X) / 2.0, FORGE_TOP + 0.01, 0.05), Color(1.0, 0.9, 0.7), 90))
-	var result_slot := _box(Vector3(Card3D.WIDTH + 0.12, 0.01, Card3D.LENGTH + 0.12), Color(0.55, 0.45, 0.15))
-	result_slot.position = Vector3(FORGE_RESULT_X, FORGE_TOP, 0.05)
-	_forge.add_child(result_slot)
-	_forge.add_child(_forge_label("Nouvelle carte", Vector3(FORGE_RESULT_X, FORGE_TOP + 0.01, -0.5), COLOR_SELECTED))
-
-
-func _forge_label(text: String, at: Vector3, color: Color, font_size: int = 40) -> Label3D:
-	var label := Label3D.new()
-	label.text = text
-	label.font_size = font_size
-	label.pixel_size = 0.004
-	label.outline_size = 8
-	label.modulate = color
-	label.rotation_degrees = Vector3(-90, 0, 0)
-	label.position = at
-	return label
+	var cloth := CylinderMesh.new()
+	cloth.top_radius = 0.98
+	cloth.bottom_radius = 0.98
+	cloth.height = 0.02
+	var velvet := StandardMaterial3D.new()
+	velvet.albedo_color = Color(0.17, 0.1, 0.21)
+	cloth.material = velvet
+	var cloth_node := MeshInstance3D.new()
+	cloth_node.mesh = cloth
+	cloth_node.position.y = 0.012
+	_forge.add_child(cloth_node)
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.92
+	ring.outer_radius = 0.98
+	_forge_ring = StandardMaterial3D.new()
+	_forge_ring.emission_enabled = true
+	_forge_ring.emission_energy_multiplier = 0.8
+	ring.material = _forge_ring
+	var ring_node := MeshInstance3D.new()
+	ring_node.mesh = ring
+	ring_node.scale.y = 0.4
+	ring_node.position.y = 0.03
+	_forge.add_child(ring_node)
+	_create_button = TableButton.new("Créer", Vector2(0.66, 0.34), Color(0.72, 0.5, 0.12))
+	_create_button.position = Vector3(1.55, 0, 0.3)
+	_create_button.pressed.connect(_on_create_requested)
+	_create_button.visible = false
+	_forge.add_child(_create_button)
 
 
 ## Comptoir de la boutique (une caisse en bois) et poubelle cliquable à sa droite.
@@ -2866,11 +2898,8 @@ func _build_hud() -> void:
 	_altar_choice = AltarChoice.new()
 	_altar_choice.selection_changed.connect(_update_altar_cards)
 
-	_creation_panel = CreationPanel.new()
-	_creation_panel.visible = false
-	_creation_panel.selection_changed.connect(_update_forge)
-	_creation_panel.create_requested.connect(_on_create_requested)
-	root.add_child(_creation_panel)
+	_creation_choice = CreationChoice.new()
+	_creation_choice.selection_changed.connect(_update_forge)
 
 	_shortcut_panel = _panel()
 	_shortcut_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
