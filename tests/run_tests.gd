@@ -3,6 +3,8 @@ extends SceneTree
 ##
 ## Usage (depuis le dossier du projet) :
 ##   godot --headless --script res://tests/run_tests.gd
+## Seulement certains fichiers (ex. test_zone_2.gd et test_combat.gd) :
+##   godot --headless --script res://tests/run_tests.gd -- --only=zone_2,combat
 ##
 ## Il exécute toutes les fonctions `test_*` des fichiers tests/test_*.gd,
 ## affiche le résultat, puis quitte avec le code 0 si tout passe, 1 sinon.
@@ -64,9 +66,14 @@ func _run_all() -> void:
 
 ## Liste triée des fichiers tests/test_*.gd.
 func _test_files() -> Array[String]:
+	var only: PackedStringArray = []
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only = arg.trim_prefix("--only=").split(",")
 	var files: Array[String] = []
 	for file_name: String in DirAccess.get_files_at(TESTS_DIR):
 		if file_name.begins_with("test_") and file_name.ends_with(".gd") and file_name != "test_case.gd":
-			files.append(file_name)
+			if only.is_empty() or only.has(file_name.trim_prefix("test_").trim_suffix(".gd")):
+				files.append(file_name)
 	files.sort()
 	return files

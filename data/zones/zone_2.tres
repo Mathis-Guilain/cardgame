@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ZoneData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/zone_data.gd" id="1_zone"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_plan.gd" id="2_plan"]
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="3_card"]
+[ext_resource type="Resource" path="res://data/enemies/zone2_cat.tres" id="4_zone2_cat"]
+[ext_resource type="Resource" path="res://data/enemies/zone2_neighbor.tres" id="4_zone2_neighbor"]
+[ext_resource type="Resource" path="res://data/enemies/zone2_mechanic.tres" id="4_zone2_mechanic"]
+[ext_resource type="Resource" path="res://data/enemies/zone2_neighbor_and_cat.tres" id="4_zone2_neighbor_and_cat"]
+[ext_resource type="Resource" path="res://data/enemies/zone2_furious_mechanic.tres" id="4_zone2_furious_mechanic"]
+[ext_resource type="Resource" path="res://data/enemies/zone2_car.tres" id="4_zone2_car"]
+[ext_resource type="Resource" path="res://data/cards/wrench.tres" id="5_wrench"]
+[ext_resource type="Resource" path="res://data/cards/tape_roll.tres" id="5_tape_roll"]
+[ext_resource type="Resource" path="res://data/cards/flashlight.tres" id="5_flashlight"]
+[ext_resource type="Resource" path="res://data/cards/screw_jar.tres" id="5_screw_jar"]
+[ext_resource type="Resource" path="res://data/cards/tough_tire.tres" id="5_tough_tire"]
+[ext_resource type="Resource" path="res://data/cards/rusty_mower.tres" id="5_rusty_mower"]
+[ext_resource type="Resource" path="res://data/cards/golden_trash.tres" id="5_golden_trash"]
+[ext_resource type="Resource" path="res://data/cards/toolbox.tres" id="5_toolbox"]
+
+[resource]
+script = ExtResource("1_zone")
+display_name = "L'entrée du garage"
+encounters = Array[ExtResource("2_plan")]([ExtResource("4_zone2_cat"), ExtResource("4_zone2_neighbor"), ExtResource("4_zone2_mechanic"), ExtResource("4_zone2_neighbor_and_cat"), ExtResource("4_zone2_furious_mechanic")])
+boss = ExtResource("4_zone2_car")
+merchant_cards = Array[ExtResource("3_card")]([ExtResource("5_wrench"), ExtResource("5_tape_roll"), ExtResource("5_flashlight"), ExtResource("5_screw_jar"), ExtResource("5_tough_tire"), ExtResource("5_rusty_mower")])
+shop_line = "Une souris sort la tête d'un vieux bidon d'huile : « Psst ! Des trucs tombés de l'établi, pas chers ! »"
+golden_trash_card = ExtResource("5_golden_trash")
+defeat_resets_zone = true
+start_obstacle = ExtResource("5_toolbox")
+intro_text = "La porte du garage grince, puis se lève toute seule.
+
+À l'intérieur, ça sent l'huile et la poussière.
+Quelqu'un a laissé la lumière allumée."

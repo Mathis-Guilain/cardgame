@@ -22,6 +22,14 @@ static func make(original: CardData) -> CardData:
 	return strange
 
 
+## Version corrompue d'une carte d'une zone précédente (zones 2 à 7) : mêmes bonus
+## qu'une carte étrange, mais elle arrive déjà transformée (pas d'`original` à imiter).
+static func corrupt(card: CardData) -> CardData:
+	var corrupted: CardData = make(card)
+	corrupted.original = null
+	return corrupted
+
+
 ## Cartes du deck qui peuvent être copiées (pas l'hermine).
 static func candidates(deck: DeckData) -> Array[CardData]:
 	var result: Array[CardData] = []

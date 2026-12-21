@@ -179,6 +179,9 @@ func _enemy_places_cards(for_turn: int) -> void:
 			var strange: CardData = StrangeCards.pick(_player_deck, board.rng)
 			if strange != null:
 				_pending_enemy.append(EnemyPlan.new().add(placement.turn, placement.lane, strange).placements[0])
+		elif placement.card != null and placement.corrupted:
+			var corrupted: CardData = StrangeCards.corrupt(placement.card)
+			_pending_enemy.append(EnemyPlan.new().add(placement.turn, placement.lane, corrupted).placements[0])
 		elif placement.card != null:
 			_pending_enemy.append(placement)
 	var still_waiting: Array[EnemyPlacement] = []

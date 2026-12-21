@@ -130,3 +130,50 @@ func test_zone_without_obstacle_has_none() -> void:
 	var run := ZoneRun.new(load("res://data/zones/zone_1.tres") as ZoneData, load("res://data/decks/starter_deck.tres") as DeckData, rng)
 	var combat: Combat = run.create_combat(load(TRASH_CARD) as CardData)
 	check(combat.start_obstacle == null, "zone 1 : pas d'obstacle")
+
+
+# --- La zone ---------------------------------------------------------------------
+
+func zone_2() -> ZoneData:
+	return load("res://data/zones/zone_2.tres") as ZoneData
+
+
+func test_zone_2_structure() -> void:
+	var zone := zone_2()
+	check_eq(zone.encounters.size(), 5, "5 combats")
+	check_eq(zone.boss.opponent_name, "La voiture", "puis la voiture")
+	check_eq(zone.currency_name, "bonbons", "la monnaie change seulement en zone 3")
+	check(zone.defeat_resets_zone, "une défaite ramène au début de la zone")
+	check_eq(zone.start_obstacle.id, &"toolbox", "établi encombré")
+	check((load("res://data/zones/zone_1.tres") as ZoneData).next_zone == zone, "elle suit la zone 1")
+
+
+func test_zone_2_shop_never_sells_the_enemies() -> void:
+	var ids: Array[StringName] = []
+	for card: CardData in zone_2().merchant_cards:
+		ids.append(card.id)
+		check(card.price > 0, "%s a un prix" % card.display_name)
+	check_eq(ids.size(), 6, "6 cartes de garage")
+	for enemy: StringName in [&"neighbors_cat", &"neighbor", &"mechanic", &"furious_mechanic"]:
+		check(not ids.has(enemy), "%s n'est pas en vente" % enemy)
+
+
+func test_corrupted_cards_are_stronger_zone_1_cards() -> void:
+	var zone_1_cards: Array[CardData] = (load("res://data/zones/zone_1.tres") as ZoneData).merchant_cards
+	var count: int = 0
+	for plan: EnemyPlan in zone_2().encounters:
+		for placement: EnemyPlacement in plan.placements:
+			if placement.corrupted:
+				count += 1
+				check(zone_1_cards.has(placement.card), "%s vient de la zone 1" % placement.card.display_name)
+	check(count >= 5, "chaque adversaire a au moins une carte corrompue")
+	var original := load("res://data/cards/lost_balloon.tres") as CardData
+	var plan := EnemyPlan.new().add(0, 1, original)
+	plan.placements[0].corrupted = true
+	var combat := new_combat(deck_of(make_data(1, 1)), plan)
+	combat.start()
+	var card: CardInstance = combat.board.get_card(E, 1)
+	check_eq([card.attack, card.health], [2, 2], "+1 ATK et +1 PV")
+	check_eq(card.data.display_name, original.strange_name, "nom inquiétant")
+	check(card.data.is_strange and card.data.original == null, "elle arrive déjà transformée")
+	check_eq(original.attack, 1, "la carte d'origine n'est pas modifiée")

@@ -125,7 +125,8 @@ func test_whole_zone_through_table_with_a_purchase() -> void:
 		guard += 1
 	check(speakers.has("Hermine"), "c'est bien l'hermine qui parle")
 	check(table._zone_done_panel.visible, "zone terminée")
-	check(table._zone_done_label.text.contains("zone 2"), "la zone 2 arrive bientôt")
+	check(table._next_zone_button.visible, "on peut entrer dans le garage")
+	check(not table._restart_button.visible, "pas de bouton qui efface la partie à côté")
 	check(table.run.deck.has(load("res://data/cards/ermine.tres") as CardData), "l'hermine est dans le deck")
 	table._new_run()
 	check_eq(table.run.encounter_index, 0, "Recommencer : retour au premier combat")
@@ -771,4 +772,32 @@ func test_title_menu_continue_and_new_game() -> void:
 	check(SaveGame.exists(TEST_SAVE), "rien n'est effacé avant la confirmation")
 	menu._confirm.hide()
 	menu.free()
+	SaveGame.erase(TEST_SAVE)
+
+
+func test_entering_zone_2_keeps_deck_and_money() -> void:
+	SaveGame.erase(TEST_SAVE)
+	var table := open_saving_table()
+	table._new_run(table.ZONE_1, [] as Array[CardData], 9)
+	while not table.run.is_boss_fight():
+		force_end(table, true)
+		table._demo_skip_event()
+	force_end(table, true)
+	while table._dialogue.visible:
+		table._dialogue.advance()
+	var cards: Array[CardData] = table.run.deck.duplicate()
+	var money: int = table.run.money
+	table._on_next_zone_pressed()
+	check_eq(table.run.zone.resource_path, "res://data/zones/zone_2.tres", "on est dans la zone 2")
+	check_eq(table.run.deck, cards, "même deck, hermine comprise")
+	check_eq(table.run.money, money, "même argent")
+	check(not table._zone_done_panel.visible, "le panneau de fin disparaît")
+	check_eq(table.combat.phase, Combat.Phase.DRAW, "le premier combat commence")
+	check_nodes_match(table, "zone 2")
+	table.queue_free()
+	var again := open_saving_table()
+	check(again.load_saved_game(), "la partie est reprise")
+	check_eq(again.run.zone.resource_path, "res://data/zones/zone_2.tres", "toujours en zone 2")
+	check_eq(again.run.deck.size(), cards.size(), "avec le même deck")
+	again.queue_free()
 	SaveGame.erase(TEST_SAVE)

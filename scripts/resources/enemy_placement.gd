@@ -13,3 +13,7 @@ extends Resource
 ## Vrai : au lieu de `card`, l'ennemi pose une version étrange d'une carte
 ## du deck du joueur, choisie au hasard (le vieux monsieur).
 @export var strange_copy: bool = false
+
+## Vrai : `card` est posée en version corrompue (+1 ATK, +1 PV, nom inquiétant).
+## Ce sont les cartes des zones précédentes (zones 2 à 7).
+@export var corrupted: bool = false

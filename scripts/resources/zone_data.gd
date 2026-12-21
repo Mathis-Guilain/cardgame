@@ -53,5 +53,11 @@ extends Resource
 ## combat dans un couloir libre côté ennemi. Null = pas d'obstacle.
 @export var start_obstacle: CardData
 
+## Zone suivante (null = pas encore créée).
+@export var next_zone: ZoneData
+
+## Texte de l'écran noir affiché en entrant dans la zone. Brouillon, à réécrire.
+@export_multiline var intro_text: String = ""
+
 ## Bonbons fixes gagnés à chaque victoire, en plus de money_earned() du combat.
 @export_range(0, 99) var win_bonus: int = 0

@@ -157,6 +157,11 @@ var _money_label: Label
 ## Cartes du deck ou de la défausse étalées sur un tapis (clic sur la pile).
 var _pile_display: PileDisplay
 var _zone_done_panel: PanelContainer
+var _next_zone_button: Button
+var _restart_button: Button
+## Écran noir avec un texte, entre deux zones.
+var _transition: ColorRect
+var _transition_label: Label
 var _zone_done_label: Label
 var _event_panel: EventChoicePanel
 var _shop: ShopPanel
@@ -219,7 +224,7 @@ func _ready() -> void:
 	if resume_save and load_saved_game():
 		return
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var demo: bool = args.has("--demo") or args.has("--demo-boss") or args.has("--demo-outro") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade") or args.has("--demo-pile") or args.has("--demo-scale") or args.has("--demo-defeat") or args.has("--demo-shortcut")
+	var demo: bool = args.has("--demo") or args.has("--demo-boss") or args.has("--demo-outro") or args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade") or args.has("--demo-pile") or args.has("--demo-scale") or args.has("--demo-defeat") or args.has("--demo-shortcut") or args.has("--demo-zone2")
 	if demo:
 		instant = true
 	if args.has("--demo-shop") or args.has("--demo-chest") or args.has("--demo-altar") or args.has("--demo-upgrade"):
@@ -316,6 +321,16 @@ func _ready() -> void:
 		_run_queue()
 		instant = false
 		_on_continue_pressed()  # la défaite est animée
+	elif args.has("--demo-zone2"):
+		# Zone 1 gagnée d'office (10 bonbons) : il reste à cliquer « Entrer dans le garage ».
+		run.deck.append(ZONE_1.reward_card)
+		run.money = 10
+		run.encounter_index = ZONE_1.encounters.size()
+		run.stage = ZoneRun.Stage.ZONE_DONE
+		combat.phase = Combat.Phase.ENDED
+		combat.outcome = Balance.Outcome.PLAYER_WON
+		instant = false
+		_show_zone_done()
 	elif args.has("--demo-pile"):
 		# Capture d'écran : la fenêtre du deck, au début du premier combat.
 		open_pile("deck")
@@ -573,10 +588,41 @@ func _show_zone_done() -> void:
 	var lines: Array[String] = ["%s : terminée !" % run.zone.display_name]
 	if run.zone.reward_card != null:
 		lines.append("%s rejoint ton deck." % run.zone.reward_card.display_name)
-	lines.append("La zone 2 n'existe pas encore : elle arrive bientôt !")
+	var has_next: bool = run.zone.next_zone != null
+	if not has_next:
+		lines.append("La suite n'existe pas encore : elle arrive bientôt !")
+	_next_zone_button.visible = has_next
+	_restart_button.visible = not has_next
 	_zone_done_label.text = "\n".join(lines)
 	_zone_done_panel.visible = true
 	_refresh_hud()
+
+
+## Passe à la zone suivante : écran noir et texte d'ambiance, puis premier combat.
+## (Plus tard : animation de la porte du garage qui s'ouvre.)
+func _on_next_zone_pressed() -> void:
+	if run.stage != ZoneRun.Stage.ZONE_DONE or run.zone.next_zone == null or _transition.visible:
+		return
+	if instant:
+		_enter_next_zone()
+		return
+	_transition_label.text = run.zone.next_zone.intro_text
+	_transition_label.modulate.a = 0.0
+	_transition.modulate.a = 0.0
+	_transition.visible = true
+	var tween: Tween = create_tween()
+	tween.tween_property(_transition, "modulate:a", 1.0, 0.8)
+	tween.tween_property(_transition_label, "modulate:a", 1.0, 0.8)
+	tween.tween_interval(4.0)
+	tween.tween_property(_transition_label, "modulate:a", 0.0, 0.6)
+	tween.tween_callback(_enter_next_zone)
+	tween.tween_property(_transition, "modulate:a", 0.0, 0.8)
+	tween.tween_callback(func() -> void: _transition.visible = false)
+
+
+## Le joueur garde son deck et son argent.
+func _enter_next_zone() -> void:
+	_new_run(run.zone.next_zone, run.deck, run.money)
 
 
 func _on_event_chosen(event_type: int) -> void:
@@ -1318,7 +1364,8 @@ func _on_card_placed(side: int, lane: int, card: CardInstance) -> void:
 	var attack: int = combat.board.attack_of(side, lane)
 	var health: int = card.health
 	var spawn: Vector3 = ENEMY_SPAWN if side == E else DISCARD_POS
-	if card.data.is_strange:
+	# Une carte corrompue (sans `original`) arrive déjà transformée : elle ne mute pas.
+	if card.data.is_strange and card.data.original != null:
 		var first: bool = not _strange_seen
 		_strange_seen = true
 		# Le journal suit le moteur (tout de suite) ; l'animation viendra dans la file.
@@ -2445,10 +2492,29 @@ func _build_hud() -> void:
 	_zone_done_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_zone_done_label.add_theme_font_size_override("font_size", 22)
 	done_box.add_child(_zone_done_label)
-	var again := Button.new()
-	again.text = "Recommencer depuis la zone 1"
-	again.pressed.connect(func() -> void: _new_run())
-	done_box.add_child(again)
+	_next_zone_button = Button.new()
+	_next_zone_button.text = "Entrer dans le garage"
+	_next_zone_button.pressed.connect(_on_next_zone_pressed)
+	done_box.add_child(_next_zone_button)
+	_restart_button = Button.new()
+	_restart_button.text = "Recommencer depuis la zone 1"
+	_restart_button.pressed.connect(func() -> void: _new_run())
+	done_box.add_child(_restart_button)
+
+	# Écran noir entre deux zones : au-dessus de tout, il bloque aussi les clics.
+	_transition = ColorRect.new()
+	_transition.color = Color.BLACK
+	_transition.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_transition.z_index = 200
+	_transition.visible = false
+	root.add_child(_transition)
+	_transition_label = Label.new()
+	_transition_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_transition_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_transition_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_transition_label.add_theme_font_size_override("font_size", 26)
+	_transition_label.add_theme_color_override("font_color", Card3D.TEXT_LIGHT)
+	_transition.add_child(_transition_label)
 
 	_event_panel = EventChoicePanel.new()
 	_event_panel.visible = false

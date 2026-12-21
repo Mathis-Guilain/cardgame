@@ -16,6 +16,7 @@
 [ext_resource type="Resource" path="res://data/cards/grumpy_grandpa.tres" id="7_grumpy_grandpa"]
 [ext_resource type="Resource" path="res://data/cards/lost_balloon.tres" id="7_lost_balloon"]
 [ext_resource type="Resource" path="res://data/cards/big_brother.tres" id="7_big_brother"]
+[ext_resource type="Resource" path="res://data/zones/zone_2.tres" id="10_next_zone"]
 
 [resource]
 script = ExtResource("1_zone")
@@ -29,3 +30,4 @@ shop_line = "Un gamin ouvre son classeur sur une caisse en bois : « Je vends me
 strange_line = "Le vieux monsieur sourit sans lever les yeux. « Celle-là… je la connais. C'est un peu la tienne, non ? »"
 outro_dialogue = ExtResource("8_outro")
 golden_trash_card = ExtResource("9_golden")
+next_zone = ExtResource("10_next_zone")

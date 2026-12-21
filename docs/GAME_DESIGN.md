@@ -249,6 +249,7 @@ Le chat, le voisin et le mécano sont les **ennemis** de la zone : ils ne sont *
 **Boutique de la zone 2** : tenue par **une souris qui vit dans un vieux bidon d'huile** (accueil en brouillon : « Psst ! Des trucs tombés de l'établi, pas chers ! »).
 
 **Adversaires des combats** : ils jouent le chat, le voisin, le mécano, et des **versions corrompues des cartes de la zone 1** (+1 ATK, +1 PV, comme les cartes étranges), Mathis.
+Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le voisin », « Le mécano », « Le voisin et son chat », « Le mécano furieux », puis « La voiture ». Les cartes corrompues arrivent **déjà transformées** (elles ne mutent pas sous les yeux du joueur, contrairement aux copies du vieux monsieur).
 
 **Passage de la zone 1 à la zone 2** : animation de la porte du garage qui s'ouvre (plus tard). En attendant : un écran noir avec un texte (la porte du garage grince…), puis la zone 2.
 
