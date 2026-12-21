@@ -58,7 +58,7 @@ Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur dé
 - [x] E. Boutique sans menu, plus belle, bouton « partir » sur la table.
 - [x] F. Création de carte après une défaite sans menu, intégrée au décor.
 - [x] G. Choix entre 2 événements : une **vraie scène** qui montre les 2 chemins, sans explication.
-- [ ] H. Bonbons de la balance : petits objets avec leur propre **physique**, qui tombent quand il y en a trop et s'en vont entre deux combats.
+- [x] H. Bonbons de la balance : petits objets avec leur propre **physique**, qui tombent quand il y en a trop et s'en vont entre deux combats.
 - [ ] I. **Personnages** en face de la table. Combat normal : zoom et petite phrase au début. Vieux monsieur : zoom sur ses phrases importantes (ex. révélation des cartes étranges). Une carte qui parle passe au premier plan (animée plus tard, avec le vrai design).
 - [ ] J. **Événements pendant les combats de boss** (voiture et suivants), ex. un obstacle tombe du ciel et prend la place d'une carte déjà posée. Règles à définir avec Mathis.
 - [ ] Reste de la zone 2 : Sergent Boulon après le combat 4, obstacles de la voiture, choix d'une carte sur 3.

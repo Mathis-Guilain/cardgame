@@ -240,7 +240,7 @@ func test_balance_moves_only_at_checkpoints() -> void:
 	table._run_queue()
 	check_eq(table._shown_balance, 2, "mise à jour au point de contrôle")
 	check(table._needle.rotation.z > 0.0, "l'aiguille a bougé")
-	check_eq(table._candies[1].size(), 2, "2 bonbons sur le plateau du joueur")
+	check_eq(table._candies.count(1), 2, "2 bonbons sur le plateau du joueur")
 	table.queue_free()
 
 
@@ -551,19 +551,18 @@ func test_candies_pile_up_for_each_side() -> void:
 	var table := open_table()
 	var points: Array[int] = [0, 3]
 	table._show_balance(3, points)
-	check_eq(table._candies[1].size(), 3, "3 bonbons sur le plateau du joueur")
-	check_eq(table._candies[0].size(), 0, "aucun côté ennemi")
+	check_eq(table._candies.count(1), 3, "3 bonbons sur le plateau du joueur")
+	check_eq(table._candies.count(0), 0, "aucun côté ennemi")
 	points = [5, 3]
 	table._show_balance(-2, points)
-	check_eq(table._candies[1].size(), 3, "les bonbons du joueur restent quand l'ennemi marque")
-	check_eq(table._candies[0].size(), 5, "5 bonbons côté ennemi")
+	check_eq(table._candies.count(1), 3, "les bonbons du joueur restent quand l'ennemi marque")
+	check_eq(table._candies.count(0), 5, "5 bonbons côté ennemi")
 	points = [30, 3]
 	table._show_balance(-27, points)
-	check_eq(table._candies[0].size(), table.PAN_CAPACITY, "plateau plein")
-	check_eq(table._floor_candies.size(), 30 - table.PAN_CAPACITY, "le reste tombe au pied de la balance")
+	check_eq(table._candies.count(0), 30, "un bonbon par point, même quand le plateau déborde")
 	check(table._camera.transform.is_equal_approx(table._camera_home), "en mode instantané, pas de zoom")
 	table._new_combat()
-	check_eq(table._candies[0].size() + table._candies[1].size() + table._floor_candies.size(), 0, "nouveau combat : plus de bonbons")
+	check_eq(table._candies.count(0) + table._candies.count(1), 0, "nouveau combat : plus de bonbons")
 	table.queue_free()
 
 
@@ -577,8 +576,8 @@ func test_checkpoint_keeps_player_candies_when_enemy_scores() -> void:
 	balance.add_enemy_damage(3)
 	table._balance_checkpoint()
 	table._run_queue()
-	check_eq(table._candies[1].size(), 4, "4 bonbons du joueur")
-	check_eq(table._candies[0].size(), 3, "3 bonbons de l'ennemi")
+	check_eq(table._candies.count(1), 4, "4 bonbons du joueur")
+	check_eq(table._candies.count(0), 3, "3 bonbons de l'ennemi")
 	check_eq(table._shown_balance, 1, "la balance montre l'écart (+1)")
 	table.queue_free()
 

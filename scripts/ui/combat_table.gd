@@ -44,13 +44,8 @@ const SCALE_HEIGHT: float = 1.1
 ## Zoom sur la balance quand elle bouge : où se place la caméra, et où elle regarde.
 const SCALE_ZOOM_EYE := Vector3(-0.85, 2.1, 2.35)
 const SCALE_ZOOM_TARGET := Vector3(-2.35, 0.75, 0.15)
-## Bonbons : un par point marqué. Un plateau en porte au plus PAN_CAPACITY,
-## les suivants tombent au pied de la balance (au plus FLOOR_CAPACITY).
-const PAN_CAPACITY: int = 18
-const FLOOR_CAPACITY: int = 40
 ## L'aiguille du cadran tourne plus que le fléau, pour bien se lire.
 const NEEDLE_MAX_ANGLE: float = 70.0
-const CANDY_COLORS: Array[Color] = [Color(1.0, 0.45, 0.65), Color(0.45, 0.8, 1.0), Color(1.0, 0.85, 0.3), Color(0.55, 0.95, 0.5), Color(0.85, 0.55, 1.0)]
 const SCALE_MAX_ANGLE: float = 22.0
 
 const JOURNAL_LINES: int = 6
@@ -130,19 +125,16 @@ var _player_slots: Array[MeshInstance3D] = []
 var _enemy_slots: Array[MeshInstance3D] = []
 var _scale_beam: Node3D
 var _scale_pans: Array[Node3D] = []
+var _tilt_tween: Tween
 ## Aiguille du cadran (elle remplace le chiffre de la balance).
 var _needle: Node3D
 var _scale_base: Node3D
 ## Écart affiché quand la balance bouge (« +3 », « −2 ») : monte et s'efface.
-## Points déjà montrés en bonbons : [ennemi, joueur].
-var _shown_points: Array[int] = [0, 0]
 var _camera: Camera3D
 ## Position normale de la caméra (on y revient après le zoom sur la balance).
 var _camera_home: Transform3D
-## Bonbons posés sur chaque plateau (0 = ennemi, au fond ; 1 = joueur, devant)
-## et bonbons tombés au pied de la balance.
-var _candies: Array = [[], []]
-var _floor_candies: Array[Node3D] = []
+## Les bonbons de la balance (0 = plateau de l'ennemi, au fond ; 1 = joueur, devant).
+var _candies: Candies
 ## Valeur actuellement montrée par la balance (elle ne bouge qu'en fin de tour).
 var _shown_balance: int = 0
 var _pile_labels: Dictionary = {}
@@ -603,7 +595,7 @@ func _on_continue_pressed() -> void:
 			_new_combat()
 		ZoneRun.Stage.EVENT_CHOICE:
 			_end_label.visible = false
-			_open_paths()
+			_open_paths(_empty_scale() * 0.7)
 			_refresh_hud()
 		ZoneRun.Stage.CARD_CREATION:
 			_end_label.visible = false
@@ -698,8 +690,8 @@ func _enter_next_zone() -> void:
 	_new_run(run.zone.next_zone, run.deck, run.money)
 
 
-## La caméra quitte la table et montre les deux chemins.
-func _open_paths() -> void:
+## La caméra quitte la table (après `delay`) et montre les deux chemins.
+func _open_paths(delay: float = 0.0) -> void:
 	var props: Dictionary = {}
 	for event_type: int in run.event_choices:
 		props[event_type] = _event_prop(event_type)
@@ -713,7 +705,7 @@ func _open_paths() -> void:
 	_busy = true
 	_refresh_hud()
 	var tween: Tween = create_tween()
-	tween.tween_property(_camera, "transform", view, Tempo.of(1.0)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(_camera, "transform", view, Tempo.of(1.0)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT).set_delay(Tempo.of(delay))
 	await tween.finished
 	_busy = false
 	_paths.active = true
@@ -1116,7 +1108,7 @@ func _play_defeat(lit_before: int, money_before: int) -> void:
 		_busy = false
 		_refresh_hud()
 	else:
-		_clear_candies()
+		_candies.clear()
 	if not _defeat_explained:
 		_defeat_explained = true
 		_after_dialogue = _open_forge_scene
@@ -1138,18 +1130,7 @@ func _animate_defeat(lit_before: int, money_before: int) -> float:
 		node.move_to(Vector3((i - (lost.size() - 1) / 2.0) * 0.8, 0.02, 0.2), 0.0, 0.4)
 		node.sink_into_shadow(0.6 + 0.15 * i)
 	# Les bonbons de la balance tombent et roulent hors de la table.
-	var all_candies: Array[Node3D] = []
-	for pile: Array in _candies:
-		for candy: Node3D in pile:
-			all_candies.append(candy)
-	all_candies.append_array(_floor_candies)
-	for i: int in all_candies.size():
-		var candy: Node3D = all_candies[i]
-		var fall: Tween = create_tween()
-		fall.tween_interval(Tempo.of(0.2 + 0.03 * i))
-		fall.tween_property(candy, "position", candy.position + Vector3(randf_range(-0.6, 0.2), -1.6, randf_range(0.3, 1.2)), Tempo.of(0.7)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	var candy_time: float = 0.9 + 0.03 * all_candies.size()
-	get_tree().create_timer(Tempo.of(candy_time)).timeout.connect(_clear_candies)
+	var candy_time: float = _empty_scale()
 	# L'argent descend petit à petit.
 	var count_down: Tween = create_tween()
 	count_down.tween_method(func(shown: int) -> void:
@@ -1773,7 +1754,7 @@ func _balance_checkpoint() -> void:
 	var value: int = balance.value
 	var points: Array[int] = [balance.enemy_points, balance.player_points]
 	_queue.append(func() -> float:
-		if value == _shown_balance and points == _shown_points:
+		if value == _shown_balance and points == _candies.shown_points:
 			return 0.0
 		return _animate_balance(value, points))
 
@@ -1867,8 +1848,11 @@ func _sync() -> void:
 	# La balance garde sa valeur de fin de tour ; on ne la recale que si elle est fausse
 	# (nouveau combat).
 	var points: Array[int] = [board.balance.enemy_points, board.balance.player_points]
-	if (board.balance.value != _shown_balance or points != _shown_points) and combat.phase != Combat.Phase.ENDED:
-		_show_balance(board.balance.value, points)
+	if (board.balance.value != _shown_balance or points != _candies.shown_points) and combat.phase != Combat.Phase.ENDED:
+		if points == [0, 0]:
+			_empty_scale()
+		else:
+			_show_balance(board.balance.value, points)
 	(_pile_labels["deck"] as Label3D).text = "Deck\n%d" % combat.player_cards.draw_pile.size()
 	(_pile_labels["discard"] as Label3D).text = "Défausse\n%d" % combat.player_cards.discard_pile.size()
 	_refresh_hud()
@@ -1917,7 +1901,7 @@ func _forward(side: int) -> Vector3:
 
 ## Balance qui bouge pour de bon : la caméra s'approche, le fléau oscille,
 ## l'aiguille du cadran se déplace, les bonbons des points marqués tombent sur
-## les plateaux (ou au pied de la balance), puis la caméra revient.
+## les plateaux (et débordent), puis la caméra revient.
 ## `points` : [points de l'ennemi, points du joueur]. Rend la durée totale.
 func _animate_balance(value: int, points: Array[int] = []) -> float:
 	if points.is_empty():
@@ -1926,18 +1910,14 @@ func _animate_balance(value: int, points: Array[int] = []) -> float:
 		_show_balance(value, points)
 		return 0.0
 	var zoom_in: float = 0.45
-	var candy_time: float = _add_candies(points, zoom_in)
+	var candy_time: float = _candies.add(points, zoom_in)
 	var hold: float = maxf(1.3, candy_time + 0.4)
 	var zoom := create_tween()
 	zoom.tween_property(_camera, "transform", Transform3D(Basis(), SCALE_ZOOM_EYE).looking_at(SCALE_ZOOM_TARGET, Vector3.UP), Tempo.of(zoom_in)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	zoom.tween_interval(Tempo.of(hold))
 	zoom.tween_property(_camera, "transform", _camera_home, Tempo.of(0.45)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_shown_balance = value
-	var tilt: Tween = create_tween().set_parallel(true)
-	tilt.tween_property(_scale_beam, "rotation:x", _beam_angle(value), Tempo.of(0.9)).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT).set_delay(Tempo.of(zoom_in))
-	for pan: Node3D in _scale_pans:
-		tilt.tween_property(pan, "rotation:x", -_beam_angle(value), Tempo.of(0.9)).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT).set_delay(Tempo.of(zoom_in))
-	tilt.tween_property(_needle, "rotation:z", _needle_angle(value), Tempo.of(0.9)).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT).set_delay(Tempo.of(zoom_in))
+	_tilt_scale(value, zoom_in, Tween.TRANS_BACK)
 	return zoom_in + hold + 0.45
 
 
@@ -1945,14 +1925,38 @@ func _animate_balance(value: int, points: Array[int] = []) -> float:
 func _show_balance(value: int, points: Array[int] = []) -> void:
 	if points.is_empty():
 		points = _points_for(value)
+	if _tilt_tween != null:
+		_tilt_tween.kill()
 	_shown_balance = value
 	_scale_beam.rotation.x = _beam_angle(value)
 	# Les plateaux restent à l'horizontale.
 	for pan: Node3D in _scale_pans:
 		pan.rotation.x = -_beam_angle(value)
 	_needle.rotation.z = _needle_angle(value)
-	_clear_candies()
-	_add_candies(points, 0.0, false)
+	_candies.clear()
+	_candies.add(points, 0.0, false)
+
+
+## La balance se vide de ses bonbons et revient au centre. Rend la durée (sans Tempo).
+func _empty_scale() -> float:
+	if instant:
+		_show_balance(0)
+		return 0.0
+	var duration: float = _candies.dump()
+	_shown_balance = 0
+	_tilt_scale(0, 0.3 if duration > 0.0 else 0.0, Tween.TRANS_BACK)
+	return duration
+
+
+## Penche le fléau et l'aiguille. Au rythme de la physique : les plateaux portent les bonbons.
+func _tilt_scale(value: int, delay: float, transition: Tween.TransitionType) -> void:
+	if _tilt_tween != null:
+		_tilt_tween.kill()
+	_tilt_tween = create_tween().set_parallel(true).set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_tilt_tween.tween_property(_scale_beam, "rotation:x", _beam_angle(value), Tempo.of(0.9)).set_trans(transition).set_ease(Tween.EASE_OUT).set_delay(Tempo.of(delay))
+	for pan: Node3D in _scale_pans:
+		_tilt_tween.tween_property(pan, "rotation:x", -_beam_angle(value), Tempo.of(0.9)).set_trans(transition).set_ease(Tween.EASE_OUT).set_delay(Tempo.of(delay))
+	_tilt_tween.tween_property(_needle, "rotation:z", _needle_angle(value), Tempo.of(0.9)).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT).set_delay(Tempo.of(delay))
 
 
 ## Sans détail des points (tests, démonstrations) : seul le camp qui mène en a.
@@ -1968,97 +1972,6 @@ func _beam_angle(value: int) -> float:
 ## L'aiguille penche vers le plateau du camp qui mène ; elle touche la zone rouge à ±7.
 func _needle_angle(value: int) -> float:
 	return deg_to_rad(clampf(value, -Balance.WIN_GAP, Balance.WIN_GAP) / Balance.WIN_GAP * NEEDLE_MAX_ANGLE)
-
-
-func _clear_candies() -> void:
-	for pile: Array in _candies:
-		for candy: Node3D in pile:
-			candy.queue_free()
-		pile.clear()
-	for candy: Node3D in _floor_candies:
-		candy.queue_free()
-	_floor_candies.clear()
-	_shown_points = [0, 0]
-
-
-## Ajoute les bonbons des nouveaux points (`points` = totaux [ennemi, joueur]).
-## Un plateau plein : les bonbons suivants tombent au pied de la balance.
-## Rend la durée de l'animation.
-func _add_candies(points: Array[int], delay: float, animate: bool = true) -> float:
-	var step: int = 0
-	for side_index: int in 2:
-		var new_points: int = points[side_index] - _shown_points[side_index]
-		for n: int in maxi(new_points, 0):
-			var pile: Array = _candies[side_index]
-			var candy := _make_candy(_shown_points[side_index] + n)
-			var target: Vector3
-			if pile.size() < PAN_CAPACITY:
-				_scale_pans[side_index].add_child(candy)
-				target = _candy_slot(pile.size())
-				pile.append(candy)
-			elif _floor_candies.size() < FLOOR_CAPACITY:
-				_scale_base.add_child(candy)
-				target = _floor_slot(_floor_candies.size())
-				_floor_candies.append(candy)
-			else:
-				candy.queue_free()
-				continue
-			if not animate:
-				candy.position = target
-				continue
-			candy.position = target + Vector3(0, 0.9, 0)
-			candy.visible = false
-			var fall: Tween = create_tween()
-			fall.tween_interval(Tempo.of(delay + step * 0.09))
-			fall.tween_callback(func() -> void: candy.visible = true)
-			fall.tween_property(candy, "position", target, Tempo.of(0.32)).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-			step += 1
-	_shown_points = points.duplicate()
-	return step * 0.09 + 0.32 if step > 0 else 0.0
-
-
-## Place du bonbon n° `index` sur un plateau : rangées de 3 × 3, puis on empile.
-func _candy_slot(index: int) -> Vector3:
-	var layer: int = index / 9
-	var cell: int = index % 9
-	var offset: Vector3 = Vector3(0.04, 0, 0.03) if layer % 2 == 1 else Vector3.ZERO
-	return Vector3((cell % 3 - 1) * 0.13, -0.4 + layer * 0.075, (cell / 3 - 1) * 0.13) + offset
-
-
-## Place d'un bonbon tombé au pied de la balance : en tas autour du poteau.
-func _floor_slot(index: int) -> Vector3:
-	var angle: float = index * 2.4
-	var radius: float = 0.18 + 0.05 * (index % 5) + 0.02 * (index / 5)
-	return Vector3(cos(angle) * radius, 0.045 + 0.06 * (index / 20), sin(angle) * radius)
-
-
-## Un bonbon emballé : une boule colorée et deux papillotes.
-func _make_candy(index: int) -> Node3D:
-	var color: Color = CANDY_COLORS[index % CANDY_COLORS.size()]
-	var candy := Node3D.new()
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.35
-	var ball := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.042
-	sphere.height = 0.084
-	sphere.material = material
-	ball.mesh = sphere
-	candy.add_child(ball)
-	for side_sign: float in [-1.0, 1.0]:
-		var wrap := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 0.03
-		cone.height = 0.05
-		cone.material = material
-		wrap.mesh = cone
-		wrap.rotation_degrees.z = -90.0 * side_sign
-		wrap.position = Vector3(0.055 * side_sign, 0, 0)
-		candy.add_child(wrap)
-	candy.rotation_degrees.y = float((index * 47) % 180)
-	return candy
 
 
 func _refresh_hud() -> void:
@@ -2458,7 +2371,9 @@ func _build_scale() -> void:
 	var beam := _box(Vector3(0.05, 0.05, 1.5), brass)
 	_scale_beam.add_child(beam)
 	for i: int in 2:
-		var pan := Node3D.new()
+		var pan := AnimatableBody3D.new()
+		pan.sync_to_physics = false
+		Candies.setup_solid(pan)
 		pan.position = Vector3(0, 0, -0.7 if i == 0 else 0.7)
 		_scale_beam.add_child(pan)
 		var plate := _box(Vector3(0.45, 0.03, 0.45), brass)
@@ -2467,7 +2382,26 @@ func _build_scale() -> void:
 		var rod := _box(Vector3(0.02, 0.45, 0.02), brass.darkened(0.2))
 		rod.position = Vector3(0, -0.225, 0)
 		pan.add_child(rod)
+		# Petits rebords, et des boîtes invisibles pour retenir les bonbons. Le fond est
+		# épais vers le bas : un bonbon rapide ne passe pas au travers.
+		Candies.add_box(pan, Vector3(0.45, 0.15, 0.45), Vector3(0, -0.51, 0))
+		Candies.add_box(pan, Vector3(0.03, 0.4, 0.03), Vector3(0, -0.23, 0))
+		for edge: Vector3 in [Vector3(-0.22, 0, 0), Vector3(0.22, 0, 0), Vector3(0, 0, -0.22), Vector3(0, 0, 0.22)]:
+			var size := Vector3(0.02, 0.035, 0.45) if edge.x != 0.0 else Vector3(0.45, 0.035, 0.02)
+			var rim := _box(size, brass.lightened(0.1))
+			rim.position = edge + Vector3(0, -0.425, 0)
+			pan.add_child(rim)
+			Candies.add_box(pan, size, rim.position)
 		_scale_pans.append(pan)
+	var solid := StaticBody3D.new()
+	Candies.setup_solid(solid)
+	Candies.add_box(solid, Vector3(8.2, 1.0, 5.6), Vector3(0, -0.5, 0.3) - SCALE_POS)  # la table
+	Candies.add_box(solid, Vector3(0.5, 0.05, 0.5), foot.position)
+	Candies.add_box(solid, Vector3(0.08, SCALE_HEIGHT, 0.08), post.position)
+	_scale_base.add_child(solid)
+	_candies = Candies.new()
+	_candies.pans = _scale_pans
+	add_child(_candies)
 	_build_dial()
 
 
