@@ -21,7 +21,7 @@ const AREA := Vector2(4.1, 2.75)
 const MAX_SIZE: float = 1.4
 
 var instant: bool = false
-## Appelé quand la souris passe sur une carte (pour l'infobulle de la table).
+## Appelé quand la souris passe sur une carte (la table la soulève).
 var on_hover: Callable
 
 var _cards: Array[Card3D] = []

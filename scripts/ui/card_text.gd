@@ -63,3 +63,22 @@ static func tooltip(card: CardInstance) -> String:
 	if card.is_weak_copy:
 		lines.append("[Version faible] invoquée par Fils à papa.")
 	return "\n".join(lines)
+
+
+## Petites notes écrites sur une carte soulevée : états et particularités.
+static func notes(card: CardInstance) -> Array[String]:
+	var lines: Array[String] = []
+	if card.hidden:
+		lines.append("[Planqué] intouchable ce tour-ci")
+	if card.frozen_phases > 0:
+		lines.append("[Gelé] ne fera rien à son prochain tour")
+	var bonus: Array[String] = []
+	if card.data.attack_bonus > 0:
+		bonus.append("+%d ATK" % card.data.attack_bonus)
+	if card.data.health_bonus > 0:
+		bonus.append("+%d PV" % card.data.health_bonus)
+	if not bonus.is_empty():
+		lines.append("Améliorée : %s" % ", ".join(bonus))
+	if card.data.is_created:
+		lines.append("Créée par toi")
+	return lines

@@ -146,7 +146,9 @@ var _hint_label: Label
 var _journal_label: Label
 var _end_label: Label
 ## Grand aperçu de la carte survolée.
-var _tooltip: CardPreview
+## Carte sous la souris, et carte soulevée (la même, sauf pendant une animation).
+var _hovered_card: Card3D
+var _raised_card: Card3D
 var _draw_button: Button
 var _end_turn_button: Button
 var _cancel_button: Button
@@ -379,8 +381,7 @@ func _demo_skip_event() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _tooltip.visible:
-		_tooltip.place(get_viewport().get_mouse_position(), get_viewport().get_visible_rect().size)
+	_update_raised_card()
 
 
 # --- Combat --------------------------------------------------------------------
@@ -820,7 +821,8 @@ func _clear_choices() -> void:
 	for node: Card3D in _choice_nodes:
 		node.queue_free()
 	_choice_nodes.clear()
-	_tooltip.visible = false
+	_hovered_card = null
+	_update_raised_card()
 
 
 # --- Boutique -----------------------------------------------------------------
@@ -1260,7 +1262,8 @@ func _on_chest_card_clicked(node: Card3D) -> void:
 	if _busy or run.stage != ZoneRun.Stage.CHEST or not run.take_chest_card(node.card.data):
 		return
 	_busy = true
-	_tooltip.visible = false
+	_hovered_card = null
+	_update_raised_card()
 	_refresh_hud()
 	journal.add("Tu gardes : %s" % node.card.data.display_name)
 	node.set_highlight(COLOR_SELECTED)
@@ -1359,11 +1362,26 @@ func _on_slot_clicked(lane: int) -> void:
 
 
 func _on_card_hovered(node: Card3D, is_over: bool) -> void:
-	if is_over and is_instance_valid(node) and node.card != null:
-		_tooltip.show_card(node.card, node.shown_attack, node.body_color())
-		_tooltip.place(get_viewport().get_mouse_position(), get_viewport().get_visible_rect().size)
-	else:
-		_tooltip.visible = false
+	if is_over:
+		_hovered_card = node
+	elif _hovered_card == node:
+		_hovered_card = null
+	_update_raised_card()
+
+
+## La carte sous la souris se soulève ; les autres se reposent. Pendant une animation
+## (attaque, pose…) ou quand on choisit un couloir, toutes les cartes restent sur la
+## table : une carte soulevée cacherait les couloirs.
+func _update_raised_card() -> void:
+	var wanted: Card3D = null
+	if is_instance_valid(_hovered_card) and not _hovered_card.is_queued_for_deletion() \
+			and not _busy and input.mode == PlayInput.Mode.NONE:
+		wanted = _hovered_card
+	if is_instance_valid(_raised_card) and _raised_card != wanted:
+		_raised_card.lower()
+	_raised_card = wanted
+	if wanted != null:
+		wanted.raise(_camera)
 
 
 # --- Signaux du moteur → file d'animations -------------------------------------
@@ -2589,8 +2607,6 @@ func _build_hud() -> void:
 	_dialogue.finished.connect(_on_dialogue_finished)
 	root.add_child(_dialogue)
 
-	_tooltip = CardPreview.new()
-	root.add_child(_tooltip)
 
 
 func _panel() -> PanelContainer:

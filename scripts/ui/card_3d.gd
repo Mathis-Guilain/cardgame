@@ -40,6 +40,16 @@ var side: int = Board.Side.PLAYER
 ## Vrai : pas d'animation (tests, démonstration), les changements sont immédiats.
 var instant: bool = false
 
+## Tout ce qu'on voit de la carte. Au survol, il se soulève vers la caméra pendant
+## que la zone sensible à la souris reste sur la table (sinon la carte tremblerait).
+var _visual: Node3D
+## Carte soulevée : ses sigils avec leur explication (à la place des noms seuls).
+var _details: Node3D
+var _raised: bool = false
+## 0 = posée sur la table, 1 = soulevée.
+var _raise_amount: float = 0.0
+var _raise_target: Transform3D
+var _raise_tween: Tween
 var _body: MeshInstance3D
 var _frame: MeshInstance3D
 var _name_label: Label3D
@@ -55,8 +65,6 @@ var _body_material: StandardMaterial3D
 var _frame_material: StandardMaterial3D
 ## Couleur normale du corps de la carte (pour revenir après set_dimmed).
 var _base_color: Color = COLOR_PLAYER
-## Attaque affichée (effective) : sert au grand aperçu.
-var shown_attack: int = 0
 
 
 func _init() -> void:
@@ -68,7 +76,6 @@ func _init() -> void:
 func show_card(card_instance: CardInstance, card_side: int, is_trash: bool, attack: int, health: int = -1) -> void:
 	card = card_instance
 	side = card_side
-	shown_attack = attack
 	_name_label.text = card.data.display_name
 	_attack_label.text = "ATK %d" % attack
 	_health_label.text = "PV %d" % (card.health if health < 0 else health)
@@ -90,11 +97,8 @@ func show_card(card_instance: CardInstance, card_side: int, is_trash: bool, atta
 	else:
 		_body_material.albedo_color = COLOR_PLAYER
 	_base_color = _body_material.albedo_color
-
-
-## Couleur du corps de la carte (sans l'assombrissement).
-func body_color() -> Color:
-	return _base_color
+	if _raised:
+		_build_details()
 
 
 ## Assombrit la carte : elle ne peut pas être choisie pour le moment.
@@ -107,6 +111,145 @@ func set_highlight(color: Color) -> void:
 	_frame.visible = color.a > 0.0
 	_frame_material.albedo_color = color
 	_frame_material.emission = color
+
+
+# --- Survol --------------------------------------------------------------------
+
+## Distance entre la caméra et la carte soulevée (plus petit = plus grande à l'écran).
+const RAISE_DISTANCE: float = 2.8
+const RAISE_TIME: float = 0.16
+## Marge entre la carte soulevée et le bord de l'écran.
+const RAISE_MARGIN: float = 0.06
+
+## Place du texte des sigils : entre le nom et les stats.
+const DETAILS_TOP: float = -0.19
+const DETAILS_BOTTOM: float = 0.28
+## Tailles de texte essayées, de la plus lisible à la plus petite.
+const DETAILS_SIZES: Array[int] = [22, 20, 18, 16, 14, 12]
+
+
+func is_raised() -> bool:
+	return _raised
+
+
+## La carte se soulève de la table, face à la caméra, pour qu'on puisse la lire.
+func raise(camera: Camera3D) -> void:
+	if _raised or card == null:
+		return
+	_raised = true
+	_raise_target = _facing(camera)
+	_build_details()
+	_animate_raise(1.0)
+
+
+## La carte se repose sur la table.
+func lower() -> void:
+	if not _raised:
+		return
+	_raised = false
+	_clear_details()
+	_animate_raise(0.0)
+
+
+## Position face à la caméra, au-dessus de la carte, sans sortir de l'écran.
+func _facing(camera: Camera3D) -> Transform3D:
+	var eye: Transform3D = camera.global_transform
+	var local: Vector3 = eye.affine_inverse() * global_position
+	var at: Vector3 = local * (RAISE_DISTANCE / maxf(-local.z, 0.1))
+	var half_height: float = RAISE_DISTANCE * tan(deg_to_rad(camera.fov) / 2.0)
+	var screen: Vector2 = camera.get_viewport().get_visible_rect().size
+	var half_width: float = half_height * screen.x / maxf(screen.y, 1.0)
+	var limit := Vector2(half_width - WIDTH / 2.0 - RAISE_MARGIN, half_height - LENGTH / 2.0 - RAISE_MARGIN)
+	at.x = clampf(at.x, -limit.x, limit.x)
+	at.y = clampf(at.y, -limit.y, limit.y)
+	# Le dessus de la carte (+Y) regarde la caméra, le bas du texte (+Z) est vers le bas.
+	return eye * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), at)
+
+
+func _animate_raise(goal: float) -> void:
+	if _raise_tween != null and _raise_tween.is_valid():
+		_raise_tween.kill()
+	if instant:
+		_set_raise(goal)
+		return
+	_raise_tween = create_tween()
+	_raise_tween.tween_method(_set_raise, _raise_amount, goal, RAISE_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func _set_raise(amount: float) -> void:
+	_raise_amount = amount
+	# Près de la caméra, la carte n'est plus sous la lampe : elle s'éclaire un peu seule.
+	_body_material.emission_enabled = amount > 0.0
+	_body_material.emission = _body_material.albedo_color * Color(1.0, 0.92, 0.78)
+	_body_material.emission_energy_multiplier = 0.35 * amount
+	if amount <= 0.0:
+		_visual.transform = Transform3D.IDENTITY
+	else:
+		_visual.global_transform = global_transform.interpolate_with(_raise_target, amount)
+
+
+## Écrit chaque sigil avec son explication ; le texte rétrécit s'il y en a beaucoup.
+func _build_details() -> void:
+	_clear_details()
+	for label: Label3D in [_sigil_label, _graft_label, _state_label]:
+		label.visible = false
+	var dark: bool = card.data.is_strange
+	var soft: Color = Color(0.75, 0.7, 0.8) if dark else Color(0.27, 0.21, 0.16)
+	var strong: Color = TEXT_LIGHT if dark else TEXT_DARK
+	var gold: Color = TEXT_GRAFTED_ON_DARK if dark else TEXT_GRAFTED
+	# Chaque ligne : [texte, couleur, titre ?]
+	var lines: Array[Array] = []
+	if card.data.sacrifice_cost > 0:
+		lines.append([CardText.cost(card.data), soft, false])
+	for sigil_data: SigilData in card.data.sigils:
+		if sigil_data != null:
+			lines.append([sigil_data.display_name, gold if card.data.grafted_sigils.has(sigil_data) else strong, true])
+			lines.append([sigil_data.description, soft, false])
+	for note: String in CardText.notes(card):
+		lines.append([note, soft, false])
+	var room: float = DETAILS_BOTTOM - DETAILS_TOP
+	for font_size: int in DETAILS_SIZES:
+		if _details_height(lines, font_size) <= room or font_size == DETAILS_SIZES[-1]:
+			_write_details(lines, font_size)
+			return
+
+
+func _write_details(lines: Array[Array], font_size: int) -> void:
+	var z: float = DETAILS_TOP
+	for line: Array in lines:
+		var height: float = _line_height(line, font_size)
+		var label: Label3D = _make_label(Vector3(0, THICKNESS + 0.002, z + height / 2.0), _line_size(line, font_size), line[2])
+		label.reparent(_details, false)
+		label.text = line[0]
+		label.modulate = line[1]
+		label.outline_modulate = line[1]
+		z += height
+
+
+func _details_height(lines: Array[Array], font_size: int) -> float:
+	var total: float = 0.0
+	for line: Array in lines:
+		total += _line_height(line, font_size)
+	return total
+
+
+## Les titres (noms des sigils) sont un peu plus gros que les explications.
+func _line_size(line: Array, font_size: int) -> int:
+	return font_size + 6 if line[2] else font_size
+
+
+func _line_height(line: Array, font_size: int) -> float:
+	var width: float = _sigil_label.width
+	var size: Vector2 = ThemeDB.fallback_font.get_multiline_string_size(line[0], HORIZONTAL_ALIGNMENT_CENTER, width, _line_size(line, font_size))
+	return (size.y + 4.0) * _sigil_label.pixel_size
+
+
+func _clear_details() -> void:
+	for label: Node in _details.get_children():
+		_details.remove_child(label)
+		label.queue_free()
+	for label: Label3D in [_sigil_label, _graft_label, _state_label]:
+		label.visible = true
 
 
 # --- Animations ----------------------------------------------------------------
@@ -279,6 +422,10 @@ func sink_into_shadow(delay: float = 0.0) -> Tween:
 # --- Construction --------------------------------------------------------------
 
 func _build() -> void:
+	_visual = Node3D.new()
+	add_child(_visual)
+	_details = Node3D.new()
+	_visual.add_child(_details)
 	_body_material = StandardMaterial3D.new()
 	_body_material.albedo_color = COLOR_PLAYER
 	_body_material.roughness = 0.85
@@ -288,7 +435,7 @@ func _build() -> void:
 	box.material = _body_material
 	_body.mesh = box
 	_body.position.y = THICKNESS / 2.0
-	add_child(_body)
+	_visual.add_child(_body)
 
 	_frame_material = StandardMaterial3D.new()
 	_frame_material.emission_enabled = true
@@ -300,7 +447,7 @@ func _build() -> void:
 	_frame.mesh = plane
 	_frame.position.y = 0.002
 	_frame.visible = false
-	add_child(_frame)
+	_visual.add_child(_frame)
 
 	var top: float = THICKNESS + 0.002
 	_name_label = _make_label(Vector3(0, top, -0.3), 34, true)
@@ -324,7 +471,7 @@ func _build() -> void:
 	_badge.position = Vector3(-WIDTH / 2.0 + 0.07, THICKNESS + 0.006, -LENGTH / 2.0 + 0.07)
 	_badge.rotation_degrees.y = 45.0
 	_badge.visible = false
-	add_child(_badge)
+	_visual.add_child(_badge)
 
 	var area := Area3D.new()
 	var shape := CollisionShape3D.new()
@@ -356,7 +503,7 @@ func _make_label(at: Vector3, font_size: int, bold: bool) -> Label3D:
 	if bold:
 		label.outline_size = 2
 		label.outline_modulate = Color(0.12, 0.1, 0.08)
-	add_child(label)
+	_visual.add_child(label)
 	return label
 
 

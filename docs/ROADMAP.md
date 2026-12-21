@@ -52,7 +52,7 @@ Une étape = une session courte. Demande à Claude Code de faire un commit à la
 Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur découvre par lui-même.
 
 - [x] A. Règles et textes : hermine sacrifiable en combat, stat améliorée sans vert, « Fils du voisin », création parmi 3 cartes au hasard, hermine moins bavarde.
-- [ ] B. Survol : la carte **se soulève** de la table, sans aperçu zoomé à côté.
+- [x] B. Survol : la carte **se soulève** de la table, sans aperçu zoomé à côté.
 - [ ] C. Boutons Piocher, Fin du tour, etc. **intégrés à la table**.
 - [ ] D. Autel sans menu : cliquer une carte la retire de l'autel, bouton de validation sous la flèche, bouton « partir » sur la table.
 - [ ] E. Boutique sans menu, plus belle, bouton « partir » sur la table.

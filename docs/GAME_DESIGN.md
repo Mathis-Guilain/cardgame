@@ -179,7 +179,7 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 - Une stat améliorée à l'établi **reste normale** : le vert est réservé aux bonus reçus **pendant un combat** (Mathis, après partie complète).
 - Sur le plateau, une **attaque augmentée par une carte voisine** (ex. Chef de bande) s'affiche **en vert**, une attaque baissée par une carte adverse (ex. Berceuse) **en rouge** (affichage seulement, Mathis).
 - **Boutique sur la table** (Mathis, après test) : les cartes à vendre et l'Ordure dorée sont posées sur un comptoir, chacune avec une étiquette de prix ; un clic achète. « Retirer une carte » est une **poubelle** : un clic étale le deck sur la table, on choisit la carte, un nouveau clic sur la poubelle la jette.
-- **Grand aperçu au survol** de n'importe quelle carte du jeu : nom, coût, chaque sigil avec son explication, stats en gros (en vert ou en rouge si elles changent), améliorations et états.
+- **Survol d'une carte** (Mathis, après partie complète) : la carte **se soulève de la table** vers la caméra, sans deuxième carte à côté. Chaque sigil y est écrit avec son explication. Pendant une animation, les cartes restent posées.
 - **Deck et défausse** : un clic sur la pile étale ses cartes sur un tapis (regroupées, ordre de pioche caché).
 
 ### Garantie « un autel et une amélioration avant le boss »

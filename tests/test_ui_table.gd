@@ -539,7 +539,14 @@ func test_shop_on_the_table() -> void:
 	table.queue_free()
 
 
-func test_hovering_a_card_shows_a_big_preview() -> void:
+func detail_texts(node: Card3D) -> Array[String]:
+	var texts: Array[String] = []
+	for label: Node in node._details.get_children():
+		texts.append((label as Label3D).text)
+	return texts
+
+
+func test_hovered_card_rises_from_the_table() -> void:
 	var table := open_table()
 	var board: Board = table.combat.board
 	var goblin := CardInstance.new(load("res://data/cards/goblin.tres") as CardData)
@@ -547,21 +554,50 @@ func test_hovering_a_card_shows_a_big_preview() -> void:
 	board.place_card(P, 1, goblin)
 	board.place_card(P, 2, leader)
 	table._sync()
-	var preview: CardPreview = table._tooltip
-	check(not preview.visible, "rien au départ")
-	table._on_card_hovered(table._nodes[leader], true)
-	check(preview.visible, "survol : l'aperçu s'affiche")
-	check_eq(preview._name_label.text, leader.data.display_name, "le nom")
-	var found: bool = false
-	for label: Node in preview._sigils_box.get_children():
-		if (label as Label).text == leader.data.sigils[0].description:
-			found = true
-	check(found, "la description du sigil")
-	table._on_card_hovered(table._nodes[goblin], true)
-	check_eq(preview._attack_label.text, "ATK %d" % (goblin.attack + 1), "l'attaque effective (Chef de bande)")
-	check_eq(preview._attack_label.get_theme_color("font_color"), CardPreview.TEXT_GREEN, "en vert")
-	table._on_card_hovered(table._nodes[goblin], false)
-	check(not preview.visible, "la souris part : l'aperçu disparaît")
+	var node: Card3D = table._nodes[leader]
+	var other: Card3D = table._nodes[goblin]
+	var on_table: Vector3 = node._visual.global_position
+	table._on_card_hovered(node, true)
+	check(node.is_raised(), "survol : la carte se soulève")
+	check(node._visual.global_position.y > on_table.y + 1.0, "bien au-dessus de la table")
+	check(node.global_position.is_equal_approx(on_table), "sa zone sensible reste sur la table")
+	check(detail_texts(node).has(leader.data.sigils[0].description), "l'explication du sigil est écrite dessus")
+	table._on_card_hovered(other, true)
+	table._on_card_hovered(node, false)
+	check(other.is_raised() and not node.is_raised(), "une seule carte soulevée à la fois")
+	check_eq(node._visual.global_position, on_table, "l'autre s'est reposée")
+	check(node._sigil_label.visible and detail_texts(node).is_empty(), "avec son texte normal")
+	table._busy = true
+	table._update_raised_card()
+	check(not other.is_raised(), "pendant une animation, tout reste sur la table")
+	table._busy = false
+	table._update_raised_card()
+	check(other.is_raised(), "puis elle se soulève à nouveau")
+	table.input.mode = PlayInput.Mode.CHOOSE_SACRIFICES
+	table._update_raised_card()
+	check(not other.is_raised(), "pendant le choix d'un couloir, rien ne cache la table")
+	table.input.mode = PlayInput.Mode.NONE
+	table._update_raised_card()
+	table._on_card_hovered(other, false)
+	check(not other.is_raised(), "la souris part : la carte se repose")
+	table.queue_free()
+
+
+func test_raised_card_text_always_fits() -> void:
+	var table := open_table()
+	var card := CardData.new()
+	card.display_name = "Trois sigils"
+	card.sacrifice_cost = 2
+	card.attack_bonus = 1
+	for id: String in ["uncontrollable", "whirlwind", "lullaby"]:
+		card.sigils.append(load("res://data/sigils/%s.tres" % id) as SigilData)
+	var node := Card3D.new()
+	node.instant = true
+	table.add_child(node)
+	node.show_card(CardInstance.new(card), P, false, 1)
+	node.raise(table._camera)
+	var last := node._details.get_child(-1) as Label3D
+	check(last.position.z < Card3D.DETAILS_BOTTOM, "trois sigils tiennent au-dessus des stats")
 	table.queue_free()
 
 
