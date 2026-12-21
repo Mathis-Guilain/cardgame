@@ -618,3 +618,75 @@ func test_lullaby_effect_ends_when_it_dies() -> void:
 	board.place_card(E, 1, make_card(3, 5))
 	board.remove_card(P, 1)
 	check_eq(board.attack_of(E, 1), 3, "Berceuse partie : attaque normale")
+
+
+# --- Bagarreur -----------------------------------------------------------------
+
+func test_brawler_gains_attack_when_it_hits_a_card() -> void:
+	var board := Board.new()
+	var brawler := make_card(1, 5, ["brawler"])
+	var target := make_card(0, 9)
+	board.place_card(P, 0, brawler)
+	board.place_card(E, 0, target)
+	board.resolve_attacks(P)
+	check_eq(target.health, 8, "le premier coup part avec l'attaque de départ")
+	check_eq(brawler.attack, 2, "+1 après avoir touché une carte")
+	board.resolve_attacks(P)
+	check_eq(target.health, 6, "le deuxième coup est plus fort")
+	check_eq(brawler.attack, 3, "le bonus s'ajoute à chaque fois")
+	check_eq(brawler.data.attack, 1, "la carte du deck ne change pas")
+
+
+func test_brawler_gains_nothing_on_the_balance() -> void:
+	var board := Board.new()
+	var brawler := make_card(2, 5, ["brawler"])
+	board.place_card(P, 0, brawler)
+	board.resolve_attacks(P)
+	check_eq(board.balance.value, 2, "il tape dans la balance")
+	check_eq(brawler.attack, 2, "pas de bonus")
+
+
+func test_brawler_gains_attack_even_when_the_target_dies() -> void:
+	var board := Board.new()
+	var brawler := make_card(3, 5, ["brawler"])
+	board.place_card(P, 0, brawler)
+	board.place_card(E, 0, make_card(0, 1))
+	board.resolve_attacks(P)
+	check_eq(brawler.attack, 4, "+1 même si la cible meurt")
+	check_eq(board.balance.value, 2, "les dégâts en trop ne comptent pas le bonus")
+
+
+func test_brawler_killed_by_spiteful_gains_nothing() -> void:
+	var board := Board.new()
+	var brawler := make_card(3, 2, ["brawler"])
+	board.place_card(P, 0, brawler)
+	board.place_card(E, 0, make_card(0, 9, ["spiteful"]))
+	board.resolve_attacks(P)
+	check(board.is_lane_free(P, 0), "il meurt du renvoi")
+	check_eq(brawler.attack, 3, "pas de bonus")
+
+
+# --- Susceptible ---------------------------------------------------------------
+
+func test_touchy_gains_attack_when_hit_and_alive() -> void:
+	var board := Board.new()
+	var touchy := make_card(1, 5, ["touchy"])
+	board.place_card(P, 0, touchy)
+	board.place_card(E, 0, make_card(2, 9))
+	board.resolve_attacks(E)
+	check_eq(touchy.health, 3, "elle prend les dégâts")
+	check_eq(touchy.attack, 2, "+1 parce qu'on l'a tapée")
+	board.resolve_attacks(E)
+	check_eq(touchy.attack, 3, "encore +1")
+	board.resolve_attacks(P)
+	check_eq(touchy.attack, 3, "rien quand c'est elle qui tape")
+
+
+func test_touchy_gains_nothing_when_it_dies() -> void:
+	var board := Board.new()
+	var touchy := make_card(1, 2, ["touchy"])
+	board.place_card(P, 0, touchy)
+	board.place_card(E, 0, make_card(2, 9))
+	board.resolve_attacks(E)
+	check(board.is_lane_free(P, 0), "elle meurt")
+	check_eq(touchy.attack, 1, "pas de bonus")

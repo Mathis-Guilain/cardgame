@@ -61,6 +61,14 @@ func heal(amount: int) -> int:
 	return health - before
 
 
+## La carte quitte la défausse pour la pioche : elle retrouve ses PV et n'est plus gelée.
+## Elle garde l'attaque gagnée (Bagarreur, Susceptible), qui dure tout le combat.
+func restore() -> void:
+	health = max_health
+	frozen_phases = 0
+	hidden = false
+
+
 func is_dead() -> bool:
 	return health <= 0
 

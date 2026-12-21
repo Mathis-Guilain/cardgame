@@ -133,6 +133,17 @@ func test_draw_returns_null_when_everything_is_empty() -> void:
 	check_eq(cards.hand.size(), 1, "la main n'a pas changé")
 
 
+func test_dead_card_drawn_again_is_healthy() -> void:
+	var cards := CombatDeck.new(DeckData.new(), load("res://data/cards/trash.tres") as CardData)
+	var card := CardInstance.new(load("res://data/cards/pan_knight.tres") as CardData)
+	card.take_damage(99)
+	card.frozen_phases = 1
+	cards.discard(card)
+	check(cards.draw_from_deck() == card, "la même carte est repiochée")
+	check_eq(card.health, card.max_health, "elle revient avec tous ses PV")
+	check_eq(card.frozen_phases, 0, "et n'est plus gelée")
+
+
 func test_trash_disappears_instead_of_discard() -> void:
 	var cards := CombatDeck.new(small_deck(3), trash(), seeded_rng())
 	var junk := cards.draw_trash()

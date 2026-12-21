@@ -41,22 +41,19 @@ func test_all_cards_with_strange_names() -> void:
 		check(data.strange_name != "", "%s a un nom étrange" % data.display_name)
 
 
-func test_old_man_places_strange_copy_of_player_card_on_turn_two() -> void:
+func test_old_man_places_strange_copy_of_player_card_on_turn_one() -> void:
 	var deck := DeckData.new()
 	for i: int in 10:
 		deck.cards.append(load(KNIGHT) as CardData)
 	var combat := Combat.new(deck, load(TRASH) as CardData, null, load(OLD_MAN) as EnemyPlan)
 	combat.start()
+	check_eq(combat.board.cards_of(E).size(), 3, "trois cartes au départ")
 	combat.draw_turn()
-	combat.end_turn()  # pendant ce tour, l'ennemi pose ses cartes du tour 1 ; puis tour 2
-	var strange_seen: bool = false
-	combat.draw_turn()
-	combat.end_turn()  # l'ennemi pose ses cartes du tour 2
-	for card: CardInstance in combat.board.cards_of(E):
-		if card.data.is_strange:
-			strange_seen = true
-			check_eq(card.data.display_name, "Chevalier sans visage", "copie d'une carte du joueur")
-	check(strange_seen or combat.phase == Combat.Phase.ENDED, "une carte étrange est posée au tour 2")
+	combat.end_turn()  # l'ennemi pose ses cartes du tour 1
+	var strange: Array = combat.board.cards_of(E).filter(func(card: CardInstance) -> bool: return card.data.is_strange)
+	check_eq(strange.size(), 1, "une carte étrange dès la fin du tour 1")
+	if not strange.is_empty():
+		check_eq(strange[0].data.display_name, "Chevalier sans visage", "copie d'une carte du joueur")
 
 
 func test_strange_copy_remembers_its_original() -> void:

@@ -20,13 +20,13 @@ card = ExtResource("3_pan_knight")
 
 [sub_resource type="Resource" id="placement_2"]
 script = ExtResource("2_placement")
-turn = 1
+turn = 0
 lane = 1
 card = ExtResource("3_little_mage")
 
 [sub_resource type="Resource" id="placement_3"]
 script = ExtResource("2_placement")
-turn = 2
+turn = 1
 lane = 3
 strange_copy = true
 

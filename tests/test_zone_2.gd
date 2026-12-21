@@ -44,9 +44,9 @@ func test_zone_2_cards_match_the_design() -> void:
 		"sergeant_bolt": [1, 3, 1, &"gang_leader", 0],
 		"neighbors_cat": [2, 2, 1, &"snooper", 0],
 		"neighbor": [2, 3, 1, &"daddys_boy", 0],
-		"mechanic": [3, 2, 2, &"", 0],
+		"mechanic": [3, 2, 2, &"brawler", 0],
 		"furious_mechanic": [4, 3, 2, &"uncontrollable", 0],
-		"wrench": [2, 2, 0, &"", 3],
+		"wrench": [2, 2, 0, &"brawler", 3],
 		"tape_roll": [0, 5, 0, &"human_shield", 3],
 		"flashlight": [1, 2, 0, &"snooper", 3],
 		"screw_jar": [1, 3, 1, &"stingy", 4],
@@ -329,3 +329,12 @@ func test_keep_one_enemy_after_the_car() -> void:
 	check_eq(run.stage, ZoneRun.Stage.ZONE_DONE, "zone terminée")
 	var copy: ZoneRun = SaveGame.from_dict(SaveGame.to_dict(run, {}))
 	check_eq(copy.left_behind.size(), 2, "les deux autres sont retenus, même sauvegardés")
+
+
+func test_every_zone_2_opponent_starts_with_two_cards() -> void:
+	var files: Array = Array(DirAccess.get_files_at("res://data/enemies")).filter(func(f: String) -> bool: return f.begins_with("zone2_") and f.ends_with(".tres"))
+	check_eq(files.size(), 6, "5 combats et la voiture")
+	for file_name: String in files:
+		var plan := load("res://data/enemies/" + file_name) as EnemyPlan
+		var at_start: int = plan.placements.filter(func(p: EnemyPlacement) -> bool: return p.turn == 0).size()
+		check(at_start >= 2 and at_start <= 3, "%s : %d cartes au départ (la Boîte à outils a une place)" % [file_name, at_start])

@@ -103,7 +103,7 @@ func show_card(card_instance: CardInstance, card_side: int, is_trash: bool, atta
 	_show_art(card.data)
 	_set_text_color(TEXT_LIGHT if card.data.is_strange else TEXT_DARK)
 	_show_modifications(card.data, card.data.is_strange)
-	_show_attack_change(attack - card.attack, card.data.is_strange)
+	_show_attack_change(attack - card.data.attack, card.data.is_strange)
 	if is_trash:
 		_body_material.albedo_color = COLOR_TRASH
 	elif card.data.is_strange:
@@ -430,6 +430,15 @@ func shake(flash_color: Color = Color(1, 0.3, 0.3)) -> Tween:
 	return tween
 
 
+## Le chiffre de l'attaque grossit puis revient (elle vient d'augmenter).
+func pop_attack() -> void:
+	if instant:
+		return
+	var tween: Tween = _attack_label.create_tween()
+	tween.tween_property(_attack_label, "scale", Vector3.ONE * 1.8, Tempo.of(0.1)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_attack_label, "scale", Vector3.ONE, Tempo.of(0.2))
+
+
 ## Mort : la carte s'enfonce, rétrécit, puis disparaît.
 func die() -> Tween:
 	if instant:
@@ -517,7 +526,7 @@ func _show_modifications(data: CardData, dark: bool) -> void:
 	_badge.visible = data.is_modified()
 
 
-## Attaque changée par les cartes voisines (ex. Chef de bande) : en vert si elle
+## Attaque changée pendant le combat (ex. Chef de bande, Bagarreur) : en vert si elle
 ## monte, en rouge si elle baisse (ex. Berceuse en face).
 func _show_attack_change(change: int, dark: bool) -> void:
 	if change == 0:

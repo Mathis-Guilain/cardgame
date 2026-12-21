@@ -1,6 +1,8 @@
 [gd_resource type="Resource" script_class="CardData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="2_sigil_script"]
+[ext_resource type="Resource" path="res://data/sigils/touchy.tres" id="3_sigil"]
 
 [resource]
 script = ExtResource("1_script")
@@ -9,5 +11,6 @@ display_name = "Grand frère costaud"
 attack = 3
 health = 2
 sacrifice_cost = 2
+sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_sigil")])
 price = 4
 strange_name = "Grand frère parti"

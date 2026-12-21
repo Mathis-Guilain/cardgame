@@ -52,6 +52,11 @@ func on_hit_by_attack(_board: Board, _card: CardInstance, _side: int, _lane: int
 	pass
 
 
+## L'attaque de la carte vient de toucher une carte adverse (pas la balance).
+func on_struck_card(_board: Board, _card: CardInstance, _side: int, _lane: int, _target: CardInstance) -> void:
+	pass
+
+
 ## Couloir (du camp adverse) que la carte attaque. Par défaut : celui d'en face.
 func choose_target_lane(_board: Board, _card: CardInstance, _side: int, lane: int) -> int:
 	return lane

@@ -15,33 +15,33 @@ card = ExtResource("3_mechanic")
 
 [sub_resource type="Resource" id="placement_1"]
 script = ExtResource("2_placement")
-turn = 1
+turn = 0
 lane = 0
 card = ExtResource("3_ice_cream_seller")
 corrupted = true
 
 [sub_resource type="Resource" id="placement_2"]
 script = ExtResource("2_placement")
-turn = 2
+turn = 1
 lane = 3
 card = ExtResource("3_neighbors_cat")
 
 [sub_resource type="Resource" id="placement_3"]
 script = ExtResource("2_placement")
-turn = 3
+turn = 2
 lane = 1
 card = ExtResource("3_mechanic")
 
 [sub_resource type="Resource" id="placement_4"]
 script = ExtResource("2_placement")
-turn = 5
+turn = 4
 lane = 2
 card = ExtResource("3_grumpy_grandpa")
 corrupted = true
 
 [sub_resource type="Resource" id="placement_5"]
 script = ExtResource("2_placement")
-turn = 7
+turn = 6
 lane = 3
 card = ExtResource("3_mechanic")
 

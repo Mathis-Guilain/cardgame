@@ -42,6 +42,8 @@ func _init(combat: Combat) -> void:
 		add("%s meurt" % card.data.display_name))
 	board.card_healed.connect(func(_side: int, _lane: int, card: CardInstance, amount: int) -> void:
 		add("%s est soigné(e) : +%d PV" % [card.data.display_name, amount]))
+	board.attack_raised.connect(func(_side: int, _lane: int, card: CardInstance, amount: int) -> void:
+		add("%s s'énerve : +%d attaque" % [card.data.display_name, amount]))
 	board.card_frozen.connect(func(_side: int, _lane: int, card: CardInstance) -> void:
 		add("%s est gelé(e)" % card.data.display_name))
 	board.card_moved.connect(func(_side: int, _from: int, to_lane: int, card: CardInstance) -> void:

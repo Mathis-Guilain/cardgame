@@ -17,39 +17,39 @@ card = ExtResource("3_mechanic")
 
 [sub_resource type="Resource" id="placement_1"]
 script = ExtResource("2_placement")
-turn = 1
+turn = 0
 lane = 2
 card = ExtResource("3_neighbors_cat")
 
 [sub_resource type="Resource" id="placement_2"]
 script = ExtResource("2_placement")
-turn = 2
+turn = 1
 lane = 3
 card = ExtResource("3_furious_mechanic")
 
 [sub_resource type="Resource" id="placement_3"]
 script = ExtResource("2_placement")
-turn = 4
+turn = 3
 lane = 1
 card = ExtResource("3_grumpy_grandpa")
 corrupted = true
 
 [sub_resource type="Resource" id="placement_4"]
 script = ExtResource("2_placement")
-turn = 5
+turn = 4
 lane = 0
 card = ExtResource("3_neighbor")
 
 [sub_resource type="Resource" id="placement_5"]
 script = ExtResource("2_placement")
-turn = 6
+turn = 5
 lane = 2
 card = ExtResource("3_big_brother")
 corrupted = true
 
 [sub_resource type="Resource" id="placement_6"]
 script = ExtResource("2_placement")
-turn = 8
+turn = 7
 lane = 3
 card = ExtResource("3_furious_mechanic")
 

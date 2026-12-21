@@ -388,6 +388,14 @@ func _ready() -> void:
 		_run_queue()
 		instant = false
 		_on_continue_pressed()
+	elif args.has("--demo-sigils"):
+		# Bagarreur et Susceptible déjà posés, face à des cartes : il suffit de finir le tour.
+		var cards_shown: Array = [[P, 1, "mechanic"], [P, 2, "big_brother"], [E, 1, "tape_roll"], [E, 2, "goblin"]]
+		for entry: Array in cards_shown:
+			combat.board.remove_card(entry[0], entry[1])
+			combat.board.place_card(entry[0], entry[1], CardInstance.new(load("res://data/cards/%s.tres" % entry[2]) as CardData))
+		_run_queue()
+		instant = false
 	elif args.has("--demo-pile"):
 		# Capture d'écran : la fenêtre du deck, au début du premier combat.
 		open_pile("deck")
@@ -1748,6 +1756,7 @@ func _connect_engine_signals() -> void:
 	board.direct_damage.connect(_on_direct_damage)
 	board.card_died.connect(_on_card_died)
 	board.card_healed.connect(_on_card_healed)
+	board.attack_raised.connect(_on_attack_raised)
 	board.card_frozen.connect(_on_card_frozen)
 	board.balance.changed.connect(_on_balance_changed)
 	combat.combat_ended.connect(_on_combat_ended)
@@ -2035,6 +2044,20 @@ func _on_card_healed(side: int, lane: int, card: CardInstance, _amount: int) -> 
 		node.show_card(card, side, combat.player_cards.is_trash(card), attack, health)
 		node.shake(Color(0.5, 1.0, 0.5))
 		return 0.3)
+
+
+## Bagarreur, Susceptible : l'attaque monte, avec un éclair orange.
+func _on_attack_raised(side: int, lane: int, card: CardInstance, _amount: int) -> void:
+	var attack: int = combat.board.attack_of(side, lane)
+	var health: int = card.health
+	_queue.append(func() -> float:
+		var node: Card3D = _nodes.get(card)
+		if node == null:
+			return 0.0
+		node.show_card(card, side, combat.player_cards.is_trash(card), attack, health)
+		node.shake(Color(1.0, 0.65, 0.2))
+		node.pop_attack()
+		return 0.35)
 
 
 func _on_card_frozen(_side: int, _lane: int, card: CardInstance) -> void:

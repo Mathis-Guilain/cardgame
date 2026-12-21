@@ -25,6 +25,7 @@ signal card_moved(side: int, from_lane: int, to_lane: int, card: CardInstance)
 signal card_attacked(side: int, lane: int, attacker: CardInstance, target: CardInstance, damage: int)
 signal attack_redirected(side: int, from_lane: int, shield_lane: int)
 signal card_healed(side: int, lane: int, card: CardInstance, amount: int)
+signal attack_raised(side: int, lane: int, card: CardInstance, amount: int)
 signal card_damaged(side: int, lane: int, card: CardInstance, amount: int)
 signal card_frozen(side: int, lane: int, card: CardInstance)
 signal card_died(side: int, lane: int, card: CardInstance)
@@ -126,6 +127,15 @@ func heal_card(side: int, lane: int, amount: int) -> void:
 	var healed: int = card.heal(amount)
 	if healed > 0:
 		card_healed.emit(side, lane, card, healed)
+
+
+## Augmente l'attaque de la carte du couloir `lane` jusqu'à la fin du combat.
+func raise_attack(side: int, lane: int, amount: int) -> void:
+	var card: CardInstance = get_card(side, lane)
+	if card == null or amount <= 0:
+		return
+	card.attack += amount
+	attack_raised.emit(side, lane, card, amount)
 
 
 ## Toutes les cartes posées par ce camp, de gauche à droite.
@@ -293,6 +303,7 @@ func _strike(side: int, lane: int, attacker: CardInstance, target_lane: int, dam
 			_damage_balance(side, lane, overflow)
 	for sigil: Sigil in target.sigils:
 		sigil.on_hit_by_attack(self, target, defender_side, target_lane, attacker, lane, damage)
+	_after_strike(side, attacker, target)
 
 
 ## Frappe secondaire : ne touche qu'une carte visible. Couloir vide ou carte Planqué
@@ -308,6 +319,16 @@ func _strike_card_only(side: int, lane: int, attacker: CardInstance, target_lane
 		_kill(defender_side, target_lane, target)
 	for sigil: Sigil in target.sigils:
 		sigil.on_hit_by_attack(self, target, defender_side, target_lane, attacker, lane, damage)
+	_after_strike(side, attacker, target)
+
+
+## Sigils de l'attaquant après avoir touché une carte (Bagarreur), s'il a survécu.
+func _after_strike(side: int, attacker: CardInstance, target: CardInstance) -> void:
+	var lane: int = lane_of(side, attacker)
+	if lane == -1:
+		return
+	for sigil: Sigil in attacker.sigils:
+		sigil.on_struck_card(self, attacker, side, lane, target)
 
 
 ## Retire une carte morte, prévient l'affichage, puis déclenche ses sigils de mort.

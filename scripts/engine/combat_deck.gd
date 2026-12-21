@@ -89,6 +89,8 @@ func is_trash(card: CardInstance) -> bool:
 func _reshuffle_discard() -> void:
 	if discard_pile.is_empty():
 		return
+	for card: CardInstance in discard_pile:
+		card.restore()
 	draw_pile.append_array(discard_pile)
 	discard_pile.clear()
 	_shuffle(draw_pile)

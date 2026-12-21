@@ -28,7 +28,7 @@ Histoire : un vieux monsieur a perdu un enfant et a essayé de le mettre dans un
 - Pioche : à chaque tour, **1 carte du deck ET 1 Ordure** (décision de Mathis après le premier test : le choix « deck ou Ordure » rendait le jeu trop dur). Si le deck et la défausse sont vides, seulement l'Ordure. Certains sigils peuvent faire piocher des cartes en plus.
   - On pioche **aussi au tour 1**, en plus de la main de départ.
 - ~~Défausser sa main en sacrifiant une carte~~ : **retiré** (Mathis, après test : il n'aimait pas cette option).
-- Si la pioche est vide, la défausse est mélangée et devient la pioche.
+- Si la pioche est vide, la défausse est mélangée et devient la pioche. Les cartes y retrouvent tous leurs PV.
 - Pendant un combat, les cartes **mortes ou sacrifiées vont dans la défausse**. Après le combat, le deck revient **intact**.
 
 ### Tour
@@ -114,8 +114,8 @@ Se pioche dans la pile d'Ordures (illimitée), ne fait pas partie du deck. Une O
 | Tourbillon | Tornade : attaque normalement le couloir visé, puis frappe aussi les cartes des deux couloirs voisins avec la même force. Les frappes sur les voisins ne touchent que des cartes : couloir vide ou carte Planqué = rien, et pas de dégâts en trop dans la balance (choix provisoire de Claude) |
 | Berceuse | Apaise : tant qu'elle est en vie, les cartes ennemies en face d'elle et de ses deux voisines ont −1 d'attaque (jamais sous 0). Plusieurs Berceuses se cumulent |
 | Incontrôlable | Attaque le couloir en face ou un couloir voisin, au hasard (chances égales ; au bord, 2 choix seulement). Réservé aux cartes agressives les plus fortes (première : Mécano furieux) |
-| Bagarreur | Chaque fois que son attaque touche une **carte**, il gagne +1 d'attaque jusqu'à la fin du combat (pas quand il tape dans la balance), Mathis. *Pas encore codé* |
-| Susceptible | Chaque fois qu'elle est touchée par une attaque et qu'elle survit, la carte gagne +1 d'attaque jusqu'à la fin du combat, Mathis. *Pas encore codé* |
+| Bagarreur | Chaque fois que son attaque touche une **carte**, il gagne +1 d'attaque jusqu'à la fin du combat (pas quand il tape dans la balance), Mathis. |
+| Susceptible | Chaque fois qu'elle est touchée par une attaque et qu'elle survit, la carte gagne +1 d'attaque jusqu'à la fin du combat, Mathis. |
 
 Précisions de mise en œuvre :
 - **Planqué**, côté ennemi : une carte ennemie posée pendant la phase de l'ennemi reste planquée jusqu'au début de la phase d'attaque suivante de l'ennemi, pour qu'elle soit protégée pendant une attaque du joueur (sinon le sigil ne servirait à rien chez l'ennemi). Côté joueur, cela revient bien au « tour où elle est posée ».
@@ -246,14 +246,14 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 | Sergent Boulon (allié) | 1/3 | 1 | Chef de bande |
 | Chat du voisin | 2/2 | 1 | Fouineur |
 | Voisin | 2/3 | 1 | Fils à papa |
-| Mécano | 3/2 | 2 | — |
+| Mécano | 3/2 | 2 | Bagarreur |
 | Mécano furieux | 4/3 | 2 | Incontrôlable |
 
 Le chat, le voisin et le mécano sont les **ennemis** de la zone : ils ne sont **pas** vendus à la boutique ni dans les coffres (sinon le choix « 1 carte sur 3 » après la voiture perdrait son intérêt). La boutique et les coffres de la zone 2 ont **d'autres cartes** (brouillon de Claude validé par Mathis) : des objets du garage qui prennent vie.
 
 | Carte | Attaque/PV | Coût | Sigil | Prix (bonbons) |
 |---|---|---|---|---|
-| Clé à molette | 2/2 | 0 | — | 3 |
+| Clé à molette | 2/2 | 0 | Bagarreur | 3 |
 | Rouleau de scotch | 0/5 | 0 | Bouclier humain | 3 |
 | Lampe torche | 1/2 | 0 | Fouineur | 3 |
 | Bocal de vis | 1/3 | 1 | Radin | 4 |
@@ -266,6 +266,8 @@ Le chat, le voisin et le mécano sont les **ennemis** de la zone : ils ne sont *
 Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le voisin », « Le mécano », « Le voisin et son chat », « Le mécano furieux », puis « La voiture ». Les cartes corrompues arrivent **déjà transformées** (elles ne mutent pas sous les yeux du joueur, contrairement aux copies du vieux monsieur).
 
 **Passage de la zone 1 à la zone 2** : animation de la porte du garage qui s'ouvre (plus tard). En attendant : un écran noir avec un texte (la porte du garage grince…), puis la zone 2.
+
+**Difficulté** (Mathis, 2e partie : « un peu trop facile ») : chaque adversaire de la zone commence avec 2 ou 3 cartes, et ses renforts arrivent un tour plus tôt qu'avant.
 
 **Obstacle « Boîte à outils »** : au début de chaque combat de la zone 2, une Boîte à outils est posée dans un couloir libre **côté ennemi**, au hasard. Elle se comporte comme une carte à **0 ATK, 3 PV** : elle n'attaque pas, prend les coups dans son couloir à la place de la balance et disparaît à 0 PV. Elle ne peut être ni sacrifiée ni déplacée.
 
@@ -284,13 +286,13 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 | Caïd de la cour de récré | 1/2 | 1 | Chef de bande | 3 |
 | Papy rouspéteur | 1/3 | 1 | Rancunier | 3 |
 | Ballon perdu | 1/1 | 1 | Fantôme | 3 |
-| Grand frère costaud | 3/2 | 2 | — | 4 |
+| Grand frère costaud | 3/2 | 2 | Susceptible | 4 |
 
 **Bonbons** (Mathis, après test) : **aucun bonbon fixe** par victoire. On ne gagne que l'écart au-delà de 7 et les bonbons des Radin. Vaut pour toutes les zones.
 
 **Boutique de la zone 1** : tenue par **l'enfant marchand** (Mathis). Elle fonctionne comme la boutique des autres zones (voir « Boutique »). Il n'y a plus de marchand séparé ni d'échange.
 
-**Vieux monsieur (mini-boss)** : plus coriace (Mathis) : il commence avec deux Chevaliers à la casserole qui bloquent. Il pose ensuite des cartes normales. À partir du **tour 2** (changement de Mathis : plus tôt, pour qu'on ne les rate pas), il pose des **copies étranges** de cartes du deck du joueur, choisies au hasard (jamais l'hermine) : **+1 ATK et +1 PV**, mêmes sigils, un nom plus inquiétant (ex. « Chevalier sans visage ») et une couleur sombre. Chaque carte étrange **arrive d'abord sous l'apparence de la carte normale**, puis **mute** sous les yeux du joueur (Mathis). La **première** mute plus lentement et de façon plus marquée, la lumière baisse et une réplique sombre s'affiche ; les suivantes mutent plus vite (choix de Claude, à confirmer).
+**Vieux monsieur (mini-boss)** : plus coriace (Mathis) : il commence avec **3 cartes** : deux Chevaliers à la casserole qui bloquent et un Petit mage. Dès la fin du **tour 1** (changement de Mathis : plus tôt, pour qu'on ne les rate pas), il pose des **copies étranges** de cartes du deck du joueur, choisies au hasard (jamais l'hermine) : **+1 ATK et +1 PV**, mêmes sigils, un nom plus inquiétant (ex. « Chevalier sans visage ») et une couleur sombre. Chaque carte étrange **arrive d'abord sous l'apparence de la carte normale**, puis **mute** sous les yeux du joueur (Mathis). La **première** mute plus lentement et de façon plus marquée, la lumière baisse et une réplique sombre s'affiche ; les suivantes mutent plus vite (choix de Claude, à confirmer).
 
 **Balance** (Mathis) : elle ne bouge pas à chaque coup ; elle est mise à jour à la fin de l'attaque du joueur et à la fin du tour de l'adversaire, avec une animation marquée (le fléau oscille, le chiffre grossit, l'écart du tour s'affiche). Les règles ne changent pas : la vérification de victoire se fait toujours à ces deux moments. Après test (Mathis) : la caméra **zoome sur la balance** pendant qu'elle bouge, puis revient ; chaque camp a son plateau (ennemi au fond, joueur devant, sans étiquette) et y reçoit **un bonbon par point marqué** ; on ne retire jamais de bonbon quand l'autre camp marque, et le fléau penche selon l'écart. Les bonbons ont une **vraie physique** (Mathis) : ils tombent, s'entassent, et ceux qui débordent **roulent sur la table** (affichage seulement). Après chaque combat, les plateaux **basculent et se vident**. Le chiffre est remplacé par un **cadran à aiguille** au sommet de la balance : l'aiguille part du centre et s'approche d'une **zone rouge** à chaque bout (±7).
 

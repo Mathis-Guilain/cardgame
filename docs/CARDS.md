@@ -32,7 +32,7 @@ Le deck de départ fait 15 cartes : à composer avec ces 6 modèles (doublons au
 |---|---|---|---|
 | 2 | Chat du voisin | 2/2, coût 1 | Fouineur |
 | 2 | Voisin | 2/3, coût 1 | Fils à papa |
-| 2 | Mécano | 3/2, coût 2 | — |
+| 2 | Mécano | 3/2, coût 2 | Bagarreur |
 | 2 | Mécano furieux (version forte) | 4/3, coût 2 | Incontrôlable |
 | 3 | Hérisson | ? | ? |
 | 3 | Oiseau | ? | ? |
