@@ -493,12 +493,12 @@ func test_two_paths_show_the_events() -> void:
 	var table := open_table()
 	force_end(table, true)
 	check(table._paths.visible and table._paths.active, "les deux chemins s'ouvrent")
-	check(not table._camera.transform.is_equal_approx(table._camera_home), "la caméra a quitté la table")
 	check(table._paths.find_children("*", "Label3D", true, false).is_empty(), "aucun texte")
 	var wanted: int = table.run.event_choices[1]
 	table._paths.hover(0)
 	table._paths.hover(1)
 	check(table._paths._spots[1].light_energy > table._paths._spots[0].light_energy, "seul le chemin survolé s'éclaire")
+	check(table._camera.transform.is_equal_approx(table._camera_home), "la caméra reste sur la table")
 	table._paths.pick(1)
 	check(not table._paths.visible, "le décor disparaît")
 	check(table._camera.transform.is_equal_approx(table._camera_home), "la caméra revient à la table")

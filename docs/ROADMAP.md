@@ -66,7 +66,7 @@ Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur dé
 ## Étape 6 ter — Retours de Mathis après la 2e partie complète
 
 - [x] K. **Cartes prêtes pour les dessins** : coût en têtes de mort, chiffres seuls, explication des sigils au survol. Établi et création de carte : la stat à choisir est surélevée. Prix en logos de bonbons.
-- [ ] L. **Deux chemins posés sur la table**, sans changer de scène.
+- [x] L. **Deux chemins posés sur la table**, sans changer de scène.
 - [ ] M. Nouveaux sigils **Bagarreur** et **Susceptible** ; vieux monsieur un peu plus dur (on doit voir les cartes étranges) ; zone 2 plus difficile.
 - [ ] N. **Sergent Boulon parle vraiment** (faux dur au grand cœur) ; quand deux cartes discutent, elles sont toutes les deux à l'écran et celle qui parle se soulève.
 - [ ] O. Objets qui tombent (voiture) : on voit le **vrai objet** tomber, puis il se transforme en carte.

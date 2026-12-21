@@ -74,7 +74,6 @@ const BENCH_POS := Vector3(0, 0, -0.55)
 const FIGURE_POS := Vector3(0, 0, -3.1)
 const FIGURE_EYE := Vector3(0, 2.35, 1.15)
 const BACKGROUND := Color(0.05, 0.04, 0.04)
-const PATHS_POS := Vector3(0, -0.2, -9.0)
 const COUNTER_POS := Vector3(0, 0, -0.55)
 const COUNTER_TOP: float = 0.3
 const COUNTER_SLOTS_X: Array[float] = [-1.35, -0.55, 0.25]
@@ -178,8 +177,6 @@ var _transition_label: Label
 var _zone_done_label: Label
 ## Le chemin qui se sépare en deux, pour choisir le prochain événement.
 var _paths: PathChoice
-## Voile noir très court, entre le bout du chemin et la table.
-var _fade: ColorRect
 var _shop: ShopChoice
 var _lights: Array[MeshInstance3D] = []
 var _chest: Node3D
@@ -924,51 +921,52 @@ func _enter_next_zone() -> void:
 	_autosave()
 
 
-## La caméra quitte la table (après `delay`) et montre les deux chemins.
+## Les cartes du combat s'en vont, et les deux chemins se dessinent sur la table (après `delay`).
 func _open_paths(delay: float = 0.0) -> void:
+	for node: Card3D in _nodes.values():
+		node.leave_to(ENEMY_SPAWN if node.side == E else DECK_POS)
+	_nodes.clear()
+	_hovered_card = null
 	var props: Dictionary = {}
 	for event_type: int in run.event_choices:
 		props[event_type] = _event_prop(event_type)
 	_paths.open(run.event_choices, props, run.zone.outdoor)
-	_environment.background_color = PathChoice.SKY_OUTDOOR if run.zone.outdoor else PathChoice.SKY_INDOOR
-	var view := Transform3D(Basis(), _paths.to_global(PathChoice.EYE)).looking_at(_paths.to_global(PathChoice.LOOK_AT), Vector3.UP)
-	if instant:
-		_camera.transform = view
-		_paths.active = true
-		return
-	_busy = true
-	_refresh_hud()
-	var tween: Tween = create_tween()
-	tween.tween_property(_camera, "transform", view, Tempo.of(1.0)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT).set_delay(Tempo.of(delay))
-	await tween.finished
-	_busy = false
+	if not instant:
+		_busy = true
+		_refresh_hud()
+		var opened: ZoneRun = run
+		await get_tree().create_timer(Tempo.of(_paths.play_opening(delay + 0.3))).timeout
+		if run != opened or not _paths.visible:
+			return
+		_busy = false
 	_paths.active = true
 	_refresh_hud()
 
 
 func _close_paths() -> void:
-	if not _paths.visible:
-		return
 	_paths.close()
-	_camera.transform = _camera_home
-	_environment.background_color = BACKGROUND
 
 
-## Une copie, sans texte ni bouton, de l'objet de l'événement.
-func _event_prop(event_type: int) -> Node3D:
-	var models: Dictionary = {
+## Le vrai objet de l'événement, à sa place sur la table.
+func _event_model(event_type: int) -> Node3D:
+	return {
 		ZoneRun.EventType.SHOP: _counter, ZoneRun.EventType.CHEST: _chest,
 		ZoneRun.EventType.ALTAR: _altar, ZoneRun.EventType.UPGRADE: _bench,
-	}
+	}[event_type]
+
+
+## Une copie miniature, sans texte ni bouton, de l'objet de l'événement.
+func _event_prop(event_type: int) -> Node3D:
+	var model: Node3D = _event_model(event_type)
 	var sizes: Dictionary = {
-		ZoneRun.EventType.SHOP: 0.75, ZoneRun.EventType.CHEST: 1.5,
-		ZoneRun.EventType.ALTAR: 1.05, ZoneRun.EventType.UPGRADE: 1.15,
+		ZoneRun.EventType.SHOP: 0.4, ZoneRun.EventType.CHEST: 0.75,
+		ZoneRun.EventType.ALTAR: 0.5, ZoneRun.EventType.UPGRADE: 0.6,
 	}
-	var prop: Node3D = (models[event_type] as Node3D).duplicate(0)
+	var prop: Node3D = model.duplicate(0)
 	# On note d'abord ce qu'on enlève : supprimer décale les numéros des enfants.
 	var extra: Array[Node] = []
 	for button: Node3D in [_graft_button] + _stat_buttons:
-		if button.get_parent() == models[event_type]:
+		if button.get_parent() == model:
 			extra.append(prop.get_child(button.get_index()))
 	for part: Node in extra:
 		part.free()
@@ -980,23 +978,15 @@ func _event_prop(event_type: int) -> Node3D:
 	return prop
 
 
-## La caméra avance sur le chemin choisi, un voile noir, et l'événement est sur la table.
+## L'objet choisi grandit jusqu'à sa place : l'événement est déjà sur la table.
 func _on_path_chosen(event_type: int) -> void:
 	if _busy:
 		return
-	if instant:
-		_on_event_chosen(event_type)
-		return
-	_busy = true
-	var end: Vector3 = _paths.path_end(run.event_choices.find(event_type))
-	var eye: Vector3 = end + Vector3(-signf(end.x) * 0.9, 1.5, 2.6)
-	var tween: Tween = create_tween()
-	tween.tween_property(_camera, "transform", Transform3D(Basis(), eye).looking_at(end + Vector3(0, 0.3, 0), Vector3.UP), Tempo.of(0.9)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tween.parallel().tween_property(_fade, "color:a", 1.0, Tempo.of(0.25)).set_delay(Tempo.of(0.65))
-	await tween.finished
-	_busy = false
+	if not instant:
+		_busy = true
+		await get_tree().create_timer(Tempo.of(_paths.play_choice(event_type, _event_model(event_type).position))).timeout
+		_busy = false
 	_on_event_chosen(event_type)
-	create_tween().tween_property(_fade, "color:a", 0.0, Tempo.of(0.3))
 
 
 func _on_event_chosen(event_type: int) -> void:
@@ -1006,7 +996,7 @@ func _on_event_chosen(event_type: int) -> void:
 	if run.stage == ZoneRun.Stage.SHOP:
 		_open_shop_scene()
 	elif run.stage == ZoneRun.Stage.CHEST:
-		_open_chest_scene()
+		_open_chest_scene(true)
 	elif run.stage == ZoneRun.Stage.ALTAR:
 		_open_altar_scene()
 	elif run.stage == ZoneRun.Stage.UPGRADE:
@@ -1665,7 +1655,8 @@ func _close_altar() -> void:
 # --- Coffre --------------------------------------------------------------------
 
 ## Le coffre apparaît, s'ouvre, et ses cartes sortent vers le joueur.
-func _open_chest_scene() -> void:
+## `already_there` : le coffre est déjà sur la table (il vient du chemin choisi).
+func _open_chest_scene(already_there: bool = false) -> void:
 	for node: Card3D in _nodes.values():
 		node.visible = false
 	_chest.visible = true
@@ -1686,7 +1677,8 @@ func _open_chest_scene() -> void:
 		for i: int in count:
 			_chest_cards[i].position = _chest_card_pos(i, count)
 		return
-	_chest.scale = Vector3(0.05, 0.05, 0.05)
+	if not already_there:
+		_chest.scale = Vector3(0.05, 0.05, 0.05)
 	for node: Card3D in _chest_cards:
 		node.scale = Vector3(0.3, 0.3, 0.3)
 		node.visible = false
@@ -2493,7 +2485,6 @@ func _build_world() -> void:
 	_figure.position = FIGURE_POS
 	add_child(_figure)
 	_paths = PathChoice.new()
-	_paths.position = PATHS_POS
 	_paths.visible = false
 	_paths.chosen.connect(_on_path_chosen)
 	add_child(_paths)
@@ -3196,11 +3187,6 @@ func _build_hud() -> void:
 	_restart_button.pressed.connect(func() -> void: _new_run())
 	done_box.add_child(_restart_button)
 
-	_fade = ColorRect.new()
-	_fade.color = Color(0, 0, 0, 0)
-	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_fade)
 
 	# Écran noir entre deux zones : au-dessus de tout, il bloque aussi les clics.
 	_transition = ColorRect.new()

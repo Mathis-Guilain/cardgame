@@ -1,22 +1,22 @@
 class_name PathChoice
 extends Node3D
-## Choix entre les deux événements : un chemin qui se sépare, avec l'objet de chaque
-## événement au bout (stand, coffre, autel, établi). Aucun texte.
-## Affichage seulement : ZoneRun décide ce qui est proposé, combat_table.gd bouge la caméra.
+## Choix entre les deux événements, posé sur la table : un chemin de pierres qui se
+## sépare en deux, avec au bout l'objet de chaque événement en miniature (stand,
+## coffre, autel, établi). Aucun texte, et la caméra ne bouge pas.
+## Affichage seulement : ZoneRun décide ce qui est proposé.
 
 signal chosen(event_type: int)
 
-## Point de vue de la caméra (dans le repère de cette scène).
-const EYE := Vector3(0, 2.3, 3.4)
-const LOOK_AT := Vector3(0, 0.35, -3.2)
-## Là où le chemin se sépare, et le bout du chemin de droite (x opposé à gauche).
-const FORK := Vector3(0, 0, 0.6)
-const PATH_END := Vector3(2.5, 0, -3.6)
+## Départ du chemin (côté joueur), séparation, et bout du chemin de droite.
+const START := Vector3(0, 0, 2.3)
+const FORK := Vector3(0, 0, 1.15)
+const PATH_END := Vector3(1.2, 0, -0.55)
+const TRUNK_STONES: int = 5
+const BRANCH_STONES: int = 8
+## Temps entre deux pierres qui se posent.
+const STONE_STEP: float = 0.05
 
-const SKY_OUTDOOR := Color(0.24, 0.16, 0.25)
-const SKY_INDOOR := Color(0.03, 0.03, 0.035)
-
-## Ne réagit à la souris que quand la caméra est arrivée.
+## Ne réagit à la souris que quand le chemin est posé.
 var active: bool = false:
 	set(value):
 		active = value
@@ -27,62 +27,47 @@ var hovered: int = -1
 
 var _decor: Node3D
 var _choices: Array[int] = []
+var _props: Array[Node3D] = []
+var _prop_sizes: Array[float] = []
 var _path_materials: Array[StandardMaterial3D] = []
 var _spots: Array[SpotLight3D] = []
-var _path_color: Color
+## Tout ce qui se pose pendant l'ouverture, dans l'ordre : [nœud, taille finale].
+var _pieces: Array[Array] = []
+var _prop_tweens: Array[Tween] = [null, null]
 
 
-## `props` : pour chaque type d'événement, l'objet à montrer (cette scène le garde).
+## `props` : pour chaque type d'événement, sa miniature (cette scène la garde).
 func open(choices: Array[int], props: Dictionary, outdoor: bool) -> void:
 	close()
 	_choices = choices.duplicate()
 	_decor = Node3D.new()
 	add_child(_decor)
-	_path_color = Color(0.62, 0.5, 0.33) if outdoor else Color(0.33, 0.33, 0.35)
-	_add_box(Vector3(40, 0.1, 40), Vector3(0, -0.06, -6), Color(0.2, 0.33, 0.16) if outdoor else Color(0.13, 0.13, 0.14))
-	_add_box(Vector3(1.0, 0.02, 6.0), FORK + Vector3(0, 0.0, 2.9), _path_color)
-	if outdoor:
-		_build_garden()
-	else:
-		_build_corridor()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 0.85
-	disc.bottom_radius = 0.85
-	disc.height = 0.03
-	disc.material = _material(_path_color)
-	var plaza := MeshInstance3D.new()
-	plaza.mesh = disc
-	plaza.position = FORK + Vector3(0, 0.006, 0)
-	_decor.add_child(plaza)
+	var stone: Color = Color(0.66, 0.58, 0.45) if outdoor else Color(0.5, 0.5, 0.53)
+	var trunk: StandardMaterial3D = _material(stone)
+	for i: int in TRUNK_STONES:
+		_add_stone(START.lerp(FORK, i / float(TRUNK_STONES - 1)), i, trunk)
 	_build_signpost()
 	for i: int in _choices.size():
-		_build_path(i, props[_choices[i]])
+		_build_branch(i, stone)
+	_build_scenery(outdoor)
+	for i: int in _choices.size():
+		_place_prop(i, props[_choices[i]])
 	visible = true
 
 
 func close() -> void:
 	visible = false
 	_choices.clear()
+	_props.clear()
+	_prop_sizes.clear()
 	_path_materials.clear()
 	_spots.clear()
+	_pieces.clear()
 	hovered = -1
 	active = false
 	if _decor != null:
 		_decor.queue_free()
 		_decor = null
-
-
-func side_of(index: int) -> float:
-	return -1.0 if index == 0 else 1.0
-
-
-func event_at(index: int) -> int:
-	return _choices[index]
-
-
-## Bout du chemin n° `index`, dans le repère du monde.
-func path_end(index: int) -> Vector3:
-	return to_global(Vector3(side_of(index) * PATH_END.x, 0, PATH_END.z))
 
 
 func pick(index: int) -> void:
@@ -97,46 +82,87 @@ func hover(index: int) -> void:
 	_refresh_lit()
 
 
+## Les pierres se posent une à une depuis le joueur, puis les objets apparaissent.
+## Rend la durée (sans Tempo).
+func play_opening(delay: float) -> float:
+	var at: float = delay
+	for piece: Array in _pieces:
+		var node: Node3D = piece[0]
+		node.scale = Vector3.ONE * 0.01
+		var pop: Tween = node.create_tween()
+		pop.tween_property(node, "scale", piece[1], Tempo.of(0.25)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(Tempo.of(at))
+		at += STONE_STEP
+	return at + 0.25
+
+
+## L'objet choisi grandit et prend sa place (`target`) ; tout le reste rentre dans la table.
+## Rend la durée (sans Tempo).
+func play_choice(event_type: int, target: Vector3) -> float:
+	var picked: Node3D = _props[_choices.find(event_type)]
+	for tween: Tween in _prop_tweens:
+		if tween != null:
+			tween.kill()
+	for piece: Array in _pieces:
+		var node: Node3D = piece[0]
+		if node != picked:
+			node.create_tween().tween_property(node, "scale", Vector3.ONE * 0.01, Tempo.of(0.35)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	for spot: SpotLight3D in _spots:
+		spot.create_tween().tween_property(spot, "light_energy", 0.0, Tempo.of(0.4))
+	var move: Tween = picked.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	move.tween_property(picked, "position", target, Tempo.of(0.7)).set_delay(Tempo.of(0.2))
+	move.tween_property(picked, "rotation:y", 0.0, Tempo.of(0.7)).set_delay(Tempo.of(0.2))
+	move.tween_property(picked, "scale", Vector3.ONE, Tempo.of(0.7)).set_delay(Tempo.of(0.2))
+	return 0.95
+
+
+func _side_of(index: int) -> float:
+	return -1.0 if index == 0 else 1.0
+
+
+## Les pierres du chemin survolé s'éclairent et son objet grossit un peu.
 func _refresh_lit() -> void:
 	for i: int in _spots.size():
 		var lit: bool = active and i == hovered
-		_path_materials[i].albedo_color = _path_color.lightened(0.35) if lit else _path_color
-		_path_materials[i].emission_energy_multiplier = 0.35 if lit else 0.0
-		_spots[i].light_energy = 9.0 if lit else 2.5
+		_path_materials[i].emission_energy_multiplier = 0.45 if lit else 0.0
+		_spots[i].light_energy = 6.0 if lit else 1.2
+		if not active:
+			continue
+		if _prop_tweens[i] != null:
+			_prop_tweens[i].kill()
+		_prop_tweens[i] = _props[i].create_tween()
+		_prop_tweens[i].tween_property(_props[i], "scale", Vector3.ONE * _prop_sizes[i] * (1.15 if lit else 1.0), 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-func _build_path(index: int, prop: Node3D) -> void:
-	var end := Vector3(side_of(index) * PATH_END.x, 0, PATH_END.z)
-	var along: Vector3 = end - FORK
-	var strip: MeshInstance3D = _add_box(Vector3(0.95, 0.02, along.length() - 0.5), (FORK + end) / 2.0 + along.normalized() * 0.25 + Vector3(0, 0.002, 0), _path_color)
-	strip.rotation.y = atan2(along.x, along.z)
-	var material := strip.mesh.surface_get_material(0) as StandardMaterial3D
+func _build_branch(index: int, stone: Color) -> void:
+	var side: float = _side_of(index)
+	var end := Vector3(side * PATH_END.x, 0, PATH_END.z)
+	var material: StandardMaterial3D = _material(stone)
 	material.emission_enabled = true
-	material.emission = Color(1.0, 0.8, 0.45)
+	material.emission = Color(1.0, 0.75, 0.35)
+	material.emission_energy_multiplier = 0.0
 	_path_materials.append(material)
-
-	prop.position = end
-	prop.rotation.y = -side_of(index) * 0.3
-	_decor.add_child(prop)
+	# Le chemin tourne vers son côté, puis remonte vers l'objet.
+	var bend := Vector3(side * 1.15, 0, FORK.z - 0.1)
+	for i: int in BRANCH_STONES:
+		var t: float = (i + 1) / float(BRANCH_STONES + 1)
+		_add_stone(FORK.lerp(bend, t).lerp(bend.lerp(end, t), t), i + 7 * (index + 1), material)
 
 	var spot := SpotLight3D.new()
-	spot.position = end + Vector3(0, 3.6, 1.6)
+	spot.position = end + Vector3(0, 3.0, 1.2)
 	spot.light_color = Color(1.0, 0.85, 0.6)
-	spot.spot_range = 7.0
-	spot.spot_angle = 34.0
-	spot.shadow_enabled = true
+	spot.spot_range = 5.0
+	spot.spot_angle = 20.0
 	_decor.add_child(spot)
 	spot.basis = Basis.looking_at(end - spot.position)
 	_spots.append(spot)
-	_refresh_lit()
 
-	# Toute la moitié de l'écran est cliquable.
+	# Toute la moitié de la table est cliquable.
 	var area := Area3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(5.0, 2.6, 7.0)
+	box.size = Vector3(1.85, 0.9, 2.6)
 	shape.shape = box
-	area.position = Vector3(side_of(index) * 2.55, 1.2, -2.4)
+	area.position = Vector3(side * 1.0, 0.45, 0.0)
 	area.add_child(shape)
 	area.mouse_entered.connect(hover.bind(index))
 	area.mouse_exited.connect(func() -> void:
@@ -149,67 +175,84 @@ func _build_path(index: int, prop: Node3D) -> void:
 	_decor.add_child(area)
 
 
-## Poteau à deux flèches, sans rien d'écrit.
+func _place_prop(index: int, prop: Node3D) -> void:
+	prop.position = Vector3(_side_of(index) * PATH_END.x, 0, PATH_END.z)
+	prop.rotation.y = -_side_of(index) * 0.2
+	_decor.add_child(prop)
+	_props.append(prop)
+	_prop_sizes.append(prop.scale.x)
+	_pieces.append([prop, prop.scale])
+
+
+## Une pierre plate, un peu décalée et tournée (`order` rend chacune différente).
+func _add_stone(at: Vector3, order: int, material: StandardMaterial3D) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.1
+	mesh.bottom_radius = 0.115
+	mesh.height = 0.03
+	mesh.radial_segments = 7
+	mesh.rings = 0
+	mesh.material = material
+	var stone := MeshInstance3D.new()
+	stone.mesh = mesh
+	stone.position = at + Vector3(0.05 * sin(order * 2.4), 0.015, 0)
+	stone.rotation.y = order * 1.3
+	_add_piece(stone, Vector3(1.15 + 0.2 * sin(order * 1.7), 1.0, 0.85))
+
+
+func _add_piece(node: Node3D, size: Vector3 = Vector3.ONE) -> void:
+	node.scale = size
+	_decor.add_child(node)
+	_pieces.append([node, size])
+
+
+## Petit poteau à deux flèches, sans rien d'écrit.
 func _build_signpost() -> void:
 	var wood := Color(0.42, 0.28, 0.16)
-	_add_box(Vector3(0.09, 1.0, 0.09), Vector3(0, 0.5, -0.5), wood)
+	var post := Node3D.new()
+	post.position = FORK + Vector3(0, 0, -0.35)
+	_add_box(post, Vector3(0.045, 0.42, 0.045), Vector3(0, 0.21, 0), wood)
 	for side: float in [-1.0, 1.0]:
-		var plank: MeshInstance3D = _add_box(Vector3(0.55, 0.16, 0.04), Vector3(side * 0.25, 0.86 if side < 0 else 0.66, -0.44), wood.lightened(0.25))
-		plank.rotation = Vector3(0, side * 0.35, -side * 0.08)
-		var tip: MeshInstance3D = _add_box(Vector3(0.115, 0.115, 0.04), Vector3(side * 0.275, 0, 0), wood.lightened(0.25), plank)
+		var plank: MeshInstance3D = _add_box(post, Vector3(0.28, 0.1, 0.025), Vector3(side * 0.12, 0.4 if side < 0 else 0.26, 0.05), wood.lightened(0.25))
+		plank.rotation = Vector3(-0.9, 0, -side * 0.08)  # penchée vers la caméra
+		var tip: MeshInstance3D = _add_box(plank, Vector3(0.071, 0.071, 0.025), Vector3(side * 0.14, 0, 0), wood.lightened(0.25))
 		tip.rotation.z = PI / 4.0
+	_add_piece(post)
 
 
-## Zone 1 : dehors, à la tombée du soir. Des sapins et une petite barrière.
-func _build_garden() -> void:
-	var trees: Array[Vector3] = [
-		Vector3(-5.2, 1.3, -4.6), Vector3(-6.4, 1.7, -7.2), Vector3(-3.6, 1.1, -7.6), Vector3(-1.2, 1.5, -6.4),
-		Vector3(0.6, 1.8, -8.4), Vector3(1.4, 1.0, -6.2), Vector3(3.9, 1.6, -7.8), Vector3(5.4, 1.2, -5.0),
-		Vector3(6.8, 1.8, -7.4), Vector3(-4.6, 1.0, -0.8), Vector3(4.8, 1.1, -1.2), Vector3(0.0, 0.8, -3.6),
-	]
-	for tree: Vector3 in trees:
-		var tall: float = tree.y  # y sert de taille
-		_add_box(Vector3(0.14, 0.4, 0.14), Vector3(tree.x, 0.2, tree.z), Color(0.3, 0.2, 0.12))
-		for level: int in 3:
-			var cone := CylinderMesh.new()
-			cone.top_radius = 0.0
-			cone.bottom_radius = tall * (0.5 - 0.11 * level)
-			cone.height = tall * 0.65
-			cone.material = _material(Color(0.13, 0.28, 0.17).lightened(0.05 * level))
-			var leaves := MeshInstance3D.new()
-			leaves.mesh = cone
-			leaves.position = Vector3(tree.x, 0.35 + tall * (0.32 + 0.36 * level), tree.z)
-			_decor.add_child(leaves)
-	for side: float in [-1.0, 1.0]:
-		for i: int in 6:
-			_add_box(Vector3(0.09, 0.5, 0.05), Vector3(side * (0.95 + 0.42 * i), 0.25, 1.3 - 0.05 * i), Color(0.85, 0.8, 0.7))
-		_add_box(Vector3(2.4, 0.07, 0.04), Vector3(side * 2.0, 0.34, 1.18), Color(0.85, 0.8, 0.7))
+## Zone 1 : quelques petits sapins. Ensuite : des cartons du garage.
+func _build_scenery(outdoor: bool) -> void:
+	for spot: Vector3 in [Vector3(0.0, 0.34, 0.0), Vector3(-0.28, 0.24, -0.35), Vector3(0.3, 0.28, -0.3), Vector3(-0.62, 0.26, 1.75), Vector3(0.66, 0.3, 1.8)]:
+		var tall: float = spot.y  # y sert de taille
+		var node := Node3D.new()
+		node.position = Vector3(spot.x, 0, spot.z)
+		if outdoor:
+			_add_box(node, Vector3(0.04, 0.08, 0.04), Vector3(0, 0.04, 0), Color(0.3, 0.2, 0.12))
+			for level: int in 3:
+				var cone := CylinderMesh.new()
+				cone.top_radius = 0.0
+				cone.bottom_radius = tall * (0.45 - 0.1 * level)
+				cone.height = tall * 0.6
+				cone.material = _material(Color(0.13, 0.3, 0.17).lightened(0.06 * level))
+				var leaves := MeshInstance3D.new()
+				leaves.mesh = cone
+				leaves.position.y = 0.07 + tall * (0.3 + 0.32 * level)
+				node.add_child(leaves)
+		else:
+			_add_box(node, Vector3(tall, tall * 0.75, tall), Vector3(0, tall * 0.375, 0), Color(0.55, 0.4, 0.24))
+			_add_box(node, Vector3(tall * 0.2, 0.004, tall), Vector3(0, tall * 0.75 + 0.002, 0), Color(0.75, 0.62, 0.42))
+			node.rotation.y = spot.x * 2.0 + 0.3
+		_add_piece(node)
 
 
-## À partir de la zone 2 : un couloir sombre du garage, des étagères et des cartons.
-func _build_corridor() -> void:
-	var wall := Color(0.21, 0.2, 0.2)
-	_add_box(Vector3(12, 5, 0.2), Vector3(0, 2.5, -6.4), wall)
-	for side: float in [-1.0, 1.0]:
-		_add_box(Vector3(0.2, 5, 14), Vector3(side * 5.4, 2.5, 0), wall)
-		for level: int in 3:
-			_add_box(Vector3(0.7, 0.05, 3.6), Vector3(side * 4.95, 0.5 + 0.75 * level, -2.4), Color(0.36, 0.3, 0.24))
-			for i: int in 4:
-				var size: float = 0.26 + 0.07 * ((i * 3 + level * 2) % 4)
-				_add_box(Vector3(size, size, size), Vector3(side * 4.85, 0.53 + 0.75 * level + size / 2.0, -3.7 + 0.85 * i),
-					[Color(0.55, 0.4, 0.24), Color(0.4, 0.14, 0.12), Color(0.2, 0.3, 0.36)][(i + level) % 3])
-	# Le mur du milieu, qui sépare les deux couloirs.
-	_add_box(Vector3(0.9, 3.2, 3.4), Vector3(0, 1.6, -4.6), wall.lightened(0.05))
-
-
-func _add_box(size: Vector3, at: Vector3, color: Color, parent: Node3D = null) -> MeshInstance3D:
+func _add_box(parent: Node3D, size: Vector3, at: Vector3, color: Color) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	mesh.material = _material(color)
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.position = at
-	(parent if parent != null else _decor).add_child(node)
+	parent.add_child(node)
 	return node
 
 

@@ -135,7 +135,7 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 
 - **5 combats puis un mini-boss** (Mathis, après test : 7 combats, c'était trop long).
 - Entre deux combats : **choix entre 2 événements** (coffre, boutique, autel, amélioration). Au moins **un autel et une amélioration garantis avant le boss**.
-- Ce choix est une **vraie scène, sans texte ni menu** (Mathis) : un chemin se sépare en deux, avec au bout l'objet de chaque événement (stand, coffre, autel, établi). Dehors en zone 1, dans un couloir du garage ensuite.
+- Ce choix se fait **sur la table, sans texte ni menu** et sans bouger la caméra (Mathis, 2e partie) : un chemin de pierres se sépare en deux, avec au bout l'objet de chaque événement en miniature (stand, coffre, autel, établi). L'objet choisi grandit et prend sa place. Petits sapins en zone 1, cartons du garage ensuite.
 - Indicateur de progression : **une lumière par combat, soit 5** (pas de plan de la zone).
 - **Un allié par zone**, libéré après le combat 4, unique.
 - **Une seule spécificité de gameplay par zone**, jamais cumulée.
