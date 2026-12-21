@@ -237,7 +237,7 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 **Structure** : **5 combats** avec le choix de 2 événements entre chacun (comme la zone 1), puis la voiture. Le **Sergent Boulon** est libéré **après le combat 4** (règle générale des alliés), pour qu'il puisse parler pendant le combat contre la voiture si besoin (Mathis).
 - Après une **défaite**, il repart comme les autres cartes gagnées dans la zone. Il **revient** après le combat 4, avec une autre scène où il **se souvient du joueur** (Mathis).
 - Avec le **raccourci**, sa scène se joue après l'autel, juste avant la voiture : on ne peut pas le rater (Mathis).
-- Il parle par **grognements**, que l'hermine traduit. Dialogues : brouillons dans `data/dialogues/sergeant_meeting.tres` et `sergeant_return.tres`.
+- Il parle avec de **vraies phrases** (Mathis, 2e partie) : **faux dur au grand cœur**. Il parle comme un vieux soldat, donne des ordres absurdes, a peur du noir sans l'avouer et s'attache vite. L'hermine le taquine. Dialogues : brouillons dans `data/dialogues/sergeant_meeting.tres` et `sergeant_return.tres`.
 - **Après la voiture** : le chat, le voisin et le mécano sont posés sur la table, le joueur en garde **un**. Les deux autres sont retenus pour revenir corrompus dans la zone 3.
 
 **Cartes de la zone 2** (brouillon de Claude validé par Mathis) :
@@ -298,7 +298,7 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Rythme** (Mathis) : jeu ralenti pour mettre en valeur les animations et aider à comprendre ; chaque fin de tour annonce « Tes cartes attaquent ! » puis « Au tour de l'adversaire… ».
 
-**Personnages en face de la table** (Mathis) : une silhouette par adversaire (formes provisoires, en attendant les dessins de Mathis). Combat normal : zoom et **une seule phrase courte** au début (un visiteur qui revient dit autre chose ; brouillons dans `data/enemies/`). Vieux monsieur : zoom aussi sur ses phrases importantes (révélation des cartes étranges). Une **carte qui parle** passe au premier plan.
+**Personnages en face de la table** (Mathis) : une silhouette par adversaire (formes provisoires, en attendant les dessins de Mathis). Combat normal : zoom et **une seule phrase courte** au début (un visiteur qui revient dit autre chose ; brouillons dans `data/enemies/`). Vieux monsieur : zoom aussi sur ses phrases importantes (révélation des cartes étranges). Une **carte qui parle** passe au premier plan. Quand **deux cartes discutent**, elles restent toutes les deux à l'écran et celle qui parle se soulève (Mathis).
 
 **Fin de zone 1** (étape 4.4) : le vieux monsieur range ses cartes et rentre dans le garage ; une carte reste sur la table : l'hermine, qui se présente dans une scène de dialogue (texte qui s'écrit, clic pour avancer), puis rejoint le deck. Dialogue : brouillon de Claude dans `data/dialogues/zone1_ermine_intro.tres`, à réécrire.
 
@@ -307,7 +307,7 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 ## 8. Personnages
 
 - **Hermine** : carte alliée parlante, fait avancer l'histoire. **Jamais perdue** (garde le narrateur) ; sacrifiable seulement en combat. Doute de plus en plus de la naine de jardin.
-- **Sergent Boulon** (peluche, zone 2) : le plus attachant et drôle possible. Il s'appelle simplement **« Sergent Boulon »** : le joueur ne tape pas de prénom (Mathis, étape 6 : nommer une carte se fait déjà à la création de carte après une défaite). Pas de voix : onomatopées/grognements.
+- **Sergent Boulon** (peluche, zone 2) : le plus attachant et drôle possible. Il s'appelle simplement **« Sergent Boulon »** : le joueur ne tape pas de prénom (Mathis, étape 6 : nommer une carte se fait déjà à la création de carte après une défaite). Il parle avec de vraies phrases, en faux dur au grand cœur (Mathis, 2e partie) ; sa voix sera marmonnée.
 - **Nain/naine de jardin** : on la libère sans la garder dans certains cas ; peut trahir si on la garde jusqu'à un certain stade.
 - **Vieux monsieur** : boss final et mini-boss de zone 1.
 - **Enfant** : carte finale.

@@ -63,6 +63,9 @@ var _raised: bool = false
 var _raise_amount: float = 0.0
 var _raise_target: Transform3D
 var _raise_tween: Tween
+## Carte qui discute : passage d'une place à l'autre, et lumière (1 = elle parle).
+var _talk_tween: Tween
+var _raise_glow: float = 1.0
 var _body: MeshInstance3D
 var _frame: MeshInstance3D
 var _name_label: Label3D
@@ -252,16 +255,43 @@ func is_raised() -> bool:
 
 
 ## La carte se soulève de la table, face à la caméra, pour qu'on puisse la lire.
-## `centered` : au milieu de l'écran, un peu plus près (carte qui parle).
-func raise(camera: Camera3D, centered: bool = false) -> void:
+func raise(camera: Camera3D) -> void:
 	if _raised or card == null:
 		return
 	_raised = true
+	_raise_glow = 1.0
 	_raise_target = _facing(camera)
-	if centered:
-		_raise_target = camera.global_transform * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0, 0.32, -2.1))
 	_build_details()
 	_animate_raise(1.0)
+
+
+## La carte discute, au premier plan : `at` est sa place devant la caméra.
+## Appelée à nouveau, elle glisse vers sa nouvelle place. `speaking` : c'est elle qui parle.
+func talk_at(camera: Camera3D, at: Vector3, speaking: bool) -> void:
+	if card == null:
+		return
+	var goal: Transform3D = camera.global_transform * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), at)
+	var glow: float = 1.0 if speaking else 0.0
+	if _talk_tween != null:
+		_talk_tween.kill()
+	if not _raised:
+		_raised = true
+		_raise_target = goal
+		_raise_glow = glow
+		_build_details()
+		_animate_raise(1.0)
+		return
+	var from: Transform3D = _raise_target
+	var from_glow: float = _raise_glow
+	var slide: Callable = func(amount: float) -> void:
+		_raise_target = from.interpolate_with(goal, amount)
+		_raise_glow = lerpf(from_glow, glow, amount)
+		_set_raise(_raise_amount)
+	if instant:
+		slide.call(1.0)
+		return
+	_talk_tween = create_tween()
+	_talk_tween.tween_method(slide, 0.0, 1.0, Tempo.of(0.2)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## La carte se repose sur la table.
@@ -269,6 +299,8 @@ func lower() -> void:
 	if not _raised:
 		return
 	_raised = false
+	if _talk_tween != null:
+		_talk_tween.kill()
 	_clear_details()
 	_animate_raise(0.0)
 
@@ -303,7 +335,7 @@ func _set_raise(amount: float) -> void:
 	# Près de la caméra, la carte n'est plus sous la lampe : elle s'éclaire un peu seule.
 	_body_material.emission_enabled = amount > 0.0
 	_body_material.emission = _body_material.albedo_color * Color(1.0, 0.92, 0.78)
-	_body_material.emission_energy_multiplier = 0.35 * amount
+	_body_material.emission_energy_multiplier = lerpf(0.08, 0.35, _raise_glow) * amount
 	if amount <= 0.0:
 		_visual.transform = Transform3D.IDENTITY
 	else:

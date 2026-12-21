@@ -11,28 +11,53 @@ text = "Sous l'établi, une boîte à chaussures remue. Une peluche en sort, sal
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
 speaker = "Sergent Boulon"
-text = "Grmpf !"
+text = "Attaque surprise ! Le sol ne s'y attendait pas."
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Il dit que c'était une attaque surprise."
+text = "Je crois que c'est le sol qui a gagné."
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2_line")
 speaker = "Sergent Boulon"
-text = "Hmrf. Grom. GROM !"
+text = "Silence dans les rangs, la belette !"
 
 [sub_resource type="Resource" id="line_4"]
 script = ExtResource("2_line")
 speaker = "Hermine"
-text = "Il veut se battre à tes côtés. Enfin… il veut surtout donner des ordres."
+text = "Hermine."
 
 [sub_resource type="Resource" id="line_5"]
+script = ExtResource("2_line")
+speaker = "Sergent Boulon"
+text = "Sergent Boulon. Je garde cette boîte depuis très longtemps. Seul. Dans le noir. Et je n'ai PAS eu peur."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Il y a une veilleuse dans ta boîte."
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2_line")
+speaker = "Sergent Boulon"
+text = "C'est une lampe TACTIQUE."
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("2_line")
+speaker = "Sergent Boulon"
+text = "Toi, la recrue. À partir de maintenant, je commande. Premier ordre : on reste groupés. Tout le temps."
+
+[sub_resource type="Resource" id="line_9"]
+script = ExtResource("2_line")
+speaker = "Sergent Boulon"
+text = "… Deuxième ordre : personne ne referme le couvercle."
+
+[sub_resource type="Resource" id="line_10"]
 script = ExtResource("2_line")
 speaker = ""
 text = "Sergent Boulon rejoint ton deck."
 
 [resource]
 script = ExtResource("1_dialogue")
-lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5")])
+lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8"), SubResource("line_9"), SubResource("line_10")])

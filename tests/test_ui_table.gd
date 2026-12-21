@@ -433,6 +433,35 @@ func test_talking_card_comes_to_the_front() -> void:
 	table.queue_free()
 
 
+func test_two_talking_cards_stay_on_screen() -> void:
+	var table := open_table()
+	table._new_run((table.ZONE_1 as ZoneData).next_zone)
+	table.run.deck.append(load("res://data/cards/ermine.tres"))
+	table.run.encounter_index = 3
+	table._new_combat()
+	force_end(table, true)
+	check(table._talkers.is_empty(), "narration : personne ne parle encore")
+	var speakers: Array[String] = []
+	while table._dialogue.visible:
+		table._dialogue.advance()
+		if not table._dialogue.visible:
+			break
+		check(table._talkers.size() == 2 and table._talkers.all(func(node: Card3D) -> bool: return node.is_raised()), "les deux cartes sont à l'écran")
+		var speaker: String = table._dialogue.dialogue.lines[table._dialogue.index].speaker
+		if speaker == "":
+			check(table._talking_card == null, "narration : aucune ne se soulève")
+			continue
+		check_eq(table._talking_card.card.data.display_name, speaker, "celle qui parle est la bonne")
+		for node: Card3D in table._talkers:
+			if node != table._talking_card:
+				check(node._raise_target.origin.y < table._talking_card._raise_target.origin.y, "elle est plus haute que l'autre")
+		if not speakers.has(speaker):
+			speakers.append(speaker)
+	check_eq(speakers.size(), 2, "le Sergent et l'hermine parlent tous les deux")
+	check(table._talkers.is_empty(), "elles repartent à la fin")
+	table.queue_free()
+
+
 func test_car_shadow_then_fall() -> void:
 	var table := open_table()
 	table._new_run((table.ZONE_1 as ZoneData).next_zone)

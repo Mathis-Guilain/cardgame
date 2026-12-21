@@ -11,28 +11,43 @@ text = "La boîte à chaussures remue. Deux yeux en boutons te fixent longuement
 [sub_resource type="Resource" id="line_1"]
 script = ExtResource("2_line")
 speaker = "Sergent Boulon"
-text = "… Grm ? GROMF !"
+text = "Recrue ! Tu es en retard."
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2_line")
-speaker = "Hermine"
-text = "Il se souvient de toi. Il dit que tu es en retard."
+speaker = "Sergent Boulon"
+text = "J'ai tenu la position. Personne n'a pris la boîte. Personne n'a essayé, mais quand même."
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2_line")
-speaker = "Sergent Boulon"
-text = "Hmrf."
+speaker = "Hermine"
+text = "Je l'ai entendu demander de tes nouvelles à un tournevis."
 
 [sub_resource type="Resource" id="line_4"]
 script = ExtResource("2_line")
-speaker = "Hermine"
-text = "… et que tu lui as manqué. Mais ça, il ne fallait pas le traduire."
+speaker = "Sergent Boulon"
+text = "C'était un INTERROGATOIRE !"
 
 [sub_resource type="Resource" id="line_5"]
+script = ExtResource("2_line")
+speaker = "Sergent Boulon"
+text = "… Je savais que tu reviendrais. J'ai compté les jours. Pour l'exercice."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Il est content de te voir."
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2_line")
+speaker = "Sergent Boulon"
+text = "Allez, en rang. Et cette fois, on ne laisse personne derrière. C'est un ordre."
+
+[sub_resource type="Resource" id="line_8"]
 script = ExtResource("2_line")
 speaker = ""
 text = "Sergent Boulon reprend son poste dans ton deck."
 
 [resource]
 script = ExtResource("1_dialogue")
-lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5")])
+lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8")])

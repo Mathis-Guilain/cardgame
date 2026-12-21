@@ -72,6 +72,10 @@ const BENCH_POS := Vector3(0, 0, -0.55)
 ## Le décor des deux chemins est derrière la table, la caméra y va.
 ## L'adversaire est assis au bout de la table ; la caméra s'approche quand il parle.
 const FIGURE_POS := Vector3(0, 0, -3.1)
+## Places des cartes qui discutent, devant la caméra : celle qui parle est plus haute et plus près.
+const TALK_POS := Vector3(0, 0.29, -2.15)
+const LISTEN_POS := Vector3(0, 0.17, -2.45)
+const TALK_SPACING: float = 0.95
 const FIGURE_EYE := Vector3(0, 2.35, 1.15)
 const BACKGROUND := Color(0.05, 0.04, 0.04)
 const COUNTER_POS := Vector3(0, 0, -0.55)
@@ -235,7 +239,8 @@ var _speech: String = ""
 var _speech_tween: Tween
 ## Vrai pendant la phrase d'ouverture : un clic la passe.
 var _opening: bool = false
-## Carte qui parle, au premier plan (l'hermine…).
+## Cartes qui discutent, au premier plan (l'hermine, le Sergent…), et celle qui parle.
+var _talkers: Array[Card3D] = []
 var _talking_card: Card3D
 var _banner_label: Label
 ## Vrai une fois que la première carte étrange de ce combat est arrivée.
@@ -519,7 +524,7 @@ func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int =
 	_close_altar()
 	_close_bench()
 	_dialogue.visible = false
-	_dismiss_talking_card()
+	_dismiss_talkers()
 	if _guest_node != null:
 		_guest_node.queue_free()
 		_guest_node = null
@@ -822,26 +827,52 @@ func _on_boss_card_clicked(node: Card3D) -> void:
 	_play_outro()
 
 
-## Une carte qui parle passe au premier plan ; pendant la narration, elle se repose.
+## Les cartes de la discussion sont au premier plan, et celle qui parle se soulève.
+## Seule, une carte est au milieu ; à plusieurs, elles restent toutes à l'écran.
 func _on_dialogue_line(speaker: String) -> void:
-	var data: CardData = _card_named(speaker)
-	if data == null:
-		if _talking_card != null:
-			_talking_card.lower()
+	var cast: Array[CardData] = _dialogue_cast()
+	var talking: CardData = _card_named(speaker)
+	if talking == null and (_talkers.is_empty() or cast.size() < 2):
+		# Narration : personne n'est encore là, ou la carte seule se repose.
+		for node: Card3D in _talkers:
+			node.lower()
 		return
-	# Quand plusieurs cartes discutent, chacune laisse la place à la suivante.
-	if _talking_card != null and _talking_card.card.data != data:
-		_dismiss_talking_card()
-	if _talking_card == null:
-		if _guest_node != null and _guest_node.card.data == data:
-			_talking_card = _guest_node
-		else:
-			_talking_card = Card3D.new()
-			_talking_card.instant = instant
-			add_child(_talking_card)
-			_talking_card.position = DECK_POS
-			_talking_card.show_card(CardInstance.new(data), P, false, data.attack)
-	_talking_card.raise(_camera, true)
+	if _talkers.is_empty():
+		for data: CardData in cast:
+			_talkers.append(_make_talker(data))
+	_talking_card = null
+	for i: int in _talkers.size():
+		var speaking: bool = _talkers[i].card.data == talking
+		var x: float = (i - (_talkers.size() - 1) / 2.0) * TALK_SPACING
+		var at: Vector3 = Vector3(x, 0, 0) + (TALK_POS if speaking else LISTEN_POS)
+		_talkers[i].talk_at(_camera, at, speaking)
+		_talkers[i].set_highlight(COLOR_SELECTED if speaking else Color.TRANSPARENT)
+		if speaking:
+			_talking_card = _talkers[i]
+
+
+## Les cartes qui parlent dans le dialogue en cours. Celle qui vient d'arriver est à droite.
+func _dialogue_cast() -> Array[CardData]:
+	var cast: Array[CardData] = []
+	for line: DialogueLine in _dialogue.dialogue.lines:
+		var data: CardData = _card_named(line.speaker)
+		if data != null and not cast.has(data):
+			cast.append(data)
+	if _guest_node != null and cast.has(_guest_node.card.data):
+		cast.erase(_guest_node.card.data)
+		cast.append(_guest_node.card.data)
+	return cast
+
+
+func _make_talker(data: CardData) -> Card3D:
+	if _guest_node != null and _guest_node.card.data == data:
+		return _guest_node
+	var node := Card3D.new()
+	node.instant = instant
+	add_child(node)
+	node.position = DECK_POS
+	node.show_card(CardInstance.new(data), P, false, data.attack)
+	return node
 
 
 ## Carte du deck (ou récompense de la zone) qui porte le nom de celui qui parle.
@@ -858,17 +889,17 @@ func _card_named(speaker: String) -> CardData:
 
 
 ## La carte qui parlait retourne d'où elle vient.
-func _dismiss_talking_card() -> void:
-	if _talking_card == null:
-		return
-	_talking_card.lower()
-	if _talking_card != _guest_node:
-		_talking_card.leave_to(DECK_POS)
+func _dismiss_talkers() -> void:
+	for node: Card3D in _talkers:
+		node.lower()
+		if node != _guest_node:
+			node.leave_to(DECK_POS)
+	_talkers.clear()
 	_talking_card = null
 
 
 func _on_dialogue_finished() -> void:
-	_dismiss_talking_card()
+	_dismiss_talkers()
 	if _after_dialogue.is_valid():
 		var next: Callable = _after_dialogue
 		_after_dialogue = Callable()
