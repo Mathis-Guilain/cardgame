@@ -33,6 +33,19 @@ const TEXT_GRAFTED_ON_DARK := Color(1.0, 0.82, 0.3)
 const TEXT_LOWERED := Color(0.75, 0.1, 0.08)
 const TEXT_LOWERED_ON_DARK := Color(1.0, 0.45, 0.4)
 
+## Une tête de mort par carte à sacrifier.
+const SKULL: Texture2D = preload("res://art/icons/skull.svg")
+## Place du dessin, entre le nom et les sigils.
+const ART_SIZE := Vector2(0.54, 0.36)
+const ART_Z: float = -0.08
+## Position des chiffres (attaque à gauche, PV à droite) et du nom des sigils.
+const STAT_X: float = 0.22
+const STAT_Z: float = 0.35
+const SIGIL_Z: float = 0.16
+
+## Partie de la carte qu'on peut mettre en évidence (établi, création de carte).
+enum Part { ATTACK, HEALTH, SIGILS }
+
 ## La carte du moteur que ce nœud représente.
 var card: CardInstance
 ## Camp de la carte (Board.Side).
@@ -61,6 +74,12 @@ var _graft_label: Label3D
 var _badge: MeshInstance3D
 var _badge_material: StandardMaterial3D
 var _state_label: Label3D
+var _skulls: Node3D
+var _art: MeshInstance3D
+var _art_material: StandardMaterial3D
+## Parties surélevées : { Part : pastille }.
+var _lifted: Dictionary = {}
+var _lift_tween: Tween
 var _body_material: StandardMaterial3D
 var _frame_material: StandardMaterial3D
 ## Couleur normale du corps de la carte (pour revenir après set_dimmed).
@@ -77,12 +96,11 @@ func show_card(card_instance: CardInstance, card_side: int, is_trash: bool, atta
 	card = card_instance
 	side = card_side
 	_name_label.text = card.data.display_name
-	_attack_label.text = "ATK %d" % attack
-	_health_label.text = "PV %d" % (card.health if health < 0 else health)
-	var states: String = CardText.states(card)
-	if card.data.sacrifice_cost > 0 and states == "":
-		states = "Coût : %d" % card.data.sacrifice_cost
-	_state_label.text = states
+	_attack_label.text = str(attack)
+	_health_label.text = str(card.health if health < 0 else health)
+	_state_label.text = CardText.states(card)
+	_show_cost(card.data)
+	_show_art(card.data)
 	_set_text_color(TEXT_LIGHT if card.data.is_strange else TEXT_DARK)
 	_show_modifications(card.data, card.data.is_strange)
 	_show_attack_change(attack - card.attack, card.data.is_strange)
@@ -105,9 +123,101 @@ func show_card(card_instance: CardInstance, card_side: int, is_trash: bool, atta
 func show_blanks(no_attack: bool, no_health: bool, shown_name: String) -> void:
 	_name_label.text = shown_name
 	if no_attack:
-		_attack_label.text = "ATK ?"
+		_attack_label.text = "?"
 	if no_health:
-		_health_label.text = "PV ?"
+		_health_label.text = "?"
+
+
+func _show_cost(data: CardData) -> void:
+	for skull: Node in _skulls.get_children():
+		_skulls.remove_child(skull)
+		skull.queue_free()
+	for i: int in data.sacrifice_cost:
+		var skull: Sprite3D = make_icon(SKULL, 0.1)
+		skull.position.x = (i - (data.sacrifice_cost - 1) / 2.0) * 0.105
+		if data.is_strange:
+			skull.modulate = Color(3.0, 2.2, 3.4)  # carte sombre : tête de mort claire
+		_skulls.add_child(skull)
+
+
+func _show_art(data: CardData) -> void:
+	_art_material.albedo_texture = data.art
+	# Sans dessin : un cadre à peine plus sombre montre où il ira.
+	_art_material.albedo_color = Color.WHITE if data.art != null else Color(0, 0, 0, 0.09)
+
+
+## Un logo posé à plat, de largeur `size`.
+static func make_icon(texture: Texture2D, size: float) -> Sprite3D:
+	var icon := Sprite3D.new()
+	icon.texture = texture
+	icon.pixel_size = size / maxf(texture.get_width(), 1.0)
+	icon.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	icon.rotation_degrees.x = -90.0
+	return icon
+
+
+# --- Mise en évidence ------------------------------------------------------------
+
+## Surélève une partie de la carte sur une pastille de couleur, qui flotte doucement.
+func lift_part(part: int, color: Color) -> void:
+	if _lifted.has(part):
+		return
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.emission_enabled = true
+	material.emission = color
+	material.emission_energy_multiplier = 0.35
+	var box := BoxMesh.new()
+	box.size = Vector3(0.52, 0.03, 0.14) if part == Part.SIGILS else Vector3(0.2, 0.03, 0.18)
+	box.material = material
+	var chip := MeshInstance3D.new()
+	chip.mesh = box
+	_visual.add_child(chip)
+	_lifted[part] = chip
+	_set_lift(0.1)
+	if instant or _lift_tween != null:
+		return
+	_lift_tween = create_tween().set_loops()
+	_lift_tween.tween_method(_set_lift, 0.08, 0.13, 0.6).set_trans(Tween.TRANS_SINE)
+	_lift_tween.tween_method(_set_lift, 0.13, 0.08, 0.6).set_trans(Tween.TRANS_SINE)
+
+
+## Repose toutes les parties surélevées.
+func clear_lift() -> void:
+	if _lift_tween != null:
+		_lift_tween.kill()
+		_lift_tween = null
+	_set_lift(0.0)
+	for chip: MeshInstance3D in _lifted.values():
+		chip.queue_free()
+	_lifted.clear()
+
+
+func is_lifted(part: int) -> bool:
+	return _lifted.has(part)
+
+
+## Montre en vert ce que deviendrait une stat améliorée (0 = attaque, 1 = PV, -1 = rien).
+func preview_stat(stat: int) -> void:
+	if stat == -1:
+		return
+	var label: Label3D = _attack_label if stat == Part.ATTACK else _health_label
+	label.text = str((card.data.attack if stat == Part.ATTACK else card.data.health) + 1)
+	label.modulate = TEXT_UPGRADED
+	label.outline_modulate = TEXT_UPGRADED
+
+
+func _set_lift(height: float) -> void:
+	for part: int in _lifted:
+		var labels: Array = [[_attack_label], [_health_label], [_sigil_label, _graft_label]][part]
+		for label: Label3D in labels:
+			label.position.y = THICKNESS + 0.002 + height
+		var at := Vector3(0, THICKNESS + height - 0.016, STAT_Z)
+		if part == Part.SIGILS:
+			at.z = SIGIL_Z + 0.02
+		else:
+			at.x = -STAT_X if part == Part.ATTACK else STAT_X
+		(_lifted[part] as MeshInstance3D).position = at
 
 
 ## Assombrit la carte : elle ne peut pas être choisie pour le moment.
@@ -131,8 +241,8 @@ const RAISE_TIME: float = 0.16
 const RAISE_MARGIN: float = 0.06
 
 ## Place du texte des sigils : entre le nom et les stats.
-const DETAILS_TOP: float = -0.19
-const DETAILS_BOTTOM: float = 0.28
+const DETAILS_TOP: float = -0.25
+const DETAILS_BOTTOM: float = 0.25
 ## Tailles de texte essayées, de la plus lisible à la plus petite.
 const DETAILS_SIZES: Array[int] = [22, 20, 18, 16, 14, 12]
 
@@ -211,14 +321,13 @@ func _build_details() -> void:
 	var gold: Color = TEXT_GRAFTED_ON_DARK if dark else TEXT_GRAFTED
 	# Chaque ligne : [texte, couleur, titre ?]
 	var lines: Array[Array] = []
-	if card.data.sacrifice_cost > 0:
-		lines.append([CardText.cost(card.data), soft, false])
 	for sigil_data: SigilData in card.data.sigils:
 		if sigil_data != null:
 			lines.append([sigil_data.display_name, gold if card.data.grafted_sigils.has(sigil_data) else strong, true])
 			lines.append([sigil_data.description, soft, false])
 	for note: String in CardText.notes(card):
 		lines.append([note, soft, false])
+	_art.visible = lines.is_empty()  # le texte prend la place du dessin
 	var room: float = DETAILS_BOTTOM - DETAILS_TOP
 	for font_size: int in DETAILS_SIZES:
 		if _details_height(lines, font_size) <= room or font_size == DETAILS_SIZES[-1]:
@@ -260,6 +369,7 @@ func _clear_details() -> void:
 	for label: Node in _details.get_children():
 		_details.remove_child(label)
 		label.queue_free()
+	_art.visible = true
 	for label: Label3D in [_sigil_label, _graft_label, _state_label]:
 		label.visible = true
 
@@ -336,9 +446,11 @@ func die() -> Tween:
 func show_disguised(original: CardData, card_side: int) -> void:
 	side = card_side
 	_name_label.text = original.display_name
-	_attack_label.text = "ATK %d" % original.attack
-	_health_label.text = "PV %d" % original.health
+	_attack_label.text = str(original.attack)
+	_health_label.text = str(original.health)
 	_state_label.text = ""
+	_show_cost(original)
+	_show_art(original)
 	_set_text_color(TEXT_DARK)
 	_show_modifications(original, false)
 	_body_material.albedo_color = COLOR_ENEMY if side == Board.Side.ENEMY else COLOR_PLAYER
@@ -476,13 +588,27 @@ func _build() -> void:
 	_visual.add_child(_frame)
 
 	var top: float = THICKNESS + 0.002
-	_name_label = _make_label(Vector3(0, top, -0.3), 34, true)
-	_sigil_label = _make_label(Vector3(0, top, -0.03), 28, false)
-	_graft_label = _make_label(Vector3(0, top, 0.07), 28, true)
-	_state_label = _make_label(Vector3(0, top, 0.19), 24, false)
-	_attack_label = _make_label(Vector3(-0.14, top, 0.34), 34, true)
+	_art_material = StandardMaterial3D.new()
+	_art_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_art_material.roughness = 0.85
+	_art = MeshInstance3D.new()
+	var art_plane := PlaneMesh.new()
+	art_plane.size = ART_SIZE
+	art_plane.material = _art_material
+	_art.mesh = art_plane
+	_art.position = Vector3(0, THICKNESS + 0.001, ART_Z)
+	_visual.add_child(_art)
+	_skulls = Node3D.new()
+	_skulls.position = Vector3(0, top, STAT_Z)
+	_visual.add_child(_skulls)
+	_name_label = _make_label(Vector3(0, top, -0.35), 32, true)
+	_name_label.line_spacing = -8.0
+	_sigil_label = _make_label(Vector3(0, top, SIGIL_Z), 29, false)
+	_graft_label = _make_label(Vector3(0, top, SIGIL_Z + 0.07), 29, true)
+	_state_label = _make_label(Vector3(0, top, ART_Z), 28, true)
+	_attack_label = _make_label(Vector3(-STAT_X, top, STAT_Z), 58, true)
 	_attack_label.width = (WIDTH / 2.0 - 0.02) / _attack_label.pixel_size
-	_health_label = _make_label(Vector3(0.14, top, 0.34), 34, true)
+	_health_label = _make_label(Vector3(STAT_X, top, STAT_Z), 58, true)
 	_health_label.width = (WIDTH / 2.0 - 0.02) / _health_label.pixel_size
 	_badge_material = StandardMaterial3D.new()
 	_badge_material.albedo_color = Color(0.95, 0.72, 0.15)

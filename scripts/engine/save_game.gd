@@ -145,6 +145,7 @@ static func _card_to_dict(card: CardData) -> Dictionary:
 		"attack_bonus": card.attack_bonus,
 		"health_bonus": card.health_bonus,
 		"is_created": card.is_created,
+		"art": card.art.resource_path if card.art != null else "",
 	}
 
 
@@ -171,6 +172,9 @@ static func _card_from_dict(data: Dictionary) -> CardData:
 	card.attack_bonus = int(data.get("attack_bonus", 0))
 	card.health_bonus = int(data.get("health_bonus", 0))
 	card.is_created = bool(data.get("is_created", false))
+	var art_path: String = str(data.get("art", ""))
+	if art_path != "" and ResourceLoader.exists(art_path):
+		card.art = load(art_path) as Texture2D
 	return card
 
 

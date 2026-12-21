@@ -39,4 +39,4 @@ func select_card(index: int) -> void:
 func hint() -> String:
 	if result_text != "":
 		return result_text
-	return "Clique la carte à améliorer." if card_index == -1 else "Clique son ATK ou ses PV."
+	return "Clique la carte à améliorer." if card_index == -1 else "Clique le chiffre à augmenter."

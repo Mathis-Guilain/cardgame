@@ -10,6 +10,9 @@ extends Resource
 ## Nom de la monnaie (bonbons, dents, doigts, yeux).
 @export var currency_name: String = "bonbons"
 
+## Logo de la monnaie (prix de la boutique, argent du joueur).
+@export var currency_icon: Texture2D = preload("res://art/icons/candy.svg")
+
 ## Combats normaux, dans l'ordre.
 @export var encounters: Array[EnemyPlan] = []
 

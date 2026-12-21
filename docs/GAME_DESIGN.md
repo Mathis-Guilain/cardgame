@@ -114,6 +114,8 @@ Se pioche dans la pile d'Ordures (illimitée), ne fait pas partie du deck. Une O
 | Tourbillon | Tornade : attaque normalement le couloir visé, puis frappe aussi les cartes des deux couloirs voisins avec la même force. Les frappes sur les voisins ne touchent que des cartes : couloir vide ou carte Planqué = rien, et pas de dégâts en trop dans la balance (choix provisoire de Claude) |
 | Berceuse | Apaise : tant qu'elle est en vie, les cartes ennemies en face d'elle et de ses deux voisines ont −1 d'attaque (jamais sous 0). Plusieurs Berceuses se cumulent |
 | Incontrôlable | Attaque le couloir en face ou un couloir voisin, au hasard (chances égales ; au bord, 2 choix seulement). Réservé aux cartes agressives les plus fortes (première : Mécano furieux) |
+| Bagarreur | Chaque fois que son attaque touche une **carte**, il gagne +1 d'attaque jusqu'à la fin du combat (pas quand il tape dans la balance), Mathis. *Pas encore codé* |
+| Susceptible | Chaque fois qu'elle est touchée par une attaque et qu'elle survit, la carte gagne +1 d'attaque jusqu'à la fin du combat, Mathis. *Pas encore codé* |
 
 Précisions de mise en œuvre :
 - **Planqué**, côté ennemi : une carte ennemie posée pendant la phase de l'ennemi reste planquée jusqu'au début de la phase d'attaque suivante de l'ennemi, pour qu'elle soit protégée pendant une attaque du joueur (sinon le sigil ne servirait à rien chez l'ennemi). Côté joueur, cela revient bien au « tour où elle est posée ».
@@ -180,6 +182,9 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 - Une stat améliorée à l'établi **reste normale** : le vert est réservé aux bonus reçus **pendant un combat** (Mathis, après partie complète).
 - Sur le plateau, une **attaque augmentée par une carte voisine** (ex. Chef de bande) s'affiche **en vert**, une attaque baissée par une carte adverse (ex. Berceuse) **en rouge** (affichage seulement, Mathis).
 - **Boutique sur la table** (Mathis, après test) : les cartes à vendre et l'Ordure dorée sont posées sur un comptoir, chacune avec une étiquette de prix ; un clic achète. Le deck est étalé devant le stand : on choisit une carte, un clic sur la **poubelle** la jette. **Pas de menu** (ni ici ni à l'établi) : un bouton « Partir » est posé sur la table.
+- **Carte** (Mathis, 2e partie) : le nom, la place du **dessin**, les sigils, puis l'**attaque** à gauche et les **PV** à droite (chiffres seuls). Entre les deux, une **tête de mort par sacrifice**. L'explication des sigils n'apparaît qu'au survol. Le dessin se met dans le champ `art` de la carte (format 3:2).
+- **Prix** : autant de **logos de bonbons** que le prix ; en haut à gauche de l'écran, le logo et le nombre.
+- **Établi et création de carte** : la stat (ou les sigils) à choisir est **surélevée** sur la carte.
 - **Survol d'une carte** (Mathis, après partie complète) : la carte **se soulève de la table** vers la caméra, sans deuxième carte à côté. Chaque sigil y est écrit avec son explication. Pendant une animation, les cartes restent posées.
 - **Plus de boutons en combat** (Mathis, après partie complète) : on **pioche** en cliquant le deck, on **finit son tour** en sonnant une **cloche de comptoir** (elle sert aussi à passer à la suite après le combat), on **annule** avec un clic droit, Échap ou en recliquant la carte. Une lueur montre ce qui est cliquable.
 - **Journal du combat** : caché, la touche **Tab** le montre ou le cache.

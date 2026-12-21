@@ -63,6 +63,15 @@ Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur dé
 - [x] J. **Événements pendant les combats de boss** (voiture et suivants), ex. un obstacle tombe du ciel et prend la place d'une carte déjà posée. Fait pour la voiture ; les boss suivants auront leurs règles, à définir avec Mathis.
 - [x] Reste de la zone 2 : Sergent Boulon après le combat 4, choix d'une carte sur 3.
 
+## Étape 6 ter — Retours de Mathis après la 2e partie complète
+
+- [x] K. **Cartes prêtes pour les dessins** : coût en têtes de mort, chiffres seuls, explication des sigils au survol. Établi et création de carte : la stat à choisir est surélevée. Prix en logos de bonbons.
+- [ ] L. **Deux chemins posés sur la table**, sans changer de scène.
+- [ ] M. Nouveaux sigils **Bagarreur** et **Susceptible** ; vieux monsieur un peu plus dur (on doit voir les cartes étranges) ; zone 2 plus difficile.
+- [ ] N. **Sergent Boulon parle vraiment** (faux dur au grand cœur) ; quand deux cartes discutent, elles sont toutes les deux à l'écran et celle qui parle se soulève.
+- [ ] O. Objets qui tombent (voiture) : on voit le **vrai objet** tomber, puis il se transforme en carte.
+- [ ] P. **Sons** : actions en combat et hors combat, voix marmonnées selon le personnage. Musique : plus tard, pas encore d'idée précise.
+
 ## Conseils
 
 - Si Claude Code te demande de choisir, réponds avec ce que dit GAME_DESIGN.md ; en cas de doute, demande-moi à moi (ou à lui de te poser la question).

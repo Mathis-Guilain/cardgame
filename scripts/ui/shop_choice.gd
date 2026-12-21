@@ -70,11 +70,10 @@ func click_bin() -> bool:
 	return false
 
 
-## Texte affiché au-dessus de la poubelle.
+## Texte affiché au-dessus de la poubelle (le prix est montré en logos par la table).
 func bin_text() -> String:
 	if run.removed_this_visit:
 		return "Poubelle\n(déjà utilisée)"
-	var price: String = "%d %s" % [run.zone.shop_service_price, run.zone.currency_name]
 	if to_remove != null:
-		return "Jeter %s ?\n%s" % [to_remove.display_name, price]
-	return "Jeter une carte\n%s" % price
+		return "Jeter %s ?" % to_remove.display_name
+	return "Jeter une carte"

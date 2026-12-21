@@ -11,6 +11,9 @@ extends Resource
 ## Nom affiché au joueur (ex. "Petit mage").
 @export var display_name: String = ""
 
+## Dessin de la carte (format 3:2, ex. 600 × 400). Vide = un cadre vide.
+@export var art: Texture2D
+
 ## Dégâts infligés à chaque attaque.
 @export_range(0, 99) var attack: int = 0
 

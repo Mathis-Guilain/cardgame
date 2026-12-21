@@ -165,6 +165,7 @@ var _deck_glow: MeshInstance3D
 var _bell_glow: MeshInstance3D
 var _opponent_label: Label
 var _money_label: Label
+var _money_icon: TextureRect
 ## Fenêtre qui liste les cartes du deck ou de la défausse (clic sur la pile).
 ## Cartes du deck ou de la défausse étalées sur un tapis (clic sur la pile).
 var _pile_display: PileDisplay
@@ -210,12 +211,12 @@ var _bench_card: Card3D
 ## Les deux stats de la carte posée sur l'établi, mises en évidence et cliquables
 ## (indice ZoneRun.UpgradeStat : ATTACK, HEALTH).
 var _stat_buttons: Array[Node3D] = []
-var _stat_pulse: Tween
 ## Cartes posées sur l'autel : à gauche la sacrifiée, à droite celle qui reçoit.
 var _altar_left: Card3D
 var _counter: Node3D
 var _bin: Node3D
 var _bin_label: Label3D
+var _bin_price: Node3D
 ## Cartes posées sur le comptoir (à vendre, et l'Ordure dorée) et leurs étiquettes de prix.
 var _shop_cards: Array[Card3D] = []
 var _price_tags: Dictionary = {}
@@ -1143,13 +1144,13 @@ func _lay_out_choices() -> void:
 		node.set_meta("deck_index", first_index[data])
 		var count := Label3D.new()
 		count.text = "×%d" % counts[data]
-		count.visible = not creating
+		count.visible = not creating and counts[data] > 1
 		count.font_size = 40
 		count.pixel_size = 0.004
 		count.outline_size = 8
 		count.modulate = Color(1.0, 0.92, 0.7)
 		count.rotation_degrees = Vector3(-90, 0, 0)
-		count.position = Vector3(Card3D.WIDTH / 2.0 - 0.06, Card3D.THICKNESS + 0.01, Card3D.LENGTH / 2.0 - 0.02)
+		count.position = Vector3(Card3D.WIDTH / 2.0 - 0.07, Card3D.THICKNESS + 0.01, -0.2)
 		node.add_child(count)
 		node.clicked.connect(_on_choice_clicked)
 		node.hovered.connect(_on_card_hovered)
@@ -1175,7 +1176,9 @@ func _refresh_choices() -> void:
 				color = COLOR_SELECTED
 			can_pick = _upgrade_choice.can_pick(index)
 		elif _creation_choice.is_open:
+			# La partie qu'on est en train de choisir est surélevée.
 			color = ROLE_COLORS[_laid_role]
+			node.lift_part(_laid_role, color)
 		elif _shop.is_open:
 			if _shop.to_remove != null and run.deck[index] == _shop.to_remove:
 				color = COLOR_SACRIFICE
@@ -1240,18 +1243,22 @@ func _add_shop_card(data: CardData, at: Vector3, price: int, order: int, golden:
 	tag.position = COUNTER_POS + at + Vector3(0, COUNTER_TOP + 0.005, 0.42)
 	tag.rotation_degrees.y = -6.0 if order % 2 == 0 else 5.0
 	add_child(tag)
-	var paper := _box(Vector3(0.6, 0.01, 0.2), Color(1.0, 0.97, 0.86) if not golden else Color(1.0, 0.85, 0.4))
+	var paper := _box(Vector3(0.62, 0.01, 0.28), Color(1.0, 0.97, 0.86) if not golden else Color(1.0, 0.85, 0.4))
 	tag.add_child(paper)
-	var text := Label3D.new()
-	text.text = "%d %s" % [price, run.zone.currency_name]
-	text.font_size = 44
-	text.pixel_size = 0.0024
-	text.outline_size = 0
-	text.modulate = Color(0.6, 0.08, 0.12)
-	text.rotation_degrees = Vector3(-90, 0, 0)
-	text.position = Vector3(0, 0.007, 0)
-	tag.add_child(text)
+	_add_price(tag, price, 0.18)
 	_price_tags[node] = tag
+
+
+## Un prix : autant de logos de la monnaie que nécessaire, sur une ou deux rangées.
+func _add_price(parent: Node3D, price: int, size: float) -> void:
+	var rows: int = 1 if price <= 3 else 2
+	var columns: int = ceili(price / float(rows))
+	for i: int in price:
+		var row: int = i / columns
+		var in_row: int = mini(columns, price - row * columns)
+		var icon: Sprite3D = Card3D.make_icon(run.zone.currency_icon, size)
+		icon.position = Vector3((i % columns - (in_row - 1) / 2.0) * size, 0.008, (row - (rows - 1) / 2.0) * size * 0.68)
+		parent.add_child(icon)
 
 
 func _on_shop_card_clicked(node: Card3D) -> void:
@@ -1303,6 +1310,11 @@ func _refresh_shop() -> void:
 		return
 	_refresh_choices()
 	_bin_label.text = _shop.bin_text()
+	for icon: Node in _bin_price.get_children():
+		_bin_price.remove_child(icon)
+		icon.queue_free()
+	if not run.removed_this_visit:
+		_add_price(_bin_price, run.zone.shop_service_price, 0.24)
 	for node: Card3D in _shop_cards:
 		var can: bool
 		if node.get_meta("golden"):
@@ -1367,7 +1379,7 @@ func _animate_defeat(lit_before: int, money_before: int) -> float:
 	# L'argent descend petit à petit.
 	var count_down: Tween = create_tween()
 	count_down.tween_method(func(shown: int) -> void:
-		_money_label.text = "%s : %d" % [run.zone.currency_name.capitalize(), shown],
+		_money_label.text = str(shown),
 		money_before, run.money, Tempo.of(1.0)).set_delay(Tempo.of(0.3))
 	# Les lumières de progression s'éteignent une à une, de la dernière à la première.
 	for i: int in lit_before:
@@ -2278,7 +2290,8 @@ func _needle_angle(value: int) -> float:
 func _refresh_hud() -> void:
 	_turn_label.text = "Tour %d" % combat.turn
 	_opponent_label.text = _encounter_title()
-	_money_label.text = "%s : %d" % [run.zone.currency_name.capitalize(), run.money]
+	_money_label.text = str(run.money)
+	_money_icon.texture = run.zone.currency_icon
 	_hint_label.text = "…" if _busy else _hint()
 	_subtitle_label.text = _speech
 	if _shop.is_open:
@@ -2829,6 +2842,10 @@ func _build_counter() -> void:
 	_bin_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_bin_label.position = Vector3(0, 0.5, -0.62)
 	_bin.add_child(_bin_label)
+	_bin_price = Node3D.new()
+	_bin_price.position = Vector3(0, 0.22, -0.55)
+	_bin_price.rotation_degrees.x = 50.0  # tourné vers la caméra
+	_bin.add_child(_bin_price)
 	var area := Area3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -2936,56 +2953,26 @@ func _build_bench() -> void:
 		_stat_buttons.append(_make_stat_button(stat))
 
 
-## Zone dorée posée sur une stat de la carte de l'établi, avec « +1 » au-dessus :
-## un clic augmente cette stat.
+## Zone cliquable au-dessus d'une stat de la carte de l'établi : un clic l'augmente.
+## (La stat elle-même est surélevée par Card3D.lift_part.)
 func _make_stat_button(stat: int) -> Node3D:
 	var button := Node3D.new()
-	var x: float = -0.14 if stat == ZoneRun.UpgradeStat.ATTACK else 0.14
-	button.position = Vector3(x, BENCH_TOP + Card3D.THICKNESS + 0.006, 0.34)
+	var x: float = -Card3D.STAT_X if stat == ZoneRun.UpgradeStat.ATTACK else Card3D.STAT_X
+	button.position = Vector3(x, BENCH_TOP + Card3D.THICKNESS, Card3D.STAT_Z)
 	button.visible = false
 	_bench.add_child(button)
-	var glow := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(0.29, 0.14)
-	var material := StandardMaterial3D.new()
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Color(1.0, 0.75, 0.1, 0.55)
-	plane.material = material
-	glow.mesh = plane
-	button.add_child(glow)
-	var plus := Label3D.new()
-	plus.text = "+1 ATK" if stat == ZoneRun.UpgradeStat.ATTACK else "+1 PV"
-	plus.font_size = 48
-	plus.pixel_size = 0.004
-	plus.outline_size = 10
-	plus.modulate = Color(1.0, 0.85, 0.3)
-	plus.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	# À côté de la carte, du côté de sa stat (sinon les deux « +1 » se chevauchent).
-	plus.position = Vector3(-0.36 if stat == ZoneRun.UpgradeStat.ATTACK else 0.36, 0.12, 0.0)
-	button.add_child(plus)
 	var area := Area3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	# Plus haute que la zone de clic de la carte, sinon c'est la carte qui reçoit le clic.
-	box.size = Vector3(0.3, 0.12, 0.16)
+	box.size = Vector3(0.24, 0.18, 0.24)
 	shape.shape = box
-	shape.position = Vector3(0, 0.06, 0)
+	shape.position = Vector3(0, 0.09, 0)
 	area.add_child(shape)
-	# Le « +1 » est cliquable aussi.
-	var label_shape := CollisionShape3D.new()
-	var label_box := BoxShape3D.new()
-	label_box.size = Vector3(0.36, 0.14, 0.14)
-	label_shape.shape = label_box
-	label_shape.position = plus.position
-	area.add_child(label_shape)
 	button.add_child(area)
-	area.mouse_entered.connect(func() -> void:
-		material.albedo_color = Color(1.0, 0.85, 0.3, 0.85)
-		plus.scale = Vector3(1.3, 1.3, 1.3))
-	area.mouse_exited.connect(func() -> void:
-		material.albedo_color = Color(1.0, 0.75, 0.1, 0.55)
-		plus.scale = Vector3.ONE)
+	# Au survol, la stat montre ce qu'elle deviendra.
+	area.mouse_entered.connect(func() -> void: _preview_upgrade(stat))
+	area.mouse_exited.connect(func() -> void: _preview_upgrade(-1))
 	area.input_event.connect(func(_cam: Node, event: InputEvent, _p: Vector3, _n: Vector3, _i: int) -> void:
 		var click := event as InputEventMouseButton
 		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and button.visible:
@@ -2993,23 +2980,30 @@ func _make_stat_button(stat: int) -> Node3D:
 	return button
 
 
-## Les stats sont cliquables quand une carte est sur l'établi et qu'on peut encore améliorer.
+## Montre la stat survolée avec son +1 (`stat` = -1 : stats normales).
+func _preview_upgrade(stat: int) -> void:
+	if _bench_card == null or not _stat_buttons_shown():
+		return
+	var data: CardData = _bench_card.card.data
+	_bench_card.show_card(_bench_card.card, P, false, data.attack)
+	_bench_card.preview_stat(stat)
+
+
+## Les stats se soulèvent et sont cliquables quand une carte est sur l'établi et qu'on
+## peut encore améliorer.
 func _refresh_stat_buttons() -> void:
 	var shown: bool = _bench.visible and not _busy and run.can_upgrade(_upgrade_choice.card_index) \
 		and not run.upgraded_this_visit
 	for button: Node3D in _stat_buttons:
 		button.visible = shown
-	if _stat_pulse != null:
-		_stat_pulse.kill()
-		_stat_pulse = null
-	if shown and not instant:
-		# Les « +1 » montent et descendent doucement pour attirer l'œil.
-		_stat_pulse = create_tween().set_loops()
-		for button: Node3D in _stat_buttons:
-			_stat_pulse.parallel().tween_property(button.get_child(1), "position:y", 0.16, 0.5).set_trans(Tween.TRANS_SINE)
-		_stat_pulse.chain()
-		for button: Node3D in _stat_buttons:
-			_stat_pulse.parallel().tween_property(button.get_child(1), "position:y", 0.12, 0.5).set_trans(Tween.TRANS_SINE)
+		(button.get_child(0) as Area3D).input_ray_pickable = shown
+	if _bench_card == null:
+		return
+	if shown:
+		_bench_card.lift_part(Card3D.Part.ATTACK, Color(1.0, 0.75, 0.2))
+		_bench_card.lift_part(Card3D.Part.HEALTH, Color(1.0, 0.75, 0.2))
+	else:
+		_bench_card.clear_lift()
 
 
 func _stat_buttons_shown() -> bool:
@@ -3106,7 +3100,16 @@ func _build_hud() -> void:
 	_money_label = Label.new()
 	_money_label.add_theme_font_size_override("font_size", 20)
 	_money_label.add_theme_color_override("font_color", Color(1.0, 0.7, 0.85))
-	title_row.add_child(_money_label)
+	var money_row := HBoxContainer.new()
+	money_row.add_theme_constant_override("separation", 6)
+	_money_icon = TextureRect.new()
+	_money_icon.custom_minimum_size = Vector2(34, 34)
+	_money_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_money_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_money_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	money_row.add_child(_money_icon)
+	money_row.add_child(_money_label)
+	title_row.add_child(money_row)
 	var journal_tip := Label.new()
 	journal_tip.text = "Tab : journal"
 	journal_tip.add_theme_font_size_override("font_size", 13)

@@ -332,10 +332,12 @@ func test_upgrade_bench_on_table() -> void:
 	panel.select_card(goblin)
 	check(table._bench_card != null, "la carte est posée sur l'établi")
 	check(table._stat_buttons_shown(), "ses deux stats sont mises en évidence")
+	check(table._bench_card.is_lifted(Card3D.Part.ATTACK) and table._bench_card.is_lifted(Card3D.Part.HEALTH), "elles sont surélevées")
 	var attack: int = table.run.deck[goblin].attack
 	table._on_upgrade_requested(ZoneRun.UpgradeStat.ATTACK)
 	check_eq(table.run.deck[goblin].attack, attack + 1, "+1 ATK")
 	check(not table._stat_buttons_shown(), "une seule amélioration : plus de stat à cliquer")
+	check(not table._bench_card.is_lifted(Card3D.Part.ATTACK), "elles se reposent")
 	table._leave_button.press()
 	check(not table._bench.visible, "l'établi disparaît")
 	check_eq(table.combat.phase, Combat.Phase.DRAW, "combat suivant")
@@ -471,6 +473,20 @@ func test_sergeant_scene_and_boss_choice_on_the_table() -> void:
 	check_eq(table.run.deck.size(), before + 1, "la carte choisie rejoint le deck")
 	check(table._chest_cards.is_empty() and table._zone_done_panel.visible, "puis la fin de zone")
 	table.queue_free()
+
+
+func test_card_shows_skulls_and_plain_numbers() -> void:
+	var node := Card3D.new()
+	node.instant = true
+	(Engine.get_main_loop() as SceneTree).root.add_child(node)
+	var mechanic := load("res://data/cards/mechanic.tres") as CardData
+	node.show_card(CardInstance.new(mechanic), P, false, mechanic.attack)
+	check_eq(node._skulls.get_child_count(), mechanic.sacrifice_cost, "une tête de mort par sacrifice")
+	check_eq([node._attack_label.text, node._health_label.text], ["3", "2"], "seulement les chiffres")
+	var goblin := load("res://data/cards/goblin.tres") as CardData
+	node.show_card(CardInstance.new(goblin), P, false, goblin.attack)
+	check_eq(node._skulls.get_child_count(), 0, "gratuit : aucune")
+	node.queue_free()
 
 
 func test_two_paths_show_the_events() -> void:
@@ -670,7 +686,7 @@ func test_attack_boosted_by_neighbour_shows_green() -> void:
 	check_eq(node._attack_label.modulate, Card3D.TEXT_DARK, "attaque normale : couleur normale")
 	board.place_card(P, 3, leader)
 	table._sync()
-	check_eq(node._attack_label.text, "ATK %d" % (goblin.attack + 1), "le Chef de bande ajoute 1")
+	check_eq(node._attack_label.text, str(goblin.attack + 1), "le Chef de bande ajoute 1")
 	check_eq(node._attack_label.modulate, Card3D.TEXT_UPGRADED, "attaque boostée : en vert")
 	board.remove_card(P, 3)
 	table._sync()
