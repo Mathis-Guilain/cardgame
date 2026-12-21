@@ -56,6 +56,9 @@ extends Resource
 ## Zone suivante (null = pas encore créée).
 @export var next_zone: ZoneData
 
+## La zone est dehors (décor du choix entre les deux chemins).
+@export var outdoor: bool = false
+
 ## Texte de l'écran noir affiché en entrant dans la zone. Brouillon, à réécrire.
 @export_multiline var intro_text: String = ""
 

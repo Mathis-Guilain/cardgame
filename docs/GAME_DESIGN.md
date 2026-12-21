@@ -133,6 +133,7 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 
 - **5 combats puis un mini-boss** (Mathis, après test : 7 combats, c'était trop long).
 - Entre deux combats : **choix entre 2 événements** (coffre, boutique, autel, amélioration). Au moins **un autel et une amélioration garantis avant le boss**.
+- Ce choix est une **vraie scène, sans texte ni menu** (Mathis) : un chemin se sépare en deux, avec au bout l'objet de chaque événement (stand, coffre, autel, établi). Dehors en zone 1, dans un couloir du garage ensuite.
 - Indicateur de progression : **une lumière par combat, soit 5** (pas de plan de la zone).
 - **Un allié par zone**, libéré après le combat 4, unique.
 - **Une seule spécificité de gameplay par zone**, jamais cumulée.

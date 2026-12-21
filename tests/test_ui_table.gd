@@ -63,7 +63,7 @@ func test_full_combat_on_table_ends() -> void:
 	check(table._can_ring() and table._bell_glow.visible, "la cloche brille : on peut passer à la suite")
 	check(table._end_label.visible, "le message de fin s'affiche")
 	table._on_bell_clicked()
-	check(table.combat.phase != Combat.Phase.ENDED or table._event_panel.visible, "on passe à la suite")
+	check(table.combat.phase != Combat.Phase.ENDED or table._paths.visible, "on passe à la suite")
 	table.queue_free()
 
 
@@ -98,7 +98,7 @@ func test_whole_zone_through_table_with_a_purchase() -> void:
 	for i: int in count:
 		check(table._opponent_label.text.begins_with("Combat %d/%d" % [i + 1, count]), "titre du combat %d" % (i + 1))
 		force_end(table, true)
-		check(table._event_panel.visible, "choix d'événement après le combat %d" % (i + 1))
+		check(table._paths.visible, "choix d'événement après le combat %d" % (i + 1))
 		if i == 0:
 			var forced: Array[int] = [ZoneRun.EventType.SHOP]
 			table.run.event_choices = forced
@@ -205,8 +205,7 @@ func test_zone_1_events_shop_and_lights() -> void:
 			lit.append(1)
 	check_eq(lit.size(), 5, "5 lumières sur la table")
 	force_end(table, true)
-	var events: EventChoicePanel = table._event_panel
-	check(events.visible, "choix d'événement après la victoire")
+	check(table._paths.visible, "choix d'événement après la victoire")
 	var forced_shop: Array[int] = [ZoneRun.EventType.SHOP]  # tirage au hasard : on l'impose
 	table.run.event_choices = forced_shop
 	table._on_event_chosen(ZoneRun.EventType.SHOP)
@@ -394,6 +393,31 @@ func test_deck_and_bell_replace_the_buttons() -> void:
 	check(not table._bell.visible, "pas de cloche pendant un événement")
 	table._on_deck_clicked(false)
 	check(table._pile_display.visible, "hors combat, un simple clic montre le deck")
+	table.queue_free()
+
+
+func test_two_paths_show_the_events() -> void:
+	var table := open_table()
+	force_end(table, true)
+	check(table._paths.visible and table._paths.active, "les deux chemins s'ouvrent")
+	check(not table._camera.transform.is_equal_approx(table._camera_home), "la caméra a quitté la table")
+	check(table._paths.find_children("*", "Label3D", true, false).is_empty(), "aucun texte")
+	var wanted: int = table.run.event_choices[1]
+	table._paths.hover(0)
+	table._paths.hover(1)
+	check(table._paths._spots[1].light_energy > table._paths._spots[0].light_energy, "seul le chemin survolé s'éclaire")
+	table._paths.pick(1)
+	check(not table._paths.visible, "le décor disparaît")
+	check(table._camera.transform.is_equal_approx(table._camera_home), "la caméra revient à la table")
+	var stages: Dictionary = {
+		ZoneRun.EventType.SHOP: ZoneRun.Stage.SHOP, ZoneRun.EventType.CHEST: ZoneRun.Stage.CHEST,
+		ZoneRun.EventType.ALTAR: ZoneRun.Stage.ALTAR, ZoneRun.EventType.UPGRADE: ZoneRun.Stage.UPGRADE,
+	}
+	check_eq(table.run.stage, stages[wanted], "chemin de droite : le 2e événement")
+	for event_type: int in stages:
+		var prop: Node3D = table._event_prop(event_type)
+		check(prop.find_children("*", "MeshInstance3D", true, false).size() > 2, "chaque événement a son objet")
+		prop.free()
 	table.queue_free()
 
 
