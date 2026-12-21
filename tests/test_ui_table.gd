@@ -107,7 +107,7 @@ func test_whole_zone_through_table_with_a_purchase() -> void:
 			table._shop.buy(wanted)
 			check(table.run.deck.has(wanted), "la carte achetée est dans le deck")
 			check_eq(table._money_label.text.contains(str(table.run.money)), true, "l'argent affiché est à jour")
-			table._shop.left.emit()
+			table._leave_button.press()
 		else:
 			table._demo_skip_event()
 		check_eq(table.combat.phase, Combat.Phase.DRAW, "le combat suivant commence")
@@ -210,21 +210,21 @@ func test_zone_1_events_shop_and_lights() -> void:
 	var forced_shop: Array[int] = [ZoneRun.EventType.SHOP]  # tirage au hasard : on l'impose
 	table.run.event_choices = forced_shop
 	table._on_event_chosen(ZoneRun.EventType.SHOP)
-	var shop: ShopPanel = table._shop
-	check(shop.visible, "la boutique s'ouvre")
+	var shop: ShopChoice = table._shop
+	check(shop.is_open and table._leave_button.visible, "la boutique s'ouvre")
 	var card: CardData = table.run.shop_offer[0]
 	shop.buy(card)
 	check(table.run.deck.has(card), "achat : la carte est dans le deck")
 	shop.select_to_remove(table.run.deck[0])
 	var size_before: int = table.run.deck.size()
-	shop._on_remove_pressed()
+	shop.click_bin()
 	check_eq(table.run.deck.size(), size_before - 1, "retrait d'une carte")
-	shop._on_golden_pressed()
+	shop.buy_golden()
 	check(table.run.deck.has(load("res://data/cards/golden_trash.tres") as CardData), "Ordure dorée achetée")
 	var first_light := table._lights[0].mesh.surface_get_material(0) as StandardMaterial3D
 	check(first_light.emission_energy_multiplier > 0.0, "la première lumière est allumée")
-	shop.left.emit()
-	check(not shop.visible, "la boutique se ferme")
+	table._leave_button.press()
+	check(not shop.is_open, "la boutique se ferme")
 	check_eq(table.run.encounter_index, 1, "combat suivant")
 	check_eq(table.combat.phase, Combat.Phase.DRAW, "le combat commence")
 	table.queue_free()
@@ -322,8 +322,8 @@ func test_upgrade_bench_on_table() -> void:
 	var forced: Array[int] = [ZoneRun.EventType.UPGRADE]
 	table.run.event_choices = forced
 	table._on_event_chosen(ZoneRun.EventType.UPGRADE)
-	var panel: UpgradePanel = table._upgrade_panel
-	check(panel.visible and table._bench.visible, "l'établi apparaît")
+	var panel: UpgradeChoice = table._upgrade_choice
+	check(panel.is_open and table._bench.visible, "l'établi apparaît")
 	check(not table._stat_buttons_shown(), "pas de carte choisie : pas de stat à cliquer")
 	var goblin: int = -1
 	for i: int in table.run.deck.size():
@@ -337,7 +337,7 @@ func test_upgrade_bench_on_table() -> void:
 	table._on_upgrade_requested(ZoneRun.UpgradeStat.ATTACK)
 	check_eq(table.run.deck[goblin].attack, attack + 1, "+1 ATK")
 	check(not table._stat_buttons_shown(), "une seule amélioration : plus de stat à cliquer")
-	panel.left.emit()
+	table._leave_button.press()
 	check(not table._bench.visible, "l'établi disparaît")
 	check_eq(table.combat.phase, Combat.Phase.DRAW, "combat suivant")
 	table.queue_free()
@@ -511,11 +511,14 @@ func test_bench_by_clicking_cards_on_table() -> void:
 	table._on_event_chosen(ZoneRun.EventType.UPGRADE)
 	var mage: Card3D = choice_node(table, &"little_mage")
 	table._on_choice_clicked(mage)
-	check_eq(table._upgrade_panel.card_index, mage.get_meta("deck_index"), "clic : carte choisie")
+	check_eq(table._upgrade_choice.card_index, mage.get_meta("deck_index"), "clic : carte choisie")
 	check(table._bench_card != null, "elle se pose sur l'établi")
+	table._bench_card.clicked.emit(table._bench_card)
+	check(table._bench_card == null, "la cliquer sur l'établi la retire")
+	table._on_choice_clicked(mage)
 	table._on_upgrade_requested(ZoneRun.UpgradeStat.HEALTH)
 	check_eq(table.run.deck[mage.get_meta("deck_index")].health_bonus, 1, "+1 PV")
-	table._upgrade_panel.left.emit()
+	table._leave_button.press()
 	check(table._choice_nodes.is_empty(), "les cartes sont rangées en partant")
 	table.queue_free()
 
@@ -593,9 +596,11 @@ func test_shop_on_the_table() -> void:
 	table._on_shop_card_clicked(node)
 	check(table.run.deck.has(wanted), "carte achetée")
 	check_eq(table._shop_cards.size(), offer, "elle quitte le comptoir")
-	# Poubelle : 1er clic, le deck s'étale.
+	# Poubelle : le deck est déjà étalé, on choisit une carte puis on clique la poubelle.
+	check(table._choice_nodes.size() > 0, "le deck est posé sur la table")
+	var before_bin: int = table.run.deck.size()
 	table._on_bin_clicked()
-	check_eq(table._choice_nodes.size() > 0, true, "le deck est posé sur la table")
+	check_eq(table.run.deck.size(), before_bin, "poubelle sans carte choisie : rien n'est jeté")
 	var goblin: Card3D = null
 	for choice: Card3D in table._choice_nodes:
 		if choice.card.data.id == &"goblin":
@@ -606,8 +611,8 @@ func test_shop_on_the_table() -> void:
 	table._on_bin_clicked()
 	check_eq(table.run.deck.size(), size_before - 1, "carte jetée")
 	check(table._bin_label.text.contains("déjà utilisée"), "une fois par visite")
-	check_eq(table._choice_nodes.size(), 0, "le deck est rangé")
-	table._shop.left.emit()
+	table._leave_button.press()
+	check_eq(table._choice_nodes.size(), 0, "le deck est rangé en partant")
 	check(not table._counter.visible, "le comptoir disparaît")
 	check_eq(table._shop_cards.size(), 0, "plus de carte sur le comptoir")
 	check_eq(table.combat.phase, Combat.Phase.DRAW, "combat suivant")
@@ -829,11 +834,11 @@ func test_table_saves_and_resumes_in_the_shop() -> void:
 	var again := open_saving_table()
 	check(again.load_saved_game(), "la partie est reprise")
 	check_eq(again.run.stage, ZoneRun.Stage.SHOP, "dans la boutique")
-	check(again._shop.visible and again._counter.visible, "le comptoir est sur la table")
+	check(again._shop.is_open and again._counter.visible, "le comptoir est sur la table")
 	check_eq(again.run.money, money, "même argent")
 	check(again.run.deck.has(bought), "la carte achetée est dans le deck")
 	check_eq(again._shop_cards.size(), offer + 1, "les cartes restantes et l'Ordure dorée")
-	again._shop.left.emit()
+	again._leave_button.press()
 	check_eq(again.combat.phase, Combat.Phase.DRAW, "on part vers le combat suivant")
 	check_eq(again.run.encounter_index, 1, "le 2e combat")
 	again.queue_free()

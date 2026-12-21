@@ -77,7 +77,7 @@ const COUNTER_TOP: float = 0.3
 const COUNTER_SLOTS_X: Array[float] = [-1.35, -0.55, 0.25]
 const GOLDEN_SLOT_X: float = 1.3
 const COUNTER_DEPTH: float = 1.4
-const BIN_POS := Vector3(2.05, 0, 1.0)
+const BIN_POS := Vector3(-2.7, 0, 2.2)
 ## Création de carte : plateau du fond, avec 3 places (ATK, PV, sigils) et le résultat.
 const FORGE_POS := Vector3(0, 0, -0.55)
 const FORGE_TOP: float = 0.2
@@ -145,6 +145,8 @@ var _pile_labels: Dictionary = {}
 
 var _turn_label: Label
 var _hint_label: Label
+## Paroles du vendeur et résultat des achats, en bas de l'écran.
+var _subtitle_label: Label
 var _journal_label: Label
 var _journal_panel: PanelContainer
 var _end_label: Label
@@ -173,7 +175,7 @@ var _transition: ColorRect
 var _transition_label: Label
 var _zone_done_label: Label
 var _event_panel: EventChoicePanel
-var _shop: ShopPanel
+var _shop: ShopChoice
 var _lights: Array[MeshInstance3D] = []
 var _chest: Node3D
 var _chest_lid: Node3D
@@ -195,7 +197,7 @@ var _laid_role: int = -1
 var _forge_result: Card3D
 var _bench: Node3D
 var _hammer: Node3D
-var _upgrade_panel: UpgradePanel
+var _upgrade_choice: UpgradeChoice
 ## Cartes du deck posées sur la table pendant l'autel ou l'établi (une par carte différente).
 var _choice_nodes: Array[Card3D] = []
 ## Carte posée sur l'établi.
@@ -302,7 +304,7 @@ func _ready() -> void:
 		instant = false
 		for i: int in run.deck.size():
 			if run.deck[i].id == &"goblin":
-				_upgrade_panel.select_card(i)
+				_upgrade_choice.select_card(i)
 				break
 		get_tree().create_timer(2.5).timeout.connect(_on_upgrade_requested.bind(ZoneRun.UpgradeStat.ATTACK))
 	elif args.has("--demo-scale"):
@@ -407,19 +409,26 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Clic droit (ou Échap) : on repose la carte qu'on allait jouer, ou celles de l'autel.
+## Clic droit (ou Échap) : on repose la carte qu'on allait jouer, ou on annule le choix
+## en cours à l'autel, à l'établi ou à la boutique.
 func _unhandled_input(event: InputEvent) -> void:
-	var at_altar: bool = _altar_choice.is_open and _altar_choice.sacrifice_index + _altar_choice.receiver_index > -2
-	if input == null or (input.mode == PlayInput.Mode.NONE and not at_altar):
+	if input == null or _busy:
 		return
 	var click := event as InputEventMouseButton
 	var right_click: bool = click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT
-	if right_click or event.is_action_pressed("ui_cancel"):
-		if at_altar:
-			_altar_choice.clear_selection()
-		else:
-			_on_cancel_pressed()
-		get_viewport().set_input_as_handled()
+	if not right_click and not event.is_action_pressed("ui_cancel"):
+		return
+	if _altar_choice.is_open:
+		_altar_choice.clear_selection()
+	elif _upgrade_choice.is_open and _upgrade_choice.card_index != -1:
+		_upgrade_choice.click_card(_upgrade_choice.card_index)
+	elif _shop.is_open and _shop.to_remove != null:
+		_shop.select_to_remove(_shop.to_remove)
+	elif input.mode != PlayInput.Mode.NONE:
+		_on_cancel_pressed()
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 
 # --- Combat --------------------------------------------------------------------
@@ -696,14 +705,22 @@ func _open_bench_scene() -> void:
 		node.visible = false
 	_bench.visible = true
 	_hammer.rotation_degrees.z = HAMMER_UP
-	_upgrade_panel.open(run)
+	_upgrade_choice.open(run)
 	_lay_out_choices()
 	_update_bench_card()
 
 
-## Pose sur l'établi la carte choisie dans le panneau.
+## Pose sur l'établi la carte choisie ; retirée, elle retourne sur la table.
 func _update_bench_card() -> void:
-	_bench_card = _place_deck_card(_bench_card, _upgrade_panel.card_index, BENCH_POS + Vector3(0, BENCH_TOP, 0))
+	if _upgrade_choice.card_index == -1 and _bench_card != null:
+		_bench_card.leave_to(Vector3(0, 0, CHOICE_ROWS_Z[0]))
+		_bench_card = null
+	var is_new: bool = _bench_card == null
+	_bench_card = _place_deck_card(_bench_card, _upgrade_choice.card_index, BENCH_POS + Vector3(0, BENCH_TOP, 0))
+	if is_new and _bench_card != null:
+		_bench_card.clicked.connect(func(_node: Card3D) -> void:
+			if not _busy:
+				_upgrade_choice.click_card(_upgrade_choice.card_index))
 	_refresh_stat_buttons()
 	_refresh_choices()
 	_refresh_hud()
@@ -711,15 +728,14 @@ func _update_bench_card() -> void:
 
 ## Le marteau frappe la carte trois fois, puis elle montre ses nouvelles stats.
 func _on_upgrade_requested(stat: int) -> void:
-	var panel: UpgradePanel = _upgrade_panel
+	var panel: UpgradeChoice = _upgrade_choice
 	var index: int = panel.card_index
 	if _busy or not run.upgrade(index, stat):
 		return
 	var card: CardData = run.deck[index]
 	var what: String = "+1 ATK" if stat == ZoneRun.UpgradeStat.ATTACK else "+1 PV"
 	journal.add("%s : %s (%d/%d)" % [card.display_name, what, card.attack, card.health])
-	panel.refresh()
-	panel.set_status("Amélioré ! %s passe à %d ATK / %d PV." % [card.display_name, card.attack, card.health])
+	panel.result_text = ("%s passe à %d ATK / %d PV." % [card.display_name, card.attack, card.health])
 	_refresh_stat_buttons()
 	if not instant:
 		_busy = true
@@ -753,7 +769,7 @@ func _on_bench_left() -> void:
 
 func _close_bench() -> void:
 	_clear_choices()
-	_upgrade_panel.visible = false
+	_upgrade_choice.is_open = false
 	_bench.visible = false
 	_refresh_stat_buttons()
 	if _bench_card != null:
@@ -765,6 +781,10 @@ func _close_bench() -> void:
 
 ## Pose les cartes du deck sur la table, une par carte différente, avec « ×N ».
 func _lay_out_choices() -> void:
+	# Une carte déjà posée glisse à sa nouvelle place au lieu de revenir du deck.
+	var old_positions: Dictionary = {}
+	for node: Card3D in _choice_nodes:
+		old_positions[node.card.data] = node.position
 	_clear_choices()
 	var first_index: Dictionary = {}
 	var counts: Dictionary = {}
@@ -792,7 +812,7 @@ func _lay_out_choices() -> void:
 		var target := Vector3((column - (in_row - 1) / 2.0) * spacing, 0.0, CHOICE_ROWS_Z[mini(row, CHOICE_ROWS_Z.size() - 1)])
 		var node := Card3D.new()
 		node.instant = instant
-		node.position = DECK_POS
+		node.position = old_positions.get(data, DECK_POS)
 		add_child(node)
 		node.show_card(CardInstance.new(data), P, false, data.attack)
 		node.set_meta("deck_index", first_index[data])
@@ -808,7 +828,7 @@ func _lay_out_choices() -> void:
 		node.add_child(count)
 		node.clicked.connect(_on_choice_clicked)
 		node.hovered.connect(_on_card_hovered)
-		node.move_to(target, 0.0, 0.25 + 0.03 * i)
+		node.move_to(target, 0.0, 0.2 if old_positions.has(data) else 0.25 + 0.03 * i)
 		_choice_nodes.append(node)
 	_refresh_choices()
 
@@ -825,13 +845,13 @@ func _refresh_choices() -> void:
 			elif index == _altar_choice.receiver_index:
 				color = COLOR_SELECTED
 			can_pick = _altar_choice.can_pick(index)
-		elif _upgrade_panel.visible:
-			if index == _upgrade_panel.card_index:
+		elif _upgrade_choice.is_open:
+			if index == _upgrade_choice.card_index:
 				color = COLOR_SELECTED
-			can_pick = _upgrade_panel.can_pick(index)
+			can_pick = _upgrade_choice.can_pick(index)
 		elif _creation_panel.visible:
 			color = ROLE_COLORS[_laid_role]
-		elif _shop.visible:
+		elif _shop.is_open:
 			if _shop.to_remove != null and run.deck[index] == _shop.to_remove:
 				color = COLOR_SACRIFICE
 			can_pick = _shop.can_pick(index)
@@ -845,14 +865,12 @@ func _on_choice_clicked(node: Card3D) -> void:
 	var index: int = node.get_meta("deck_index")
 	if _altar_choice.is_open:
 		_altar_choice.click_card(index)
-	elif _upgrade_panel.visible:
-		_upgrade_panel.click_card(index)
+	elif _upgrade_choice.is_open:
+		_upgrade_choice.click_card(index)
 	elif _creation_panel.visible:
 		_creation_panel.click_card(index)
-	elif _shop.visible and _shop.can_pick(index):
+	elif _shop.is_open and _shop.can_pick(index):
 		_shop.select_to_remove(run.deck[index])
-		_refresh_choices()
-		_refresh_shop()
 
 
 func _clear_choices() -> void:
@@ -871,6 +889,7 @@ func _open_shop_scene() -> void:
 	_counter.visible = true
 	_bin.visible = true
 	_shop.open(run)
+	_lay_out_choices()
 	var cards: Array[CardData] = run.shop_offer.duplicate()
 	for i: int in cards.size():
 		_add_shop_card(cards[i], Vector3(COUNTER_SLOTS_X[mini(i, COUNTER_SLOTS_X.size() - 1)], 0, 0), cards[i].price, i, false)
@@ -900,8 +919,8 @@ func _add_shop_card(data: CardData, at: Vector3, price: int, order: int, golden:
 	tag.add_child(paper)
 	var text := Label3D.new()
 	text.text = "%d %s" % [price, run.zone.currency_name]
-	text.font_size = 38
-	text.pixel_size = 0.0035
+	text.font_size = 44
+	text.pixel_size = 0.0024
 	text.outline_size = 0
 	text.modulate = Color(0.6, 0.08, 0.12)
 	text.rotation_degrees = Vector3(-90, 0, 0)
@@ -911,11 +930,11 @@ func _add_shop_card(data: CardData, at: Vector3, price: int, order: int, golden:
 
 
 func _on_shop_card_clicked(node: Card3D) -> void:
-	if _busy or not _shop.visible:
+	if _busy or not _shop.is_open:
 		return
 	var bought: bool
 	if node.get_meta("golden"):
-		bought = _shop._on_golden_pressed()
+		bought = _shop.buy_golden()
 	else:
 		bought = _shop.buy(node.card.data)
 	if not bought:
@@ -923,6 +942,7 @@ func _on_shop_card_clicked(node: Card3D) -> void:
 		return
 	journal.add("Boutique : %s achetée." % node.card.data.display_name)
 	_remove_shop_card(node, DECK_POS)
+	_lay_out_choices()
 	_refresh_shop()
 
 
@@ -938,32 +958,30 @@ func _remove_shop_card(node: Card3D, to: Vector3) -> void:
 
 
 func _on_bin_clicked() -> void:
-	if _busy or not _shop.visible:
+	if _busy or not _shop.is_open:
 		return
 	var thrown: CardData = _shop.to_remove
-	if _shop.click_bin():
-		journal.add("Boutique : %s jetée à la poubelle." % thrown.display_name)
-		# La carte choisie s'envole dans la poubelle.
-		for node: Card3D in _choice_nodes:
-			if node.card.data == thrown:
-				_choice_nodes.erase(node)
-				_on_card_hovered(node, false)
-				if instant:
-					node.queue_free()
-				else:
-					node.leave_to(BIN_POS + Vector3(0, 0.4, 0))
-				break
-	if _shop.choosing_removal:
-		_lay_out_choices()
-	else:
-		_clear_choices()
+	if not _shop.click_bin():
+		return
+	journal.add("Boutique : %s jetée à la poubelle." % thrown.display_name)
+	# La carte choisie s'envole dans la poubelle, les autres se resserrent.
+	var ghost := Card3D.new()
+	ghost.instant = instant
+	add_child(ghost)
+	for node: Card3D in _choice_nodes:
+		if node.card.data == thrown:
+			ghost.position = node.position
+	ghost.show_card(CardInstance.new(thrown), P, false, thrown.attack)
+	ghost.leave_to(BIN_POS + Vector3(0, 0.4, 0))
+	_lay_out_choices()
 	_refresh_shop()
 
 
 ## Met à jour la poubelle et assombrit les cartes trop chères.
 func _refresh_shop() -> void:
-	if _shop.run == null:
+	if not _shop.is_open:
 		return
+	_refresh_choices()
 	_bin_label.text = _shop.bin_text()
 	for node: Card3D in _shop_cards:
 		var can: bool
@@ -976,8 +994,7 @@ func _refresh_shop() -> void:
 
 
 func _close_shop() -> void:
-	_shop.visible = false
-	_shop.choosing_removal = false
+	_shop.is_open = false
 	_counter.visible = false
 	_bin.visible = false
 	for node: Card3D in _shop_cards:
@@ -1279,6 +1296,10 @@ func _on_leave_pressed() -> void:
 		return
 	if _altar_choice.is_open:
 		_on_altar_left()
+	elif _shop.is_open:
+		_on_shop_left()
+	elif _upgrade_choice.is_open:
+		_on_bench_left()
 
 
 func _on_altar_left() -> void:
@@ -1931,11 +1952,12 @@ func _refresh_hud() -> void:
 	_opponent_label.text = _encounter_title()
 	_money_label.text = "%s : %d" % [run.zone.currency_name.capitalize(), run.money]
 	_hint_label.text = "…" if _busy else _hint()
+	_subtitle_label.text = _shop.status_text if _shop.is_open else ""
 	_deck_glow.visible = _can_draw()
 	_bell_glow.visible = _can_ring()
 	_bell.visible = run.stage == ZoneRun.Stage.COMBAT
 	_bell_area.input_ray_pickable = _bell.visible
-	_leave_button.visible = _altar_choice.is_open
+	_leave_button.visible = _altar_choice.is_open or _shop.is_open or _upgrade_choice.is_open
 	_refresh_lights()
 	_show_journal()
 	_autosave()
@@ -1948,14 +1970,14 @@ func _hint() -> String:
 		return "Choisis un événement."
 	if run.stage == ZoneRun.Stage.CHEST and not _chest_cards.is_empty():
 		return "Le coffre est ouvert : clique la carte que tu gardes (survole-les pour voir leurs sigils)."
-	if _upgrade_panel.visible:
-		return "Établi : clique une de tes cartes posées sur la table, puis son ATK ou ses PV, en doré sur l'établi."
+	if _upgrade_choice.is_open:
+		return _upgrade_choice.hint()
 	if _altar_choice.is_open:
 		return _altar_choice.hint()
 	if _creation_panel.visible:
 		return "Création : clique la carte qui donne l'attaque, puis celle des PV, puis celle des sigils, et nomme ta carte."
-	if _shop.visible:
-		return "Boutique : clique une carte du comptoir pour l'acheter (prix sur l'étiquette), ou la poubelle pour jeter une carte."
+	if _shop.is_open:
+		return ""
 	if _zone_done_panel.visible:
 		return "Zone terminée !"
 	if run.stage == ZoneRun.Stage.CARD_CREATION:
@@ -2409,6 +2431,7 @@ func _build_counter() -> void:
 		var plank := _box(Vector3(3.62, 0.015, COUNTER_DEPTH + 0.01), wood.darkened(0.3))
 		plank.position = Vector3(0, y, 0)
 		_counter.add_child(plank)
+	_build_awning()
 
 	_bin = Node3D.new()
 	_bin.position = BIN_POS
@@ -2436,7 +2459,7 @@ func _build_counter() -> void:
 	_bin_label.outline_size = 8
 	_bin_label.modulate = Color(1.0, 0.92, 0.75)
 	_bin_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_bin_label.position = Vector3(0, 0.78, 0)
+	_bin_label.position = Vector3(0, 0.5, -0.62)
 	_bin.add_child(_bin_label)
 	var area := Area3D.new()
 	var shape := CollisionShape3D.new()
@@ -2452,6 +2475,63 @@ func _build_counter() -> void:
 		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 			_on_bin_clicked())
 	_bin.add_child(area)
+
+
+## Le stand : une nappe à carreaux sur le comptoir, deux poteaux et un auvent rayé
+## bordé de petites ampoules.
+func _build_awning() -> void:
+	var red := Color(0.72, 0.16, 0.14)
+	var cream := Color(0.96, 0.9, 0.76)
+	var columns: int = 18
+	var tile: float = 3.6 / columns
+	for column: int in columns:
+		for row: int in 2:
+			var square := _box(Vector3(tile, 0.012, tile), red if (column + row) % 2 == 0 else cream)
+			square.position = Vector3((column - (columns - 1) / 2.0) * tile, COUNTER_TOP + 0.002, COUNTER_DEPTH / 2.0 - tile * (row + 0.5))
+			_counter.add_child(square)
+		var fold := _box(Vector3(tile, 0.13, 0.012), cream if column % 2 == 0 else red)
+		fold.position = Vector3((column - (columns - 1) / 2.0) * tile, COUNTER_TOP - 0.06, COUNTER_DEPTH / 2.0 + 0.008)
+		_counter.add_child(fold)
+	for x: float in [-1.72, 1.72]:
+		var post := _box(Vector3(0.07, 0.6, 0.07), Color(0.42, 0.28, 0.15))
+		post.position = Vector3(x, 0.3, -COUNTER_DEPTH / 2.0 - 0.02)
+		_counter.add_child(post)
+	var roof := Node3D.new()
+	roof.position = Vector3(0, 0.62, -COUNTER_DEPTH / 2.0)
+	roof.rotation_degrees.x = 38.0
+	_counter.add_child(roof)
+	var stripes: int = 13
+	var width: float = 3.9 / stripes
+	for i: int in stripes:
+		var x: float = (i - (stripes - 1) / 2.0) * width
+		var color: Color = red if i % 2 == 0 else cream
+		var stripe := _box(Vector3(width, 0.03, 0.42), color)
+		stripe.position = Vector3(x, 0, -0.21)
+		roof.add_child(stripe)
+		# Bord arrondi de l'auvent.
+		var disc := CylinderMesh.new()
+		disc.top_radius = width / 2.0
+		disc.bottom_radius = width / 2.0
+		disc.height = 0.03
+		disc.material = (stripe.mesh as BoxMesh).material
+		var scallop := MeshInstance3D.new()
+		scallop.mesh = disc
+		scallop.position = Vector3(x, 0, 0)
+		roof.add_child(scallop)
+		if i < stripes - 1:
+			var glow := StandardMaterial3D.new()
+			glow.albedo_color = Color(1.0, 0.85, 0.5)
+			glow.emission_enabled = true
+			glow.emission = Color(1.0, 0.75, 0.35)
+			glow.emission_energy_multiplier = 1.6
+			var sphere := SphereMesh.new()
+			sphere.radius = 0.035
+			sphere.height = 0.07
+			sphere.material = glow
+			var bulb := MeshInstance3D.new()
+			bulb.mesh = sphere
+			bulb.position = Vector3(x + width / 2.0, 0.0, 0.05)
+			roof.add_child(bulb)
 
 
 ## Établi en bois : un plateau sur quatre pieds, avec un marteau articulé à droite.
@@ -2519,9 +2599,10 @@ func _make_stat_button(stat: int) -> Node3D:
 	var area := Area3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(0.3, 0.05, 0.16)
+	# Plus haute que la zone de clic de la carte, sinon c'est la carte qui reçoit le clic.
+	box.size = Vector3(0.3, 0.12, 0.16)
 	shape.shape = box
-	shape.position = Vector3(0, 0.02, 0)
+	shape.position = Vector3(0, 0.06, 0)
 	area.add_child(shape)
 	# Le « +1 » est cliquable aussi.
 	var label_shape := CollisionShape3D.new()
@@ -2546,7 +2627,7 @@ func _make_stat_button(stat: int) -> Node3D:
 
 ## Les stats sont cliquables quand une carte est sur l'établi et qu'on peut encore améliorer.
 func _refresh_stat_buttons() -> void:
-	var shown: bool = _bench.visible and not _busy and run.can_upgrade(_upgrade_panel.card_index) \
+	var shown: bool = _bench.visible and not _busy and run.can_upgrade(_upgrade_choice.card_index) \
 		and not run.upgraded_this_visit
 	for button: Node3D in _stat_buttons:
 		button.visible = shown
@@ -2667,6 +2748,21 @@ func _build_hud() -> void:
 	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint_label.add_theme_color_override("font_color", COLOR_SELECTED)
 	top.add_child(_hint_label)
+	# Contour noir : le texte reste lisible devant l'auvent de la boutique.
+	_subtitle_label = Label.new()
+	_subtitle_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_subtitle_label.offset_left = -400
+	_subtitle_label.offset_right = 400
+	_subtitle_label.offset_bottom = -22
+	_subtitle_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_subtitle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_subtitle_label.add_theme_font_size_override("font_size", 20)
+	_subtitle_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_subtitle_label)
+	for label: Label in [_turn_label, _opponent_label, _money_label, _hint_label, _subtitle_label]:
+		label.add_theme_constant_override("outline_size", 8)
+		label.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.03))
 
 	_journal_panel = _panel()
 	_journal_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -2764,11 +2860,8 @@ func _build_hud() -> void:
 	_event_panel.chosen.connect(_on_event_chosen)
 	root.add_child(_event_panel)
 
-	_upgrade_panel = UpgradePanel.new()
-	_upgrade_panel.visible = false
-	_upgrade_panel.selection_changed.connect(_update_bench_card)
-	_upgrade_panel.left.connect(_on_bench_left)
-	root.add_child(_upgrade_panel)
+	_upgrade_choice = UpgradeChoice.new()
+	_upgrade_choice.selection_changed.connect(_update_bench_card)
 
 	_altar_choice = AltarChoice.new()
 	_altar_choice.selection_changed.connect(_update_altar_cards)
@@ -2808,11 +2901,8 @@ func _build_hud() -> void:
 	_style_button(no, Color(0.45, 0.4, 0.36), 20)
 	choices.add_child(no)
 
-	_shop = ShopPanel.new()
-	_shop.visible = false
-	_shop.changed.connect(_refresh_hud)
-	_shop.left.connect(_on_shop_left)
-	root.add_child(_shop)
+	_shop = ShopChoice.new()
+	_shop.changed.connect(_refresh_shop)
 
 	_dialogue = DialoguePanel.new()
 	_dialogue.visible = false
