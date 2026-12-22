@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://data/sigils/daddys_boy.tres" id="3_sigil"]
 [ext_resource type="Texture2D" path="res://art/cards/neighbor.svg" id="9_art"]
 [ext_resource type="Texture2D" path="res://art/cards/neighbor_son.svg" id="9_weak_art"]
+[ext_resource type="Texture2D" path="res://art/cards/strange/neighbor.svg" id="11_strange"]
 
 [resource]
 script = ExtResource("1_script")
@@ -17,3 +18,4 @@ sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_sigil")])
 weak_name = "Fils du voisin"
 art = ExtResource("9_art")
 weak_art = ExtResource("9_weak_art")
+strange_art = ExtResource("11_strange")

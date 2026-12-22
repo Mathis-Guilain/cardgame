@@ -100,7 +100,7 @@ Se pioche dans la pile d'Ordures (illimitée), ne fait pas partie du deck. Une O
 |---|---|
 | Fils à papa | À sa mort, invoque dans le même couloir une version plus faible de la carte : moitié de l'attaque et des PV (arrondi vers le bas, au moins 1 PV), mêmes sigils sauf Fils à papa. La version faible est une **autre carte** avec son propre nom (ex. Voisin → « Fils du voisin », Mathis) ; à défaut, « … junior » (brouillon). Elle a un **design différent** |
 | Maladroit | Après son attaque, se déplace d'un couloir vers la droite en **poussant** les cartes sur son passage. Ne bouge pas si le bord est atteint ou si la file à pousser est bloquée (Mathis, 3e partie) |
-| Invocateur | Quand elle est posée, invoque à sa gauche, si le couloir est libre, une mini-copie d'elle-même : moitié des stats (au moins 1 PV), sans sigil (Mathis, 3e partie) |
+| Invocateur | Quand elle est posée, invoque à sa gauche, si le couloir est libre, une mini-copie d'elle-même : moitié des stats (au moins 1 PV), sans sigil (Mathis, 3e partie). Exception : le **Magicien d'anniversaire** invoque un **Lapin** (1/1, sans sigil), Mathis, 4e partie |
 | Parrain | +1 d'attaque à toutes les cartes **invoquées** de son camp tant qu'il est en vie (Mathis, 3e partie) |
 | Fêtard | Gagne +1 d'attaque jusqu'à la fin du combat chaque fois qu'une carte est **invoquée** dans son camp (Mathis, 3e partie) |
 | Crabe | Après son attaque, se déplace d'un couloir vers la droite. Reste sur place si elle est déjà tout à droite ou si le couloir de droite est occupé |
@@ -224,6 +224,8 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 - Quitter en plein combat : au retour, **le combat recommence** depuis le début (le combat lui-même n'est pas sauvegardé).
 - Au lancement : un **petit menu** « Continuer » (seulement si une sauvegarde existe), « Nouvelle partie » (efface la sauvegarde, avec confirmation), « Quitter ».
 
+- **Menu pause** (Mathis, 4e partie) : Échap (s'il n'y a rien à annuler) ou le bouton « Pause ». Reprendre, volume, plein écran (aussi avec F11), menu principal, quitter. Le jeu est arrêté pendant la pause.
+
 ## 7. Zones
 
 1. **Stand** devant le garage. Gameplay normal. 3-4 combats puis mini-boss : le vieux monsieur (on découvre les cartes étranges, on récupère l'hermine). Pas de pénalité de défaite.
@@ -280,6 +282,8 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Difficulté** (Mathis, 2e partie : « un peu trop facile ») : chaque adversaire de la zone commence avec 2 ou 3 cartes, et ses renforts arrivent un tour plus tôt qu'avant.
 
+**Difficulté, suite** (Mathis, 4e partie) : le Mécano furieux et la voiture sont « un peu plus durs » (renforts plus nombreux ou plus tôt ; à régler encore après test).
+
 **Obstacle « Boîte à outils »** : au début de chaque combat de la zone 2, une Boîte à outils est posée dans un couloir libre **côté ennemi**, au hasard. Elle se comporte comme une carte à **0 ATK, 3 PV** : elle n'attaque pas, prend les coups dans son couloir à la place de la balance et disparaît à 0 PV. Elle ne peut être ni sacrifiée ni déplacée.
 
 **La voiture (boss)** (règle changée par Mathis après test) : une Boîte à outils **tombe du ciel tous les 2 tours** (tours 2, 4, 6…), au début du tour du joueur. Une **ombre** montre la case **un tour avant**. On voit tomber le **vrai objet** en 3D, puis il s'aplatit et devient une carte (Mathis).
@@ -305,6 +309,10 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Vieux monsieur (mini-boss)** : plus coriace (Mathis) : il commence avec **3 cartes** : deux Chevaliers à la casserole qui bloquent et un Petit mage. Dès la fin du **tour 1** (changement de Mathis : plus tôt, pour qu'on ne les rate pas), il pose des **copies étranges** de cartes du deck du joueur, choisies au hasard (jamais l'hermine) : **+1 ATK et +1 PV**, mêmes sigils, un nom plus inquiétant (ex. « Chevalier sans visage ») et une couleur sombre. Chaque carte étrange **arrive d'abord sous l'apparence de la carte normale**, puis **mute** sous les yeux du joueur (Mathis). La **première** mute plus lentement et de façon plus marquée, la lumière baisse et une réplique sombre s'affiche ; les suivantes mutent plus vite (choix de Claude, à confirmer).
 
+**Jour et nuit** (Mathis, 4e partie) : il fait **jour** au début de la zone 1. À la **première carte étrange**, la nuit tombe d'un coup ; elle reste jusqu'à la fin de la zone (choix de Claude).
+
+**Dessins des cartes étranges** (Mathis, 4e partie) : chaque carte a une version qui fait peur (yeux creux, sourire trop large, mains qui sortent du bord), qui luit un peu dans le noir.
+
 **Balance** (Mathis) : elle ne bouge pas à chaque coup ; elle est mise à jour à la fin de l'attaque du joueur et à la fin du tour de l'adversaire, avec une animation marquée (le fléau oscille, le chiffre grossit, l'écart du tour s'affiche). Les règles ne changent pas : la vérification de victoire se fait toujours à ces deux moments. Après test (Mathis) : la caméra **zoome sur la balance** pendant qu'elle bouge, puis revient ; chaque camp a son plateau (ennemi au fond, joueur devant, sans étiquette) et y reçoit **un bonbon par point marqué** ; on ne retire jamais de bonbon quand l'autre camp marque, et le fléau penche selon l'écart. Les bonbons ont une **vraie physique** (Mathis) : ils tombent, s'entassent, et ceux qui débordent **roulent sur la table** (affichage seulement). Après chaque combat, les plateaux **basculent et se vident**. Le chiffre est remplacé par un **cadran à aiguille** au sommet de la balance : l'aiguille part du centre et s'approche d'une **zone rouge** à chaque bout (±7).
 
 **Rythme** (Mathis) : jeu ralenti pour mettre en valeur les animations et aider à comprendre ; **aucun message** de tour, de victoire ou de défaite (Mathis, 3e partie) : une **flèche** sur la table se tourne vers celui qui joue (dorée : le joueur, rouge : l'adversaire), les cartes qui attaquent s'illuminent, une victoire envoie des confettis et une lumière chaude, une défaite éteint à moitié la lampe, qui devient rouge.
@@ -328,6 +336,8 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 - **Nain/naine de jardin** : on la libère sans la garder dans certains cas ; peut trahir si on la garde jusqu'à un certain stade.
 - **Vieux monsieur** : boss final et mini-boss de zone 1.
 - **Enfant** : carte finale.
+
+**Cartes qui parlent** (Mathis, 4e partie) : l'hermine lance une phrase drôle quand on la sacrifie en combat ; l'hermine et le Sergent Boulon commentent quand on les améliore. Phrases en brouillon, dans les fichiers des cartes (`sacrifice_lines`, `upgrade_lines`).
 
 ## 9. Fins (choisies par le gameplay)
 

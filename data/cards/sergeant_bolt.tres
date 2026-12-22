@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="2_sigil_script"]
 [ext_resource type="Resource" path="res://data/sigils/gang_leader.tres" id="3_sigil"]
 [ext_resource type="Texture2D" path="res://art/cards/sergeant_bolt.svg" id="9_art"]
+[ext_resource type="Texture2D" path="res://art/cards/strange/sergeant_bolt.svg" id="11_strange"]
 
 [resource]
 script = ExtResource("1_script")
@@ -14,3 +15,5 @@ health = 3
 sacrifice_cost = 1
 sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_sigil")])
 art = ExtResource("9_art")
+upgrade_lines = Array[String](["Même pas mal ! … C'est de l'huile, dans mes yeux.", "Plus fort, le marteau ! Un sergent, ça ne couine pas. *couic*", "Avec ça, je te protège deux fois mieux. Enfin… si tu veux bien."])
+strange_art = ExtResource("11_strange")

@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="2_sigil_script"]
 [ext_resource type="Resource" path="res://data/sigils/stingy.tres" id="3_stingy"]
 [ext_resource type="Texture2D" path="res://art/cards/ice_cream_seller.svg" id="9_art"]
+[ext_resource type="Texture2D" path="res://art/cards/strange/ice_cream_seller.svg" id="11_strange"]
 
 [resource]
 script = ExtResource("1_script")
@@ -16,3 +17,4 @@ sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_stingy")])
 price = 2
 strange_name = "Marchande de glaces fondues"
 art = ExtResource("9_art")
+strange_art = ExtResource("11_strange")

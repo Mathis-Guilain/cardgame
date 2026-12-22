@@ -16,6 +16,7 @@ JOUER
 - Les objets a gauche servent une seule fois : un clic pour les utiliser.
 - Passe la souris sur une carte ou un objet pour lire ce qu'il fait.
 - Clic droit : annuler. Tab : journal du combat.
+- Echap : pause (volume, plein ecran, quitter). F11 : plein ecran.
 - Tu gagnes quand la balance penche de 7 points de ton cote.
 La partie se sauvegarde toute seule entre les combats.
 

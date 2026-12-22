@@ -83,6 +83,17 @@ Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur dé
 - [x] Nouveau décor (stand au crépuscule, garage) et menu.
 - [x] Version Windows à envoyer aux testeurs : `build/JeuCartes.zip`.
 
+## Étape 6 quinquies — Retours de Mathis après la 4e partie
+
+- [x] Jour au début de la zone 1, nuit à la première carte étrange.
+- [x] Une attaque de travers part vers la vraie cible ; balance vidée entre deux zones.
+- [x] Marques à la craie sur la table à la place des halos jaunes et verts.
+- [x] Nouvelle poubelle de la boutique ; dessins effrayants des cartes étranges.
+- [x] Le Magicien invoque un lapin ; l'hermine et le Sergent Boulon parlent (sacrifice, amélioration).
+- [x] Mécano furieux et voiture un peu plus durs.
+- [x] Menu pause, réglages et plein écran.
+- [x] Décors et personnages plus détaillés, au trait noir comme les dessins des cartes.
+
 ## Conseils
 
 - Si Claude Code te demande de choisir, réponds avec ce que dit GAME_DESIGN.md ; en cas de doute, demande-moi à moi (ou à lui de te poser la question).

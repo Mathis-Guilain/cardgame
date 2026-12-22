@@ -160,3 +160,16 @@ func test_full_exchange_reaches_victory() -> void:
 	board.resolve_attacks(P)
 	check_eq(board.balance.check_outcome(), Balance.Outcome.PLAYER_WON, "+8 après le 2e tour : victoire")
 	check_eq(board.balance.money_earned(), 1, "écart 8 → 1 bonbon")
+
+
+func test_target_lane_tells_where_the_attack_lands() -> void:
+	var board := Board.new()
+	var seen: Array[int] = []
+	board.card_attacked.connect(func(_s: int, _l: int, _a: CardInstance, _t: CardInstance, _d: int) -> void: seen.append(board.target_lane))
+	board.place_card(Board.Side.PLAYER, 0, CardInstance.new(load("res://data/cards/goblin.tres") as CardData))
+	var hidden := CardInstance.new(load("res://data/cards/thief.tres") as CardData)
+	board.place_card(Board.Side.ENEMY, 0, hidden)
+	board.place_card(Board.Side.ENEMY, 2, CardInstance.new(load("res://data/cards/pan_knight.tres") as CardData))
+	hidden.hidden = true
+	board._strike(Board.Side.PLAYER, 0, board.get_card(Board.Side.PLAYER, 0), 0, 1)
+	check_eq(seen, [2] as Array[int], "le Bouclier humain prend le coup dans son couloir")

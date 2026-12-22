@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="2_sigil_script"]
 [ext_resource type="Resource" path="res://data/sigils/human_shield.tres" id="3_human_shield"]
 [ext_resource type="Texture2D" path="res://art/cards/stand_mascot.svg" id="9_art"]
+[ext_resource type="Texture2D" path="res://art/cards/strange/stand_mascot.svg" id="11_strange"]
 
 [resource]
 script = ExtResource("1_script")
@@ -16,3 +17,4 @@ sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_human_shield")])
 price = 2
 strange_name = "Mascotte qui respire"
 art = ExtResource("9_art")
+strange_art = ExtResource("11_strange")

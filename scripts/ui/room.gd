@@ -1,7 +1,7 @@
 class_name Room
 extends Node3D
-## Le décor autour de la table : le stand devant le garage (zone 1, dehors, au
-## crépuscule) ou l'intérieur du garage (zone 2). Affichage seulement.
+## Le décor autour de la table : le stand devant le garage (zone 1, dehors, de jour puis
+## de nuit) ou l'intérieur du garage (zone 2). Affichage seulement.
 ##
 ## Il gère aussi toute la lumière : `set_focus` assombrit la pièce pour ne garder que
 ## le chemin, `set_mood` donne l'ambiance (normale, étrange, victoire, défaite).
@@ -24,6 +24,8 @@ var lamp: OmniLight3D
 var environment: Environment
 var mood: int = Mood.NORMAL
 var focus: float = 0.0
+## 1 = plein jour, 0 = la nuit tombe (zone 1). Suivi au prochain changement de lumière.
+var day: float = 1.0
 
 var _decor: Node3D
 var _shade: Node3D
@@ -32,6 +34,10 @@ var _built: bool = false
 ## Lumières du décor et leur énergie normale : { lumière : énergie }.
 var _lights: Dictionary = {}
 var _flicker: OmniLight3D
+var _day: float = 1.0
+var _sun: DirectionalLight3D
+var _sky: ShaderMaterial
+var _flies: CPUParticles3D
 var _energy: float = 5.2
 var _ambient: float = 0.8
 var _tween: Tween
@@ -61,6 +67,19 @@ func _init() -> void:
 	lamp.shadow_enabled = true
 	lamp.shadow_blur = 1.6
 	lamp.light_size = 0.12
+	_sun = DirectionalLight3D.new()
+	_sun.rotation_degrees = Vector3(-52, 34, 0)
+	_sun.light_color = Color(1.0, 0.95, 0.84)
+	_sun.shadow_enabled = true
+	_sun.directional_shadow_max_distance = 24.0
+	_sun.visible = false
+	add_child(_sun)
+	_sky = ShaderMaterial.new()
+	_sky.shader = preload("res://art/shaders/sky.gdshader")
+	environment.sky = Sky.new()
+	environment.sky.sky_material = _sky
+	environment.fog_sky_affect = 0.0
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED  # sinon le ciel blanchit tout
 	_build_shade()
 
 
@@ -72,6 +91,7 @@ func build(outdoor: bool) -> void:
 	_outdoor = outdoor
 	_lights.clear()
 	_flicker = null
+	_flies = null
 	if _decor != null:
 		_decor.queue_free()
 	_decor = Node3D.new()
@@ -108,23 +128,35 @@ func _go_to(duration: float) -> void:
 	if duration <= 0.0 or instant or not is_inside_tree():
 		_energy = energy
 		_ambient = ambient
+		_day = day
 		lamp.light_color = wanted[1]
 		_apply()
 		return
 	_tween = create_tween().set_parallel(true)
 	_tween.tween_property(self, "_energy", energy, duration)
 	_tween.tween_property(self, "_ambient", ambient, duration)
+	_tween.tween_property(self, "_day", day, duration)
 	_tween.tween_property(lamp, "light_color", wanted[1], duration)
 	_tween.tween_method(func(_v: float) -> void: _apply(), 0.0, 1.0, duration)
 
 
 func _apply() -> void:
-	lamp.light_energy = _energy
+	var sunny: float = _day if _outdoor else 0.0
+	lamp.light_energy = _energy * lerpf(1.0, 0.42, sunny)
 	environment.ambient_light_energy = _ambient
 	var level: float = clampf(_ambient / 0.8, 0.0, 1.3)
 	for light: Light3D in _lights:
-		light.light_energy = float(_lights[light]) * level
+		light.light_energy = float(_lights[light]) * level * lerpf(1.0, 0.25, sunny)
 	environment.background_energy_multiplier = clampf(level, 0.25, 1.0)
+	_sun.visible = sunny > 0.01
+	_sun.light_energy = 0.85 * sunny * clampf((_energy - 0.35) / 4.85, 0.0, 1.3)
+	if _outdoor:
+		environment.ambient_light_color = Color(0.5, 0.44, 0.62).lerp(Color(0.74, 0.8, 0.86), sunny)
+		environment.fog_light_color = Color(0.32, 0.2, 0.34).lerp(Color(0.8, 0.88, 0.92), sunny) * lerpf(0.25, 1.0, minf(level, 1.0))
+		environment.fog_density = lerpf(0.016, 0.004, sunny)
+		_sky.set_shader_parameter("day", sunny)
+		if _flies != null:
+			_flies.visible = sunny < 0.5
 
 
 func _process(delta: float) -> void:
@@ -146,29 +178,156 @@ func _build_shade() -> void:
 # --- Zone 1 : le stand devant le garage ------------------------------------------
 
 func _build_stand() -> void:
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.13, 0.1, 0.24)
-	environment.ambient_light_color = Color(0.5, 0.44, 0.62)
+	environment.background_mode = Environment.BG_SKY
 	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.32, 0.2, 0.34)
-	environment.fog_density = 0.016
-	var grass: Material = Props.speckle(Color(0.13, 0.25, 0.14), Color(0.2, 0.32, 0.15), 1.2, 22.0)
-	Props.box(_decor, Vector3(40, 0.2, 24), Vector3(0, FLOOR_Y - 0.1, -4), grass)
+	var grass: Material = Props.speckle(Color(0.24, 0.43, 0.19), Color(0.36, 0.52, 0.2), 1.2, 22.0)
+	Props.box(_decor, Vector3(60, 0.2, 40), Vector3(0, FLOOR_Y - 0.1, -12), grass)
+	_hills()
 	# L'allée en dalles qui mène à la porte.
 	var slab: Material = Props.speckle(Color(0.42, 0.39, 0.4), Color(0.33, 0.3, 0.33), 1.5, 18.0)
 	for row: int in 5:
 		for column: int in 3:
 			Props.box(_decor, Vector3(1.5, 0.06, 1.1), Vector3((column - 1) * 1.58, FLOOR_Y + 0.03, WALL_Z + 1.0 + row * 1.18), slab)
 	_build_facade()
-	for spot: Vector3 in [Vector3(-6.4, 3.6, -5.4), Vector3(-8.2, 4.6, -7.0), Vector3(6.6, 4.0, -5.6), Vector3(8.6, 4.8, -6.8), Vector3(-5.3, 2.2, -3.6), Vector3(5.6, 2.0, -3.4)]:
+	for spot: Vector3 in [Vector3(-8.2, 5.0, -8.0), Vector3(8.8, 5.2, -7.8), Vector3(-5.9, 2.2, -3.4)]:
 		_tree(Vector3(spot.x, FLOOR_Y, spot.z), spot.y)
+	_round_tree(Vector3(-6.0, FLOOR_Y, -7.6), 4.4)
+	_round_tree(Vector3(6.4, FLOOR_Y, -5.4), 3.6)
 	_fence(-4.2, -9.0)
 	_fence(4.2, 9.0)
+	for spot: Vector3 in [Vector3(-3.0, 0.55, -5.75), Vector3(-4.7, 0.7, -5.6), Vector3(3.05, 0.6, -5.75), Vector3(4.9, 0.75, -5.6)]:
+		_bush(Vector3(spot.x, FLOOR_Y, spot.z), spot.y, spot.x > 0.0)
+	_grass_tufts()
+	_sale_sign(Vector3(2.55, FLOOR_Y, -4.75))
+	_bicycle(Vector3(-2.75, FLOOR_Y, -5.45))
 	_fairy_lights()
 	_gnome(Vector3(3.5, FLOOR_Y, -4.6))
 	_mailbox(Vector3(-3.6, FLOOR_Y, -4.4))
 	_fireflies()
 	Props.light(_decor, Vector3(0, 2.0, -4.6), Color(0.55, 0.5, 1.0), 1.6, 8.0)
+
+
+## Des collines rondes et deux maisons au loin.
+func _hills() -> void:
+	for hill: Array in [[-15.0, -24.0, 9.0, 0.0], [2.0, -29.0, 13.0, 0.35], [17.0, -23.0, 10.0, 0.15], [-28.0, -20.0, 9.0, 0.3], [29.0, -20.0, 9.0, 0.1]]:
+		var green: Color = Color(0.33, 0.5, 0.27).lerp(Color(0.45, 0.6, 0.4), hill[3])
+		Props.ball(_decor, hill[2], Vector3(hill[0], FLOOR_Y - 1.5, hill[1]), Props.speckle(green, green.lightened(0.08), 0.25, 3.0), Vector3(1.25, 0.55, 0.6))
+	for house: Array in [[-10.6, -13.5, Color(0.85, 0.62, 0.45), Color(0.55, 0.24, 0.2)], [11.4, -14.0, Color(0.62, 0.7, 0.76), Color(0.32, 0.36, 0.46)]]:
+		var home := Node3D.new()
+		home.position = Vector3(house[0], FLOOR_Y, house[1])
+		home.rotation.y = -signf(house[0]) * 0.35
+		_decor.add_child(home)
+		Props.box(home, Vector3(4.2, 3.4, 3.4), Vector3(0, 1.7, 0), Props.wood(house[2], 0.4, false, true))
+		var roof := PrismMesh.new()
+		roof.size = Vector3(4.9, 1.9, 3.8)
+		Props.add(home, roof, Vector3(0, 4.35, 0), Props.wood(house[3], 0.3, false, true))
+		Props.box(home, Vector3(0.5, 1.3, 0.5), Vector3(1.2, 4.9, 0), Props.plain(Color(0.5, 0.32, 0.28)))
+		for x: float in [-1.1, 1.1]:
+			Props.box(home, Vector3(0.92, 1.12, 0.04), Vector3(x, 2.0, 1.71), Props.plain(Color(0.95, 0.92, 0.85)))
+			Props.box(home, Vector3(0.74, 0.94, 0.04), Vector3(x, 2.0, 1.74), Props.glowing(Color(0.95, 0.75, 0.4), 0.45))
+
+
+## Un arbre bien rond, en boules de feuilles, avec quelques pommes.
+func _round_tree(at: Vector3, tall: float) -> void:
+	var node := Node3D.new()
+	node.position = at
+	_decor.add_child(node)
+	var bark: Material = Props.wood(Color(0.36, 0.23, 0.15), 0.1)
+	Props.tube(node, tall * 0.045, tall * 0.075, tall * 0.55, Vector3(0, tall * 0.27, 0), bark, 9)
+	Props.rod(node, Vector3(0, tall * 0.4, 0), Vector3(tall * 0.2, tall * 0.62, 0.1), tall * 0.025, bark)
+	for i: int in 7:
+		var angle: float = i * 2.4
+		var spot := Vector3(cos(angle) * 0.24, 0.72 + 0.1 * sin(i * 1.7), sin(angle) * 0.2) * tall
+		var leaf: Color = Color(0.25, 0.46, 0.2).lerp(Color(0.42, 0.6, 0.22), 0.5 + 0.5 * sin(i * 2.1))
+		Props.ball(node, tall * 0.21, spot, Props.speckle(leaf, leaf.darkened(0.2), 3.0, 14.0))
+		if i % 2 == 0:
+			Props.ball(node, 0.09, spot + Vector3(0.1, -0.05, 0.2) * tall, Props.plain(Color(0.85, 0.2, 0.15), 0.4))
+	Props.ink(node, 0.022)
+
+
+func _bush(at: Vector3, size: float, pink: bool) -> void:
+	var node := Node3D.new()
+	node.position = at
+	_decor.add_child(node)
+	var petals: Color = Color(0.95, 0.5, 0.62) if pink else Color(0.98, 0.82, 0.35)
+	for i: int in 4:
+		var leaf: Color = Color(0.2, 0.4, 0.2).lightened(0.05 * i)
+		Props.ball(node, size * (0.62 - 0.06 * i), Vector3((i - 1.5) * size * 0.55, size * 0.42, 0.12 * sin(i * 2.0)), Props.speckle(leaf, leaf.darkened(0.22), 4.0, 16.0))
+	Props.ink(node, 0.018)
+	for i: int in 9:
+		var spot := Vector3((i - 4) * size * 0.25, size * (0.45 + 0.3 * sin(i * 2.6)), size * 0.56)
+		Props.ball(node, 0.06, spot, Props.plain(petals.lightened(0.15 * (i % 2))), Vector3(1, 1, 0.5))
+		Props.ball(node, 0.024, spot + Vector3(0, 0, 0.03), Props.plain(Color(1.0, 0.9, 0.5)))
+
+
+## Des touffes d'herbe et des pâquerettes (dessinées en une fois).
+func _grass_tufts() -> void:
+	var blade := PrismMesh.new()
+	blade.size = Vector3(0.05, 0.26, 0.02)
+	blade.material = Props.plain(Color(0.34, 0.55, 0.22))
+	var daisy := SphereMesh.new()
+	daisy.radius = 0.045
+	daisy.height = 0.05
+	daisy.radial_segments = 8
+	daisy.rings = 4
+	daisy.material = Props.plain(Color(0.98, 0.96, 0.9))
+	for kind: Array in [[blade, 520, 0.12], [daisy, 60, 0.12]]:
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.mesh = kind[0]
+		many.instance_count = kind[1]
+		var dice := RandomNumberGenerator.new()
+		dice.seed = 7
+		for i: int in many.instance_count:
+			var x: float = dice.randf_range(2.6, 9.0) * (1.0 if dice.randf() < 0.5 else -1.0)
+			var turn := Basis(Vector3.UP, dice.randf() * TAU) * Basis(Vector3.RIGHT, dice.randf_range(-0.3, 0.3))
+			many.set_instance_transform(i, Transform3D(turn, Vector3(x, FLOOR_Y + kind[2], dice.randf_range(-6.0, -3.2))))
+		var field := MultiMeshInstance3D.new()
+		field.multimesh = many
+		field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_decor.add_child(field)
+
+
+## Le panneau du stand, planté de travers.
+func _sale_sign(at: Vector3) -> void:
+	var node := Node3D.new()
+	node.position = at
+	node.rotation = Vector3(0, -0.3, 0.06)
+	_decor.add_child(node)
+	Props.box(node, Vector3(0.1, 1.5, 0.08), Vector3(0, 0.75, 0), Props.wood(Color(0.45, 0.3, 0.18), 0.2))
+	Props.box(node, Vector3(1.15, 0.62, 0.06), Vector3(0, 1.45, 0.06), Props.wood(Color(0.86, 0.72, 0.48), 0.21, false, true))
+	Props.ink(node, 0.016)
+	var text := Label3D.new()
+	text.text = "VIDE-\nGARAGE"
+	text.font = Style.title_font()
+	text.font_size = 64
+	text.pixel_size = 0.0034
+	text.line_spacing = -30.0
+	text.modulate = Color(0.55, 0.14, 0.12)
+	text.outline_size = 0
+	text.position = Vector3(0, 1.46, 0.1)
+	node.add_child(text)
+
+
+func _bicycle(at: Vector3) -> void:
+	var node := Node3D.new()
+	node.position = at
+	node.rotation = Vector3(-0.14, 0.25, 0)
+	_decor.add_child(node)
+	var rubber: Material = Props.plain(Color(0.12, 0.12, 0.13))
+	var paint: Material = Props.plain(Color(0.25, 0.6, 0.62), 0.4)
+	var chrome: Material = Props.plain(Color(0.8, 0.8, 0.78), 0.3, 0.6)
+	for x: float in [-0.5, 0.5]:
+		Props.ring(node, 0.3, 0.36, Vector3(x, 0.36, 0), rubber).rotation.x = PI / 2.0
+		for i: int in 4:
+			var way := Vector3(cos(i * PI / 4.0), sin(i * PI / 4.0), 0) * 0.31
+			Props.rod(node, Vector3(x, 0.36, 0) - way, Vector3(x, 0.36, 0) + way, 0.006, chrome)
+	for bar: Array in [[Vector3(-0.5, 0.36, 0), Vector3(-0.2, 0.8, 0)], [Vector3(-0.5, 0.36, 0), Vector3(0, 0.34, 0)], [Vector3(0, 0.34, 0), Vector3(-0.2, 0.8, 0)], [Vector3(0, 0.34, 0), Vector3(0.36, 0.82, 0)], [Vector3(-0.2, 0.8, 0), Vector3(0.36, 0.82, 0)], [Vector3(0.5, 0.36, 0), Vector3(0.33, 0.98, 0)]]:
+		Props.rod(node, bar[0], bar[1], 0.028, paint)
+	Props.rod(node, Vector3(0.33, 0.98, -0.2), Vector3(0.33, 0.98, 0.2), 0.022, chrome)
+	Props.ball(node, 0.1, Vector3(-0.22, 0.86, 0), Props.plain(Color(0.4, 0.22, 0.14)), Vector3(1.3, 0.5, 0.9))
+	Props.box(node, Vector3(0.24, 0.2, 0.3), Vector3(0.56, 0.86, 0), Props.wood(Color(0.7, 0.5, 0.28), 0.05))
+	Props.ink(node, 0.01)
 
 
 ## La façade du garage : bardage, porte fermée, et de la lumière qui passe dessous.
@@ -258,15 +417,24 @@ func _gnome(at: Vector3) -> void:
 	Props.tube(node, 0.0, 0.2, 0.5, Vector3(0, 0.94, 0), Props.plain(Color(0.75, 0.16, 0.14)))
 	for x: float in [-0.07, 0.07]:
 		Props.ball(node, 0.022, Vector3(x, 0.63, 0.18), Props.plain(Color.BLACK, 0.2))
+	Props.ball(node, 0.05, Vector3(0, 0.6, 0.2), Props.plain(Color(0.92, 0.6, 0.5)))
+	Props.ring(node, 0.2, 0.25, Vector3(0, 0.2, 0), Props.plain(Color(0.35, 0.2, 0.12)))
+	Props.ink(node, 0.012)
 
 
 func _mailbox(at: Vector3) -> void:
 	var red: Material = Props.plain(Color(0.62, 0.16, 0.14), 0.45)
-	Props.rod(_decor, at, at + Vector3(0, 1.1, 0), 0.06, Props.wood(Color(0.4, 0.28, 0.2), 0.2))
-	Props.box(_decor, Vector3(0.42, 0.32, 0.62), at + Vector3(0, 1.26, 0), red)
-	var top: MeshInstance3D = Props.tube(_decor, 0.21, 0.21, 0.62, at + Vector3(0, 1.42, 0), red)
+	var node := Node3D.new()
+	node.position = at
+	node.rotation.y = 0.35
+	_decor.add_child(node)
+	Props.rod(node, Vector3.ZERO, Vector3(0, 1.1, 0), 0.06, Props.wood(Color(0.4, 0.28, 0.2), 0.2))
+	Props.box(node, Vector3(0.42, 0.32, 0.62), Vector3(0, 1.26, 0), red)
+	var top: MeshInstance3D = Props.tube(node, 0.21, 0.21, 0.62, Vector3(0, 1.42, 0), red)
 	top.rotation.x = PI / 2.0
-	Props.box(_decor, Vector3(0.03, 0.3, 0.06), at + Vector3(0.24, 1.55, 0.1), Props.plain(Color(0.95, 0.75, 0.25)))
+	Props.box(node, Vector3(0.03, 0.3, 0.06), Vector3(0.24, 1.55, 0.1), Props.plain(Color(0.95, 0.75, 0.25)))
+	Props.box(node, Vector3(0.22, 0.015, 0.2), Vector3(0.03, 1.3, 0.38), Props.plain(Color(0.96, 0.94, 0.88)))
+	Props.ink(node, 0.012)
 
 
 func _fireflies() -> void:
@@ -290,6 +458,7 @@ func _fireflies() -> void:
 	glow.material = Props.glowing(Color(0.8, 1.0, 0.3), 1.0)
 	flies.mesh = glow
 	_decor.add_child(flies)
+	_flies = flies
 
 
 # --- Zone 2 : dans le garage -------------------------------------------------------
@@ -297,7 +466,7 @@ func _fireflies() -> void:
 func _build_garage() -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color(0.03, 0.03, 0.045)
-	environment.ambient_light_color = Color(0.44, 0.46, 0.52)
+	environment.ambient_light_color = Color(0.46, 0.46, 0.52)
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.09, 0.08, 0.1)
 	environment.fog_density = 0.03
@@ -311,6 +480,10 @@ func _build_garage() -> void:
 	_shelf(Vector3(5.1, FLOOR_Y, WALL_Z + 0.9))
 	_tires(Vector3(4.4, FLOOR_Y, -4.2))
 	_boxes(Vector3(-4.4, FLOOR_Y, -4.3))
+	_window(Vector3(-5.05, 1.9, WALL_Z + 0.2))
+	_beams()
+	_workbench_things()
+	_ladder(Vector3(3.55, FLOOR_Y, WALL_Z + 0.75))
 	# Un tube de néon fatigué, et un peu de lune par la lucarne.
 	Props.box(_decor, Vector3(2.4, 0.08, 0.14), Vector3(0, 2.75, WALL_Z + 0.9), Props.glowing(Color(0.75, 0.95, 1.0), 2.4))
 	_flicker = Props.light(_decor, Vector3(0, 2.3, WALL_Z + 1.6), Color(0.7, 0.9, 1.0), 2.6, 7.0)
@@ -344,6 +517,7 @@ func _tool_wall() -> void:
 		var x: float = 2.15 + i * 0.32
 		Props.rod(board, Vector3(x, -0.5, 0.1), Vector3(x, 0.1, 0.1), 0.025, steel)
 		Props.rod(board, Vector3(x, 0.1, 0.1), Vector3(x, 0.55, 0.1), 0.06, grip)
+	Props.ink(board, 0.012)
 	# L'établi dessous.
 	var bench: Material = Props.wood(Color(0.44, 0.29, 0.17), 0.3)
 	Props.box(_decor, Vector3(6.6, 0.16, 1.1), Vector3(0, -0.55, WALL_Z + 0.75), bench)
@@ -351,6 +525,84 @@ func _tool_wall() -> void:
 		Props.box(_decor, Vector3(0.2, 1.3, 0.9), Vector3(x, -1.25, WALL_Z + 0.75), bench)
 	for i: int in 5:
 		Props.tube(_decor, 0.13, 0.13, 0.34 + 0.06 * (i % 3), Vector3(-2.4 + i * 1.15, -0.3, WALL_Z + 0.7), Props.plain([Color(0.6, 0.2, 0.16), Color(0.25, 0.42, 0.5), Color(0.75, 0.6, 0.2)][i % 3], 0.4, 0.3))
+
+
+## Une lucarne sale, la lune derrière, et son rayon plein de poussière.
+func _window(at: Vector3) -> void:
+	var frame: Material = Props.wood(Color(0.36, 0.25, 0.18), 0.2)
+	Props.box(_decor, Vector3(1.5, 1.2, 0.05), at, Props.glowing(Color(0.4, 0.55, 0.85), 0.75))
+	Props.ball(_decor, 0.2, at + Vector3(0.3, 0.2, 0.0), Props.glowing(Color(0.95, 0.95, 0.85), 1.2), Vector3(1, 1, 0.3))
+	for x: float in [-0.75, 0.0, 0.75]:
+		Props.box(_decor, Vector3(0.09, 1.3, 0.12), at + Vector3(x, 0, 0.04), frame)
+	for y: float in [-0.6, 0.0, 0.6]:
+		Props.box(_decor, Vector3(1.6, 0.09, 0.12), at + Vector3(0, y, 0.04), frame)
+	var beam := StandardMaterial3D.new()
+	beam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	beam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	beam.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	beam.cull_mode = BaseMaterial3D.CULL_DISABLED
+	beam.albedo_color = Color(0.35, 0.5, 0.8, 0.022)
+	for i: int in 3:
+		var ray: MeshInstance3D = Props.box(_decor, Vector3(1.2 - 0.3 * i, 5.0, 0.01), at + Vector3(0.9, -1.4, 1.2 + 0.15 * i), beam)
+		ray.rotation = Vector3(-0.75, 0.0, 0.42)
+		ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Des poutres, des toiles d'araignée et une ampoule nue.
+func _beams() -> void:
+	var beam: Material = Props.wood(Color(0.25, 0.17, 0.12), 0.25)
+	for x: float in [-5.0, -1.7, 1.7, 5.0]:
+		Props.box(_decor, Vector3(0.26, 0.32, 7.0), Vector3(x, 3.6, -3.2), beam)
+	Props.box(_decor, Vector3(15.0, 0.3, 0.3), Vector3(0, 3.35, WALL_Z + 0.4), beam)
+	var silk: Material = Props.plain(Color(0.75, 0.76, 0.8), 0.6)
+	for side: float in [-1.0, 1.0]:
+		var corner := Vector3(side * 3.2, 2.45, WALL_Z + 0.3)
+		for i: int in 5:
+			var way := Vector3(-side * cos(i * PI / 8.0), -sin(i * PI / 8.0), 0)
+			Props.rod(_decor, corner, corner + way * 0.95, 0.005, silk)
+			if i > 0:
+				var last := Vector3(-side * cos((i - 1) * PI / 8.0), -sin((i - 1) * PI / 8.0), 0)
+				for far: float in [0.35, 0.6, 0.85]:
+					Props.rod(_decor, corner + last * far, corner + way * far, 0.004, silk)
+	Props.rod(_decor, Vector3(3.0, 3.6, -4.3), Vector3(3.0, 1.95, -4.3), 0.012, Props.plain(Color(0.05, 0.05, 0.05)))
+	Props.tube(_decor, 0.05, 0.05, 0.12, Vector3(3.0, 1.9, -4.3), Props.plain(Color(0.2, 0.18, 0.16)))
+	Props.ball(_decor, 0.1, Vector3(3.0, 1.77, -4.3), Props.glowing(Color(1.0, 0.75, 0.4), 2.2))
+	Props.light(_decor, Vector3(3.0, 1.6, -4.1), Color(1.0, 0.7, 0.38), 1.8, 4.5)
+
+
+## Sur l'établi : une radio qui grésille, un étau, une lampe et une photo retournée.
+func _workbench_things() -> void:
+	var node := Node3D.new()
+	node.position = Vector3(0, -0.47, WALL_Z + 1.0)
+	_decor.add_child(node)
+	Props.box(node, Vector3(0.78, 0.46, 0.28), Vector3(-1.75, 0.23, 0.05), Props.wood(Color(0.55, 0.3, 0.17), 0.5))
+	Props.box(node, Vector3(0.3, 0.12, 0.02), Vector3(-1.6, 0.32, 0.2), Props.glowing(Color(1.0, 0.7, 0.3), 1.4))
+	for i: int in 4:
+		Props.box(node, Vector3(0.24, 0.02, 0.02), Vector3(-1.94, 0.12 + 0.07 * i, 0.2), Props.plain(Color(0.14, 0.09, 0.07)))
+	for x: float in [-1.7, -1.52]:
+		Props.ball(node, 0.04, Vector3(x, 0.14, 0.2), Props.plain(Color(0.9, 0.85, 0.7), 0.4))
+	Props.rod(node, Vector3(-1.45, 0.46, 0), Vector3(-1.1, 1.0, 0), 0.01, Props.plain(Color(0.7, 0.7, 0.7), 0.3, 0.7))
+	var iron: Material = Props.plain(Color(0.26, 0.4, 0.5), 0.45, 0.3)
+	Props.box(node, Vector3(0.3, 0.2, 0.26), Vector3(1.55, 0.1, 0.1), iron)
+	for x: float in [1.38, 1.74]:
+		Props.box(node, Vector3(0.1, 0.24, 0.3), Vector3(x, 0.3, 0.1), iron)
+	Props.rod(node, Vector3(1.74, 0.22, 0.1), Vector3(2.1, 0.22, 0.1), 0.03, Props.plain(Color(0.7, 0.72, 0.74), 0.3, 0.6))
+	Props.rod(node, Vector3(2.06, 0.06, 0.1), Vector3(2.06, 0.38, 0.1), 0.018, Props.plain(Color(0.7, 0.72, 0.74), 0.3, 0.6))
+	Props.box(node, Vector3(0.34, 0.42, 0.03), Vector3(2.65, 0.2, 0.05), Props.wood(Color(0.62, 0.45, 0.24), 0.1)).rotation.x = -0.25
+	Props.ink(node, 0.012)
+
+
+func _ladder(at: Vector3) -> void:
+	var node := Node3D.new()
+	node.position = at
+	node.rotation = Vector3(-0.16, 0, 0)
+	_decor.add_child(node)
+	var wood: Material = Props.wood(Color(0.72, 0.52, 0.3), 0.15)
+	for x: float in [-0.28, 0.28]:
+		Props.box(node, Vector3(0.09, 4.4, 0.08), Vector3(x, 2.2, 0), wood)
+	for i: int in 9:
+		Props.box(node, Vector3(0.5, 0.06, 0.06), Vector3(0, 0.4 + 0.46 * i, 0), wood)
+	Props.ink(node, 0.012)
 
 
 func _shelf(at: Vector3) -> void:

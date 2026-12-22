@@ -49,11 +49,14 @@ func _build() -> void:
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(0, 24)
 	box.add_child(spacer)
-	_continue_button = _menu_button(box, "Continuer", Color(0.3, 0.62, 0.3), func() -> void: _start_table(true, true))
+	_continue_button = Style.menu_button(box, "Continuer", Color(0.3, 0.62, 0.3), func() -> void: _start_table(true, true))
 	_continue_button.visible = SaveGame.exists(save_path)
-	_menu_button(box, "Nouvelle partie", Color(0.86, 0.68, 0.3), _on_new_game_pressed)
-	_menu_button(box, "Quitter", Color(0.45, 0.4, 0.36), func() -> void: get_tree().quit())
-	_build_volume(box)
+	Style.menu_button(box, "Nouvelle partie", Color(0.86, 0.68, 0.3), _on_new_game_pressed)
+	Style.menu_button(box, "Quitter", Color(0.45, 0.4, 0.36), func() -> void: get_tree().quit())
+	var settings := SettingsBox.new()
+	box.add_child(settings)
+	_volume_slider = settings.volume_slider
+	SettingsBox.apply_full_screen(SettingsBox.full_screen())
 	_confirm = ConfirmationDialog.new()
 	_confirm.title = "Nouvelle partie"
 	_confirm.dialog_text = "Ta partie en cours sera effacée. Recommencer depuis le début ?"
@@ -63,7 +66,7 @@ func _build() -> void:
 	add_child(_confirm)
 
 
-## Le garage au crépuscule, et trois cartes qui flottent devant.
+## Le garage en plein jour (tout va bien, pour l'instant), et trois cartes qui flottent devant.
 func _build_background() -> void:
 	_world = Node3D.new()
 	add_child(_world)
@@ -96,47 +99,6 @@ func _build_background() -> void:
 	mood.shader = preload("res://art/shaders/mood.gdshader")
 	vignette.material = mood
 	add_child(vignette)
-
-
-## Réglage du volume : un petit son à chaque changement, pour entendre le résultat.
-func _build_volume(parent: Container) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	parent.add_child(row)
-	var label := Label.new()
-	label.text = "Volume"
-	label.add_theme_font_size_override("font_size", 20)
-	row.add_child(label)
-	_volume_slider = HSlider.new()
-	_volume_slider.max_value = 1.0
-	_volume_slider.step = 0.05
-	_volume_slider.value = Sounds.volume()
-	_volume_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_volume_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_volume_slider.focus_mode = Control.FOCUS_NONE
-	_volume_slider.value_changed.connect(func(value: float) -> void:
-		Sounds.set_volume(value)
-		Sounds.play(&"candy"))
-	row.add_child(_volume_slider)
-
-
-func _menu_button(parent: Container, text: String, color: Color, callback: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.custom_minimum_size = Vector2(320, 56)
-	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 24)
-	for state: String in ["normal", "hover", "pressed"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = color.lightened(0.15) if state == "hover" else (color.darkened(0.2) if state == "pressed" else color)
-		style.set_corner_radius_all(12)
-		style.set_border_width_all(3)
-		style.border_color = color.darkened(0.45)
-		button.add_theme_stylebox_override(state, style)
-	button.pressed.connect(func() -> void: Sounds.play(&"button"))
-	button.pressed.connect(callback)
-	parent.add_child(button)
-	return button
 
 
 func _on_new_game_pressed() -> void:

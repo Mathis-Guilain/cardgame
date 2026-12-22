@@ -4,6 +4,10 @@ extends RefCounted
 
 const WOOD: Shader = preload("res://art/shaders/wood.gdshader")
 const SPECKLE: Shader = preload("res://art/shaders/speckle.gdshader")
+const INK: Shader = preload("res://art/shaders/ink.gdshader")
+
+## Contours déjà créés (un par forme et épaisseur).
+static var _inks: Dictionary = {}
 
 
 # --- Matières ------------------------------------------------------------------
@@ -43,6 +47,27 @@ static func speckle(color: Color, other: Color, size: float = 3.0, fine: float =
 	material.set_shader_parameter("size", size)
 	material.set_shader_parameter("fine", fine)
 	return material
+
+
+## Entoure d'un trait noir toutes les formes de `root` (sauf les images à plat).
+static func ink(root: Node, width: float = 0.012) -> void:
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		var shape: int = 0
+		if part.mesh is PlaneMesh or part.has_meta(&"no_ink"):
+			continue
+		if part.mesh is BoxMesh:
+			shape = 1
+		elif part.mesh is CylinderMesh:
+			shape = 2
+		var key: String = "%d_%.4f" % [shape, width]
+		if not _inks.has(key):
+			var material := ShaderMaterial.new()
+			material.shader = INK
+			material.set_shader_parameter("width", width)
+			material.set_shader_parameter("shape", shape)
+			_inks[key] = material
+		part.material_overlay = _inks[key]
 
 
 # --- Formes --------------------------------------------------------------------

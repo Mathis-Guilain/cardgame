@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="2_sigil_script"]
 [ext_resource type="Resource" path="res://data/sigils/summoner.tres" id="3_sigil"]
 [ext_resource type="Texture2D" path="res://art/cards/birthday_magician.svg" id="9_art"]
+[ext_resource type="Resource" path="res://data/cards/rabbit.tres" id="10_rabbit"]
+[ext_resource type="Texture2D" path="res://art/cards/strange/birthday_magician.svg" id="11_strange"]
 
 [resource]
 script = ExtResource("1_script")
@@ -16,3 +18,5 @@ sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_sigil")])
 price = 3
 strange_name = "Magicien sans fin"
 art = ExtResource("9_art")
+summoned_card = ExtResource("10_rabbit")
+strange_art = ExtResource("11_strange")

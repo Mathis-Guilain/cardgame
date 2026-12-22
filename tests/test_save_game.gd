@@ -129,3 +129,14 @@ func test_creation_offers_and_old_ermine_survive() -> void:
 	check_eq(SaveGame.from_dict(data).creation_offers.size(), 3, "ancienne sauvegarde : on tire les cartes")
 	var old: CardData = SaveGame._card_from_dict({ "id": "ermine", "display_name": "Hermine", "can_be_sacrificed": false })
 	check(old.is_permanent and old.can_be_sacrificed, "ancienne hermine améliorée : convertie")
+
+
+func test_save_keeps_lines_summon_and_scary_drawing() -> void:
+	var run := new_run()
+	run.deck.append((load("res://data/cards/ermine.tres") as CardData).duplicate() as CardData)
+	run.deck.append((load("res://data/cards/birthday_magician.tres") as CardData).duplicate() as CardData)
+	var back: ZoneRun = SaveGame.from_dict(JSON.parse_string(JSON.stringify(SaveGame.to_dict(run, {}))))
+	var count: int = back.deck.size()
+	check(not back.deck[count - 2].sacrifice_lines.is_empty(), "l'hermine garde ses répliques")
+	check(back.deck[count - 2].strange_art != null, "et son dessin étrange")
+	check_eq(back.deck[count - 1].summoned_card.id, &"rabbit", "le magicien garde son lapin")

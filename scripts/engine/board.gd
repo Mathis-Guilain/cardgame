@@ -34,6 +34,10 @@ signal card_summoned(side: int, lane: int, card: CardInstance)
 signal card_revived(side: int, lane: int, card: CardInstance)
 signal direct_damage(side: int, lane: int, amount: int)
 
+## Couloir que vise l'attaque en cours (Incontrôlable, Bouclier humain… : pas toujours
+## celui d'en face). À lire pendant `card_attacked` et `direct_damage`.
+var target_lane: int = -1
+
 const LANE_COUNT: int = 4
 
 var balance: Balance = Balance.new()
@@ -311,6 +315,7 @@ func closest_human_shield(side: int, lane: int) -> int:
 
 func _attack_from(side: int, lane: int, attacker: CardInstance) -> void:
 	var damage: int = attack_of(side, lane)
+	target_lane = lane
 	if attacker.attacks_through():
 		_damage_balance(side, lane, damage)  # Fantôme : traverse tout
 		return
@@ -328,18 +333,20 @@ func _attack_from(side: int, lane: int, attacker: CardInstance) -> void:
 
 ## Attaque principale vers le couloir `target_lane` du camp adverse :
 ## Planqué / Bouclier humain, balance si vide, dégâts en trop dans la balance.
-func _strike(side: int, lane: int, attacker: CardInstance, target_lane: int, damage: int) -> void:
+func _strike(side: int, lane: int, attacker: CardInstance, aimed_lane: int, damage: int) -> void:
+	target_lane = aimed_lane
 	var defender_side: int = opponent(side)
-	var target: CardInstance = get_card(defender_side, target_lane)
+	var target: CardInstance = get_card(defender_side, aimed_lane)
 
 	if target != null and target.hidden and not attacker.ignores_hidden():
-		var shield_lane: int = closest_human_shield(defender_side, target_lane)
+		var shield_lane: int = closest_human_shield(defender_side, aimed_lane)
 		if shield_lane == -1:
 			_damage_balance(side, lane, damage)
 			return
+		aimed_lane = shield_lane
 		target_lane = shield_lane
-		target = get_card(defender_side, target_lane)
-		attack_redirected.emit(side, lane, target_lane)
+		target = get_card(defender_side, aimed_lane)
+		attack_redirected.emit(side, lane, aimed_lane)
 
 	if target == null:
 		_damage_balance(side, lane, damage)
@@ -348,27 +355,28 @@ func _strike(side: int, lane: int, attacker: CardInstance, target_lane: int, dam
 	var overflow: int = target.take_damage(damage)
 	card_attacked.emit(side, lane, attacker, target, damage)
 	if target.is_dead():
-		_kill(defender_side, target_lane, target)
+		_kill(defender_side, aimed_lane, target)
 		if overflow > 0:
 			_damage_balance(side, lane, overflow)
 	for sigil: Sigil in target.sigils:
-		sigil.on_hit_by_attack(self, target, defender_side, target_lane, attacker, lane, damage)
+		sigil.on_hit_by_attack(self, target, defender_side, aimed_lane, attacker, lane, damage)
 	_after_strike(side, attacker, target)
 
 
 ## Frappe secondaire : ne touche qu'une carte visible. Couloir vide ou carte Planqué
 ## (sauf Fouineur) : rien. Pas de dégâts en trop dans la balance.
-func _strike_card_only(side: int, lane: int, attacker: CardInstance, target_lane: int, damage: int) -> void:
+func _strike_card_only(side: int, lane: int, attacker: CardInstance, aimed_lane: int, damage: int) -> void:
+	target_lane = aimed_lane
 	var defender_side: int = opponent(side)
-	var target: CardInstance = get_card(defender_side, target_lane)
+	var target: CardInstance = get_card(defender_side, aimed_lane)
 	if target == null or (target.hidden and not attacker.ignores_hidden()):
 		return
 	target.take_damage(damage)
 	card_attacked.emit(side, lane, attacker, target, damage)
 	if target.is_dead():
-		_kill(defender_side, target_lane, target)
+		_kill(defender_side, aimed_lane, target)
 	for sigil: Sigil in target.sigils:
-		sigil.on_hit_by_attack(self, target, defender_side, target_lane, attacker, lane, damage)
+		sigil.on_hit_by_attack(self, target, defender_side, aimed_lane, attacker, lane, damage)
 	_after_strike(side, attacker, target)
 
 

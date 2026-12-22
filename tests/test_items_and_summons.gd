@@ -225,3 +225,11 @@ func test_a_drawing_is_saved_with_the_created_card() -> void:
 	var saved: ZoneRun = SaveGame.from_dict(SaveGame.to_dict(run, {}))
 	check(saved.deck[-1].art != null, "il revient avec la sauvegarde")
 	check_eq(Drawing.to_text(saved.deck[-1].art), Drawing.to_text(card.art), "c'est le même dessin")
+
+
+func test_magician_summons_a_rabbit() -> void:
+	var board := Board.new()
+	board.place_card(P, 1, CardInstance.new(load("res://data/cards/birthday_magician.tres") as CardData))
+	var rabbit: CardInstance = board.get_card(P, 0)
+	check(rabbit != null and rabbit.data.id == &"rabbit", "un lapin à sa gauche")
+	check(rabbit.is_token and rabbit.is_summoned, "invoqué : il ne rejoint pas le deck")

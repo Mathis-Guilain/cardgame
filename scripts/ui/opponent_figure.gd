@@ -1,21 +1,28 @@
 class_name OpponentFigure
 extends Node3D
-## L'adversaire assis en face du joueur. Silhouettes PROVISOIRES faites de formes
-## simples, en attendant les vrais dessins de Mathis : chaque `look` (EnemyPlan)
-## donne un personnage. Affichage seulement.
+## L'adversaire assis en face du joueur : une marionnette au trait noir, comme les dessins
+## des cartes. Chaque `look` (EnemyPlan) donne un personnage. Il respire, cligne des yeux
+## et ouvre la bouche quand il parle. Affichage seulement.
 
 ## Là où regarde la caméra quand il parle, au-dessus de ses mains.
 const FACE := Vector3(0, 1.3, 0)
 
-## Personnages humains : couleurs, taille et accessoires.
+## Épaisseur du trait noir.
+const INK: float = 0.013
+
+const CREAM := Color(0.99, 0.95, 0.86)
+const DARK := Color(0.07, 0.05, 0.06)
+const STEEL := Color(0.68, 0.72, 0.75)
+
+## Personnages humains : taille, couleurs, regard (`lid` : paupière, de 0 à 1) et humeur.
 const PEOPLE: Dictionary = {
-	&"child": { "size": 0.82, "skin": Color(0.95, 0.76, 0.62), "shirt": Color(0.3, 0.62, 0.85), "hair": Color(0.5, 0.28, 0.12), "extra": "cap" },
-	&"mother": { "size": 1.0, "skin": Color(0.9, 0.7, 0.56), "shirt": Color(0.75, 0.3, 0.45), "hair": Color(0.25, 0.13, 0.09), "extra": "bun" },
-	&"collector": { "size": 1.0, "skin": Color(0.93, 0.78, 0.68), "shirt": Color(0.45, 0.5, 0.35), "hair": Color(0.55, 0.45, 0.35), "extra": "glasses" },
-	&"old_man": { "size": 1.12, "skin": Color(0.8, 0.72, 0.64), "shirt": Color(0.16, 0.15, 0.2), "hair": Color(0.85, 0.85, 0.85), "extra": "hat" },
-	&"neighbor": { "size": 1.02, "skin": Color(0.95, 0.72, 0.6), "shirt": Color(0.8, 0.75, 0.6), "hair": Color(0.4, 0.3, 0.22), "extra": "moustache" },
-	&"mechanic": { "size": 1.05, "skin": Color(0.85, 0.65, 0.5), "shirt": Color(0.2, 0.32, 0.5), "hair": Color(0.12, 0.1, 0.1), "extra": "cap" },
-	&"furious_mechanic": { "size": 1.12, "skin": Color(0.9, 0.36, 0.28), "shirt": Color(0.2, 0.32, 0.5), "hair": Color(0.12, 0.1, 0.1), "extra": "angry" },
+	&"child": { "size": 0.82, "skin": Color(0.98, 0.78, 0.62), "shirt": Color(0.95, 0.78, 0.3), "stripe": Color(0.86, 0.33, 0.27), "hair": Color(0.62, 0.32, 0.14), "iris": Color(0.3, 0.55, 0.35), "eye": 0.115, "lid": 0.0, "mood": 1.0 },
+	&"mother": { "size": 1.0, "skin": Color(0.93, 0.72, 0.57), "shirt": Color(0.72, 0.27, 0.42), "stripe": null, "hair": Color(0.28, 0.14, 0.1), "iris": Color(0.42, 0.28, 0.16), "eye": 0.092, "lid": 0.32, "mood": 0.4 },
+	&"collector": { "size": 1.0, "skin": Color(0.95, 0.8, 0.69), "shirt": Color(0.42, 0.5, 0.33), "stripe": null, "hair": Color(0.66, 0.5, 0.32), "iris": Color(0.3, 0.45, 0.6), "eye": 0.105, "lid": 0.12, "mood": 1.0 },
+	&"old_man": { "size": 1.12, "skin": Color(0.83, 0.74, 0.65), "shirt": Color(0.17, 0.15, 0.22), "stripe": null, "hair": Color(0.9, 0.89, 0.86), "iris": Color(0.75, 0.62, 0.25), "eye": 0.085, "lid": 0.5, "mood": -1.0 },
+	&"neighbor": { "size": 1.02, "skin": Color(0.97, 0.74, 0.6), "shirt": Color(0.42, 0.56, 0.72), "stripe": Color(0.35, 0.47, 0.64), "hair": Color(0.42, 0.29, 0.2), "iris": Color(0.3, 0.4, 0.5), "eye": 0.09, "lid": 0.4, "mood": 0.2 },
+	&"mechanic": { "size": 1.05, "skin": Color(0.87, 0.66, 0.5), "shirt": Color(0.92, 0.88, 0.78), "stripe": null, "hair": Color(0.15, 0.11, 0.1), "iris": Color(0.35, 0.24, 0.16), "eye": 0.088, "lid": 0.36, "mood": -0.3 },
+	&"furious_mechanic": { "size": 1.12, "skin": Color(0.93, 0.38, 0.28), "shirt": Color(0.92, 0.88, 0.78), "stripe": null, "hair": Color(0.15, 0.11, 0.1), "iris": Color(0.6, 0.1, 0.06), "eye": 0.11, "lid": 0.0, "mood": -1.0 },
 }
 
 var instant: bool = false
@@ -23,6 +30,11 @@ var look: StringName = &""
 
 var _body: Node3D
 var _tween: Tween
+## Paupières (cachées sauf pendant un clin d'œil) et mâchoire (s'ouvre quand il parle).
+var _lids: Array[MeshInstance3D] = []
+var _jaw: Node3D
+var _time: float = 0.0
+var _talk_left: float = 0.0
 
 
 ## Fait apparaître le personnage (`look` vide ou inconnu : personne).
@@ -30,16 +42,18 @@ func arrive(new_look: StringName) -> void:
 	_stop()
 	if _body != null:
 		_body.queue_free()
+	_lids.clear()
+	_jaw = null
 	look = new_look
 	_body = Node3D.new()
 	add_child(_body)
 	if PEOPLE.has(look):
-		_build_person(PEOPLE[look])
+		_build_person(look)
 	elif look == &"neighbor_and_cat":
-		_build_person(PEOPLE[&"neighbor"])
+		_build_person(&"neighbor")
 		var cat := Node3D.new()
 		cat.scale = Vector3.ONE * 0.42
-		cat.position = Vector3(0.66, 0.98, 0.0)
+		cat.position = Vector3(0.7, 0.98, 0.0)
 		_body.add_child(cat)
 		_build_cat(cat)
 	elif look == &"cat":
@@ -48,6 +62,7 @@ func arrive(new_look: StringName) -> void:
 		_build_car()
 		for part: Node3D in _body.get_children():
 			part.position.y -= 0.4
+	Props.ink(_body, INK)
 	visible = _body.get_child_count() > 0
 	if instant or not visible:
 		return
@@ -72,6 +87,7 @@ func talk(duration: float) -> void:
 	if instant or not visible:
 		return
 	_stop()
+	_talk_left = duration
 	_body.position = Vector3.ZERO
 	_tween = create_tween()
 	for i: int in maxi(int(duration / 0.36), 1):
@@ -80,131 +96,394 @@ func talk(duration: float) -> void:
 
 
 func _stop() -> void:
+	_talk_left = 0.0
 	if _tween != null:
 		_tween.kill()
 		_tween = null
 
 
-func _build_person(spec: Dictionary) -> void:
+## Il est vivant : il respire, cligne des yeux, et sa mâchoire suit sa voix.
+func _process(delta: float) -> void:
+	if _body == null or not visible:
+		return
+	_time += delta
+	_talk_left = maxf(_talk_left - delta, 0.0)
+	_body.scale.y = 1.0 + 0.007 * sin(_time * 1.9)
+	var blink: bool = fmod(_time, 3.7) < 0.13
+	for lid: MeshInstance3D in _lids:
+		lid.visible = blink
+	if _jaw != null:
+		_jaw.position.y = -0.075 * absf(sin(_time * 13.0)) if _talk_left > 0.0 else 0.0
+
+
+# --- Les gens --------------------------------------------------------------------
+
+func _build_person(who: StringName) -> void:
+	var spec: Dictionary = PEOPLE[who]
 	var size: float = spec["size"]
 	var skin: Color = spec["skin"]
 	var shirt: Color = spec["shirt"]
 	var hair: Color = spec["hair"]
-	var extra: String = spec["extra"]
 	var head := Vector3(0, 1.62 * size, 0.05)
-	_ball(_body, Vector3(0, 0.4 * size, -0.05), Vector3(0.62, 0.95, 0.42) * size, shirt)
-	_limb(_body, Vector3(0, 1.1 * size, 0), head, 0.13, skin)
+	_torso(size, shirt, spec["stripe"])
+	_limb(_body, Vector3(0, 1.1 * size, 0), head, 0.125, skin.darkened(0.08))
 	for side: float in [-1.0, 1.0]:
-		var hand := Vector3(side * 0.62, 0.09, 0.78)
-		_limb(_body, Vector3(side * 0.52, 1.0, 0) * size, Vector3(side * 0.82, 0.35, 0.3), 0.13, shirt)
-		_limb(_body, Vector3(side * 0.82, 0.35, 0.3), hand, 0.11, shirt)
-		_ball(_body, hand, Vector3(0.14, 0.09, 0.16), skin)
-	_ball(_body, head, Vector3(0.4, 0.45, 0.38), skin)
-	_ball(_body, head + Vector3(0, -0.02, 0.4), Vector3(0.07, 0.09, 0.08), skin.darkened(0.1))
-	_eyes(_body, head + Vector3(0, 0.1, 0.33), 0.15, 0.085, look == &"old_man")
-	# Bouche en trois morceaux : un sourire, ou une moue pour les fâchés.
-	var smile: float = -1.0 if look in [&"old_man", &"furious_mechanic"] else 1.0
-	_ball(_body, head + Vector3(0, -0.21, 0.335), Vector3(0.075, 0.017, 0.02), skin.darkened(0.6))
+		_arm(side, size, skin, shirt, who == &"child" or who == &"mechanic" or who == &"furious_mechanic")
+	# La tête : un crâne, des joues plus larges et un menton.
+	_ball(_body, head + Vector3(0, 0.05, 0), Vector3(0.39, 0.42, 0.37), skin)
+	_ball(_body, head + Vector3(0, -0.12, 0.02), Vector3(0.41, 0.31, 0.37), skin)
 	for side: float in [-1.0, 1.0]:
-		var corner: MeshInstance3D = _ball(_body, head + Vector3(side * 0.09, -0.21 + 0.016 * smile, 0.32), Vector3(0.045, 0.016, 0.02), skin.darkened(0.6))
-		corner.rotation.z = side * smile * 0.6
-		_ball(_body, head + Vector3(side * 0.4, 0.02, 0.0), Vector3(0.06, 0.1, 0.07), skin.darkened(0.06))
-		_ball(_body, head + Vector3(side * 0.22, -0.07, 0.3), Vector3(0.07, 0.045, 0.03), skin.lerp(Color(0.95, 0.35, 0.3), 0.35))
-		_ball(_body, Vector3(side * 0.5, 0.98, 0) * size, Vector3(0.17, 0.17, 0.17) * size, shirt)
-		if extra != "angry":
-			var brow: MeshInstance3D = _box(_body, head + Vector3(side * 0.16, 0.235, 0.345), Vector3(0.15, 0.028, 0.04), hair)
-			brow.rotation.z = -side * 0.12
-	# Col et boutons.
-	_cylinder(_body, Vector3(0, 1.22 * size, 0), 0.2 * size, 0.09, shirt.lightened(0.3))
-	for i: int in 3:
-		_ball(_body, Vector3(0, (1.0 - 0.2 * i) * size, (0.3 + 0.045 * i) * size), Vector3.ONE * 0.028, shirt.lightened(0.5))
-	if extra != "cap" and extra != "hat":
-		_ball(_body, head + Vector3(0, 0.16, -0.08), Vector3(0.43, 0.4, 0.38), hair)
-	match extra:
-		"cap":
-			_ball(_body, head + Vector3(0, 0.26, -0.03), Vector3(0.43, 0.29, 0.42), shirt.darkened(0.25))
-			_box(_body, head + Vector3(0, 0.33, 0.44), Vector3(0.5, 0.045, 0.28), shirt.darkened(0.35))
-		"bun":
-			_ball(_body, head + Vector3(0, 0.62, -0.1), Vector3(0.2, 0.18, 0.2), hair)
-		"glasses":
-			for side: float in [-1.0, 1.0]:
-				var rim := TorusMesh.new()
-				rim.inner_radius = 0.105
-				rim.outer_radius = 0.135
-				var node: MeshInstance3D = _add(_body, rim, head + Vector3(side * 0.15, 0.1, 0.42), Color(0.1, 0.1, 0.1))
-				node.rotation_degrees.x = 90.0
-			_box(_body, head + Vector3(0, 0.1, 0.42), Vector3(0.07, 0.025, 0.02), Color(0.1, 0.1, 0.1))
-		"hat":
-			_cylinder(_body, head + Vector3(0, 0.27, 0), 0.66, 0.05, Color(0.1, 0.09, 0.12))
-			_cylinder(_body, head + Vector3(0, 0.48, 0), 0.38, 0.42, Color(0.12, 0.11, 0.15))
-			_ball(_body, head + Vector3(0, -0.36, 0.2), Vector3(0.26, 0.3, 0.18), hair)
-			_ball(_body, head + Vector3(0, -0.13, 0.37), Vector3(0.2, 0.05, 0.06), hair)
-		"moustache":
-			for side: float in [-1.0, 1.0]:
-				_ball(_body, head + Vector3(side * 0.1, -0.13, 0.38), Vector3(0.12, 0.05, 0.05), hair)
-		"angry":
-			for side: float in [-1.0, 1.0]:
-				var brow: MeshInstance3D = _box(_body, head + Vector3(side * 0.16, 0.24, 0.4), Vector3(0.22, 0.05, 0.05), hair)
-				brow.rotation.z = side * 0.5
-				_ball(_body, head + Vector3(side * 0.42, 0.42, 0), Vector3(0.11, 0.11, 0.11), Color(0.9, 0.9, 0.92))
+		_ball(_body, head + Vector3(side * 0.41, 0.0, 0.0), Vector3(0.07, 0.11, 0.08), skin.darkened(0.05))
+		_flat(_ball(_body, head + Vector3(side * 0.25, -0.1, 0.315), Vector3(0.075, 0.05, 0.025), skin.lerp(Color(0.95, 0.3, 0.28), 0.4)))
+	_ball(_body, head + Vector3(0, -0.02, 0.39), Vector3(0.085, 0.08, 0.09), skin.lerp(Color(0.95, 0.4, 0.32), 0.28))
+	_eyes(_body, head + Vector3(0, 0.12, 0.3), 0.155, spec["eye"], spec["iris"], skin, spec["lid"])
+	_mouth(head, skin, spec["mood"], who == &"furious_mechanic")
+	match who:
+		&"child": _dress_child(head, size, spec)
+		&"mother": _dress_mother(head, size, hair, shirt)
+		&"collector": _dress_collector(head, size, hair)
+		&"old_man": _dress_old_man(head, size, hair)
+		&"neighbor": _dress_neighbor(head, size, hair)
+		&"mechanic", &"furious_mechanic": _dress_mechanic(head, size, hair, who == &"furious_mechanic")
 
 
-func _build_cat(parent: Node3D) -> void:
-	var fur := Color(0.9, 0.52, 0.2)
-	var head := Vector3(0, 1.15, 0.2)
-	_ball(parent, Vector3(0, 0.25, -0.1), Vector3(0.55, 0.8, 0.5), fur)
-	_ball(parent, head, Vector3(0.52, 0.44, 0.42), fur)
-	_ball(parent, head + Vector3(0, -0.14, 0.34), Vector3(0.2, 0.13, 0.14), Color(1.0, 0.92, 0.82))
-	_ball(parent, head + Vector3(0, -0.06, 0.47), Vector3(0.05, 0.035, 0.03), Color(0.85, 0.4, 0.45))
-	_eyes(parent, head + Vector3(0, 0.08, 0.35), 0.2, 0.1, false)
-	for side: float in [-1.0, 1.0]:
-		var ear := CylinderMesh.new()
-		ear.top_radius = 0.0
-		ear.bottom_radius = 0.17
-		ear.height = 0.34
-		_add(parent, ear, head + Vector3(side * 0.32, 0.45, 0), fur.darkened(0.1)).rotation.z = -side * 0.3
-		_limb(parent, Vector3(side * 0.3, 0.45, 0.2), Vector3(side * 0.34, 0.1, 0.75), 0.12, fur)
-		_ball(parent, Vector3(side * 0.34, 0.09, 0.8), Vector3(0.15, 0.09, 0.17), Color(1.0, 0.92, 0.82))
-		for i: int in 3:
-			_limb(parent, head + Vector3(side * 0.16, -0.12, 0.42), head + Vector3(side * 0.62, -0.18 + 0.09 * i, 0.4), 0.008, Color.WHITE)
-	_limb(parent, Vector3(0.45, 0.3, -0.3), Vector3(0.95, 1.2, -0.3), 0.09, fur.darkened(0.1))
+## Le buste, tourné comme un vase, avec des rayures si `stripe` est une couleur.
+func _torso(size: float, shirt: Color, stripe: Variant) -> void:
+	var profile: Array[Vector2] = [Vector2(0.44, -0.4), Vector2(0.48, 0.05), Vector2(0.52, 0.3), Vector2(0.53, 0.5), Vector2(0.52, 0.7), Vector2(0.49, 0.88), Vector2(0.41, 1.02), Vector2(0.27, 1.13), Vector2(0.16, 1.18)]
+	for i: int in profile.size() - 1:
+		var band: Array[Vector2] = [profile[i] * size, profile[i + 1] * size]
+		var color: Color = stripe if stripe is Color and i % 2 == 1 else shirt
+		_lathe(_body, Vector3(0, 0, -0.04), band, 0.68, color)
+	_ring(_body, Vector3(0, 1.17 * size, -0.01), 0.13 * size, 0.2 * size, shirt.lightened(0.25))
 
 
-## La voiture : ses phares font les yeux, sa calandre la bouche.
-func _build_car() -> void:
-	var paint := Color(0.55, 0.14, 0.12)
-	_box(_body, Vector3(0, 0.75, -0.6), Vector3(2.9, 0.8, 1.6), paint)
-	_box(_body, Vector3(0, 1.45, -0.9), Vector3(2.2, 0.7, 1.0), paint.darkened(0.15))
-	_box(_body, Vector3(0, 1.45, -0.39), Vector3(1.95, 0.5, 0.03), Color(0.1, 0.13, 0.17))
-	_box(_body, Vector3(0, 0.38, 0.26), Vector3(3.0, 0.16, 0.16), Color(0.6, 0.6, 0.62))
-	for i: int in 7:
-		_box(_body, Vector3((i - 3) * 0.16, 0.7, 0.21), Vector3(0.09, 0.3, 0.04), Color(0.08, 0.08, 0.09))
-	_box(_body, Vector3(0, 0.4, 0.36), Vector3(0.6, 0.18, 0.02), Color(0.92, 0.9, 0.8))
-	for side: float in [-1.0, 1.0]:
-		var lamp: MeshInstance3D = _ball(_body, Vector3(side * 1.02, 0.8, 0.2), Vector3(0.24, 0.24, 0.1), Color(1.0, 0.9, 0.55))
-		var glow := lamp.mesh.surface_get_material(0) as StandardMaterial3D
-		glow.emission_enabled = true
-		glow.emission = Color(1.0, 0.85, 0.45)
-		glow.emission_energy_multiplier = 1.8
-		_box(_body, Vector3(side * 1.02, 1.06, 0.24), Vector3(0.6, 0.07, 0.06), paint.darkened(0.4)).rotation.z = side * 0.25
+## Épaule, manche, poignet et une main à quatre doigts posée sur la table.
+func _arm(side: float, size: float, skin: Color, shirt: Color, short_sleeve: bool) -> void:
+	var shoulder := Vector3(side * 0.47, 0.96, -0.02) * size
+	var elbow := Vector3(side * 0.84, 0.36, 0.26)
+	var wrist := Vector3(side * 0.6, 0.13, 0.68)
+	var forearm: Color = skin if short_sleeve else shirt
+	_ball(_body, shoulder, Vector3.ONE * 0.165 * size, shirt)
+	_limb(_body, shoulder, elbow, 0.13, shirt)
+	_ball(_body, elbow, Vector3.ONE * 0.132, shirt)
+	_limb(_body, elbow, wrist, 0.1 if short_sleeve else 0.115, forearm)
+	_ball(_body, wrist, Vector3.ONE * (0.1 if short_sleeve else 0.128), forearm if short_sleeve else shirt.lightened(0.22))
+	var hand := Vector3(side * 0.56, 0.085, 0.8)
+	_ball(_body, hand, Vector3(0.125, 0.075, 0.125), skin)
+	for i: int in 4:
+		var x: float = hand.x + (i - 1.5) * 0.062
+		_limb(_body, Vector3(x, 0.075, 0.85), Vector3(x + side * -0.01, 0.045, 0.98 - 0.025 * absf(i - 1.5)), 0.032, skin)
+		_ball(_body, Vector3(x + side * -0.01, 0.045, 0.98 - 0.025 * absf(i - 1.5)), Vector3.ONE * 0.034, skin)
+	_limb(_body, hand, hand + Vector3(-side * 0.15, -0.02, 0.06), 0.035, skin)
 
 
-func _eyes(parent: Node3D, center: Vector3, gap: float, size: float, closed: bool) -> void:
+func _eyes(parent: Node3D, center: Vector3, gap: float, size: float, iris: Color, skin: Color, droop: float) -> void:
 	for side: float in [-1.0, 1.0]:
 		var at: Vector3 = center + Vector3(side * gap, 0, 0)
-		if closed:
-			_box(parent, at + Vector3(0, 0, 0.03), Vector3(size * 1.7, 0.022, 0.03), Color(0.2, 0.15, 0.13))
-			continue
-		_ball(parent, at, Vector3.ONE * size, Color.WHITE)
-		_ball(parent, at + Vector3(0, -size * 0.15, size * 0.72), Vector3.ONE * size * 0.45, Color(0.06, 0.05, 0.05))
+		_ball(parent, at, Vector3(size, size * 1.12, size * 0.85), CREAM)
+		_flat(_ball(parent, at + Vector3(-side * size * 0.12, -size * 0.12, size * 0.62), Vector3(0.56, 0.56, 0.3) * size, iris))
+		_flat(_ball(parent, at + Vector3(-side * size * 0.12, -size * 0.12, size * 0.8), Vector3(0.32, 0.32, 0.16) * size, DARK))
+		_flat(_ball(parent, at + Vector3(size * 0.1, size * 0.14, size * 0.9), Vector3.ONE * size * 0.12, Color.WHITE))
+		if droop > 0.0:  # paupière lourde
+			var heavy: MeshInstance3D = _ball(parent, at + Vector3(0, size * (1.15 - droop), 0.012), Vector3(size * 1.12, size * 0.75, size * 0.98), skin.darkened(0.14))
+			heavy.rotation.x = 0.25
+		var lid: MeshInstance3D = _ball(parent, at + Vector3(0, 0, 0.02), Vector3(size * 1.08, size * 1.2, size), skin.darkened(0.1))
+		lid.visible = false
+		_lids.append(lid)
+
+
+## Une bouche en arc. `mood` : 1 = grand sourire, -1 = moue. `shouting` : grande ouverte.
+func _mouth(head: Vector3, skin: Color, mood: float, shouting: bool) -> void:
+	var line: Color = skin.darkened(0.68)
+	_jaw = Node3D.new()
+	_body.add_child(_jaw)
+	if shouting:
+		_flat(_ball(_body, head + Vector3(0, -0.25, 0.32), Vector3(0.18, 0.1, 0.05), Color(0.2, 0.03, 0.04)))
+		for i: int in 5:
+			_flat(_box(_body, head + Vector3((i - 2) * 0.058, -0.19, 0.362), Vector3(0.05, 0.055, 0.02), CREAM))
+			_flat(_box(_jaw, head + Vector3((i - 2) * 0.054, -0.3, 0.355), Vector3(0.046, 0.045, 0.02), CREAM))
+		return
+	for i: int in 7:
+		var t: float = (i - 3) / 3.0
+		var curve: float = 0.045 * mood * t * t
+		var bead: MeshInstance3D = _ball(_jaw, head + Vector3(t * 0.13, -0.26 + curve, 0.345 - 0.03 * t * t), Vector3(0.028, 0.013, 0.015), line)
+		bead.rotation.z = t * mood * 0.5
+		_flat(bead)
+
+
+func _brows(head: Vector3, color: Color, tilt: float, thick: float, height: float = 0.27) -> void:
+	for side: float in [-1.0, 1.0]:
+		for i: int in 3:
+			var x: float = 0.085 + i * 0.06
+			_ball(_body, head + Vector3(side * x, height + tilt * (i - 1) * 0.05, 0.345 - 0.022 * i), Vector3(0.05, thick, 0.035), color)
+
+
+func _dress_child(head: Vector3, size: float, spec: Dictionary) -> void:
+	var hair: Color = spec["hair"]
+	var cap: Color = spec["stripe"]
+	for i: int in 7:  # la tignasse qui sort de la casquette
+		var angle: float = -0.35 + i * (PI + 0.7) / 6.0
+		_ball(_body, head + Vector3(cos(angle) * 0.38, 0.15, -sin(angle) * 0.3 + 0.03), Vector3(0.12, 0.14, 0.11), hair)
+	for x: float in [-0.12, 0.02, 0.14]:
+		_ball(_body, head + Vector3(x, 0.27, 0.32), Vector3(0.08, 0.055, 0.06), hair)
+	_ball(_body, head + Vector3(0, 0.28, -0.02), Vector3(0.42, 0.29, 0.41), cap)
+	_ball(_body, head + Vector3(0.0, 0.3, 0.38), Vector3(0.3, 0.035, 0.24), cap.darkened(0.2))
+	_limb(_body, head + Vector3(0, 0.55, 0), head + Vector3(0, 0.68, 0), 0.02, STEEL)
+	for side: float in [-1.0, 1.0]:  # l'hélice
+		_ball(_body, head + Vector3(side * 0.12, 0.68, 0), Vector3(0.13, 0.018, 0.05), Color(0.35, 0.68, 0.85) if side > 0 else Color(0.98, 0.85, 0.4))
+		for i: int in 3:
+			_flat(_ball(_body, head + Vector3(side * (0.2 + 0.05 * i), -0.04 - 0.035 * (i % 2), 0.345 - 0.02 * i), Vector3.ONE * 0.012, Color(0.72, 0.42, 0.28)))
+	# Une dent en moins, un pansement et une sucette.
+	_flat(_box(_body, head + Vector3(0.03, -0.285, 0.34), Vector3(0.045, 0.045, 0.02), CREAM))
+	_box(_body, head + Vector3(-0.27, 0.0, 0.29), Vector3(0.13, 0.05, 0.02), Color(0.95, 0.85, 0.68)).rotation = Vector3(0, -0.6, 0.5)
+	_limb(_body, Vector3(0.62, 0.12, 0.86), Vector3(0.74, 0.52, 0.8), 0.014, CREAM)
+	var candy := Vector3(0.76, 0.6, 0.8)
+	_ball(_body, candy, Vector3(0.14, 0.14, 0.05), Color(0.95, 0.42, 0.6))
+	_flat(_ring(_body, candy + Vector3(0, 0, 0.035), 0.055, 0.085, CREAM)).rotation.x = PI / 2.0
+	_brows(head, hair, 0.25, 0.022, 0.3)
+
+
+func _dress_mother(head: Vector3, size: float, hair: Color, shirt: Color) -> void:
+	_ball(_body, head + Vector3(0, 0.2, -0.09), Vector3(0.45, 0.38, 0.4), hair)
+	for i: int in 5:  # une frange balayée
+		_ball(_body, head + Vector3(-0.27 + i * 0.13, 0.33 - 0.03 * absf(i - 1.2), 0.25), Vector3(0.13, 0.09, 0.12), hair.lightened(0.05 * (i % 2)))
+	for side: float in [-1.0, 1.0]:
+		_ball(_body, head + Vector3(side * 0.4, 0.05, -0.05), Vector3(0.11, 0.26, 0.15), hair)
+		_ball(_body, head + Vector3(side * 0.44, -0.17, 0.05), Vector3.ONE * 0.05, Color(0.95, 0.78, 0.3))
+		_limb(_body, head + Vector3(side * 0.24, 0.17, 0.33), head + Vector3(side * 0.31, 0.22, 0.32), 0.012, DARK)
+	_ball(_body, head + Vector3(0, 0.62, -0.12), Vector3(0.24, 0.2, 0.22), hair)
+	_ring(_body, head + Vector3(0, 0.5, -0.1), 0.13, 0.19, shirt.lightened(0.25))
+	_limb(_body, head + Vector3(-0.3, 0.72, -0.05), head + Vector3(0.3, 0.55, -0.1), 0.014, Color(0.95, 0.8, 0.4))  # un crayon oublié
+	_flat(_ball(_jaw, head + Vector3(0, -0.262, 0.352), Vector3(0.075, 0.032, 0.02), Color(0.8, 0.16, 0.2)))
+	_brows(head, hair, 0.35, 0.018)
+	for i: int in 9:  # collier de perles
+		var angle: float = PI * (0.12 + 0.76 * i / 8.0)
+		_ball(_body, Vector3(cos(angle) * 0.25, 1.13 - 0.12 * sin(angle), 0.1 + 0.22 * sin(angle)) * size, Vector3.ONE * 0.035, CREAM)
+	# Le téléphone qu'elle ne lâche pas.
+	_box(_body, Vector3(-0.56, 0.2, 0.9), Vector3(0.18, 0.32, 0.03), DARK.lightened(0.1)).rotation.x = -0.5
+	_flat(_box(_body, Vector3(-0.56, 0.207, 0.918), Vector3(0.14, 0.24, 0.02), Color(0.55, 0.8, 0.95))).rotation.x = -0.5
+
+
+func _dress_collector(head: Vector3, size: float, hair: Color) -> void:
+	_ball(_body, head + Vector3(0, 0.17, -0.12), Vector3(0.42, 0.3, 0.36), hair)
+	for i: int in 6:  # trois cheveux bien peignés, et le reste en bataille
+		var side: float = -1.0 if i % 2 == 0 else 1.0
+		_ball(_body, head + Vector3(side * (0.36 + 0.03 * i), 0.1 + 0.06 * i, -0.04), Vector3(0.13, 0.11, 0.13), hair.lightened(0.04 * i))
+	for i: int in 4:
+		_limb(_body, head + Vector3(-0.24 + 0.05 * i, 0.38 + 0.02 * i, 0.2), head + Vector3(0.16 + 0.05 * i, 0.44, 0.1 - 0.05 * i), 0.018, hair)
+	for side: float in [-1.0, 1.0]:
+		var glass := head + Vector3(side * 0.16, 0.12, 0.42)
+		_ring(_body, glass, 0.125, 0.16, Color(0.32, 0.18, 0.12)).rotation.x = PI / 2.0
+		_limb(_body, glass + Vector3(side * 0.14, 0, 0), head + Vector3(side * 0.42, 0.06, 0.02), 0.014, Color(0.32, 0.18, 0.12))
+	_limb(_body, head + Vector3(-0.04, 0.13, 0.43), head + Vector3(0.04, 0.13, 0.43), 0.016, Color(0.32, 0.18, 0.12))
+	_brows(head, hair, 0.5, 0.025, 0.33)
+	# Nœud papillon, gilet et loupe.
+	for side: float in [-1.0, 1.0]:
+		var wing: MeshInstance3D = _cone(_body, Vector3(side * 0.1, 1.1 * size, 0.27), 0.085, 0.2, Color(0.8, 0.26, 0.2))
+		wing.rotation.z = side * PI / 2.0
+		_box(_body, Vector3(side * 0.24, 0.5 * size, 0.29), Vector3(0.16, 0.13, 0.05), Color(0.33, 0.4, 0.26))
+		_box(_body, Vector3(side * 0.24, 0.58 * size, 0.31), Vector3(0.1, 0.13, 0.03), [Color(0.98, 0.82, 0.4), Color(0.5, 0.75, 0.85)][int(side > 0)])
+	_ball(_body, Vector3(0, 1.1 * size, 0.3), Vector3.ONE * 0.05, Color(0.65, 0.18, 0.15))
+	_buttons(size, Color(0.85, 0.7, 0.4))
+	_limb(_body, Vector3(0.6, 0.1, 0.92), Vector3(0.76, 0.42, 0.86), 0.026, Color(0.32, 0.18, 0.12))
+	_ring(_body, Vector3(0.82, 0.57, 0.84), 0.13, 0.17, Color(0.85, 0.68, 0.35)).rotation.x = PI / 2.0
+	_flat(_ball(_body, Vector3(0.82, 0.57, 0.84), Vector3(0.13, 0.13, 0.015), Color(0.75, 0.9, 0.95)))
+
+
+func _dress_old_man(head: Vector3, size: float, hair: Color) -> void:
+	var felt := Color(0.12, 0.1, 0.15)
+	_ball(_body, head + Vector3(0, 0.27, 0), Vector3(0.72, 0.045, 0.66), felt)
+	_cylinder(_body, head + Vector3(0, 0.52, -0.02), 0.36, 0.48, felt.lightened(0.04))
+	_ball(_body, head + Vector3(0, 0.76, -0.02), Vector3(0.37, 0.07, 0.37), felt.lightened(0.04))
+	_cylinder(_body, head + Vector3(0, 0.34, -0.02), 0.375, 0.1, Color(0.48, 0.13, 0.15))
+	_box(_body, head + Vector3(0.18, 0.42, 0.34), Vector3(0.14, 0.2, 0.015), CREAM).rotation.z = -0.2  # une carte dans le ruban
+	for i: int in 9:  # la barbe
+		var row: int = i / 3
+		_ball(_body, head + Vector3((i % 3 - 1) * (0.2 - 0.055 * row), -0.36 - 0.17 * row, 0.2 + 0.03 * (1 - absi(i % 3 - 1))), Vector3(0.17 - 0.02 * row, 0.19, 0.13), hair.darkened(0.04 * row))
+	for side: float in [-1.0, 1.0]:
+		_ball(_body, head + Vector3(side * 0.37, -0.12, 0.08), Vector3(0.1, 0.24, 0.13), hair)
+		var lip: MeshInstance3D = _ball(_body, head + Vector3(side * 0.12, -0.17, 0.38), Vector3(0.16, 0.05, 0.06), hair)
+		lip.rotation.z = -side * 0.3
+		for i: int in 2:  # rides et cernes
+			_flat(_limb(_body, head + Vector3(side * 0.1, 0.0 - 0.035 * i, 0.375), head + Vector3(side * 0.23, -0.01 - 0.035 * i, 0.345), 0.007, Color(0.5, 0.38, 0.36)))
+		# Le grand manteau et son col relevé.
+		var lapel: MeshInstance3D = _box(_body, Vector3(side * 0.2, 0.86 * size, 0.33), Vector3(0.17, 0.62, 0.04), Color(0.25, 0.21, 0.32))
+		lapel.rotation = Vector3(-0.22, 0, side * 0.32)
+		_ball(_body, Vector3(side * 0.22, 1.18 * size, -0.06), Vector3(0.14, 0.24, 0.2), Color(0.25, 0.21, 0.32))
+	_brows(head, hair, -0.55, 0.045, 0.23)
+	_buttons(size, Color(0.78, 0.6, 0.28), 0.36)
+	# Son paquet de cartes, qui ne le quitte jamais.
+	for i: int in 5:
+		var card: MeshInstance3D = _box(_body, Vector3(-0.72 + 0.075 * i, 0.27 - 0.01 * absi(i - 2), 0.95 - 0.012 * i), Vector3(0.19, 0.3, 0.012), Color(0.49, 0.14, 0.19) if i % 2 == 0 else Color(0.43, 0.11, 0.16))
+		card.rotation = Vector3(-0.35, 0, 0.36 - 0.18 * i)
+
+
+func _dress_neighbor(head: Vector3, size: float, hair: Color) -> void:
+	var trim := Color(0.95, 0.9, 0.78)
+	for side: float in [-1.0, 1.0]:
+		_ball(_body, head + Vector3(side * 0.37, 0.08, -0.04), Vector3(0.1, 0.2, 0.22), hair)
+		for i: int in 3:  # la moustache, sa fierté
+			var part: MeshInstance3D = _ball(_body, head + Vector3(side * (0.06 + 0.085 * i), -0.15 + 0.02 * i * i, 0.39 - 0.035 * i), Vector3(0.09, 0.062 - 0.012 * i, 0.055), hair)
+			part.rotation.z = side * 0.25 * i
+		var lapel: MeshInstance3D = _box(_body, Vector3(side * 0.16, 0.84 * size, 0.335), Vector3(0.12, 0.7, 0.04), trim)
+		lapel.rotation = Vector3(-0.2, 0, side * 0.34)
+	for i: int in 3:  # la mèche rabattue
+		_limb(_body, head + Vector3(-0.32, 0.27 + 0.05 * i, 0.08 - 0.06 * i), head + Vector3(0.3, 0.33 + 0.03 * i, 0.06 - 0.08 * i), 0.022, hair)
+	_ball(_body, Vector3(0, 0.94 * size, 0.24), Vector3(0.13, 0.2, 0.09), Color(0.97, 0.74, 0.6))
+	_brows(head, hair, 0.1, 0.03, 0.26)
+	_ring(_body, Vector3(0, 0.38 * size, -0.04), 0.4, 0.56, trim).scale = Vector3(1, 0.6, 0.7)
+	# Son café.
+	_cylinder(_body, Vector3(0.62, 0.2, 0.93), 0.11, 0.26, Color(0.85, 0.35, 0.27))
+	_flat(_cylinder(_body, Vector3(0.62, 0.332, 0.93), 0.09, 0.01, Color(0.25, 0.13, 0.08)))
+	_ring(_body, Vector3(0.76, 0.2, 0.93), 0.045, 0.08, Color(0.85, 0.35, 0.27)).rotation.x = PI / 2.0
+
+
+func _dress_mechanic(head: Vector3, size: float, hair: Color, furious: bool) -> void:
+	var denim := Color(0.2, 0.34, 0.55)
+	var cap: Color = Color(0.68, 0.16, 0.13) if furious else denim.darkened(0.1)
+	_lathe(_body, Vector3(0, 0, -0.035), [Vector2(0.47, -0.4) * size, Vector2(0.505, 0.05) * size, Vector2(0.545, 0.3) * size, Vector2(0.55, 0.42) * size], 0.7, denim)
+	_box(_body, Vector3(0, 0.62 * size, 0.34 * size), Vector3(0.5, 0.42, 0.06), denim)
+	_box(_body, Vector3(0, 0.6 * size, 0.39 * size), Vector3(0.24, 0.18, 0.03), denim.lightened(0.12))
+	for side: float in [-1.0, 1.0]:
+		_limb(_body, Vector3(side * 0.2, 0.8, 0.35) * size, Vector3(side * 0.25, 1.09, 0.08) * size, 0.045, denim)
+		_ball(_body, Vector3(side * 0.2, 0.79, 0.385) * size, Vector3(0.05, 0.05, 0.025), Color(0.95, 0.78, 0.3))
+		_ball(_body, head + Vector3(side * 0.37, 0.05, -0.03), Vector3(0.09, 0.2, 0.2), hair)
+	_limb(_body, Vector3(0.05, 0.62, 0.42) * size, Vector3(0.12, 0.86, 0.43) * size, 0.024, STEEL)  # une clé dans la poche
+	_ring(_body, Vector3(0.13, 0.9, 0.43) * size, 0.03, 0.065, STEEL).rotation.x = PI / 2.0
+	_ball(_body, head + Vector3(0, 0.25, -0.03), Vector3(0.42, 0.28, 0.41), cap)
+	_ball(_body, head + Vector3(0, 0.27, 0.38), Vector3(0.3, 0.035, 0.22), cap.darkened(0.2))
+	_ball(_body, head + Vector3(0, 0.36, 0.34), Vector3(0.09, 0.08, 0.04), CREAM)
+	for spot: Vector3 in [Vector3(0.24, -0.02, 0.33), Vector3(-0.2, -0.2, 0.34)]:  # du cambouis
+		_flat(_ball(_body, head + spot, Vector3(0.06, 0.03, 0.012), Color(0.18, 0.14, 0.14))).rotation.z = 0.5
+	if not furious:
+		_brows(head, hair, -0.15, 0.03, 0.24)
+		for i: int in 7:  # barbe de trois jours
+			_flat(_ball(_body, head + Vector3((i - 3) * 0.075, -0.34 + 0.012 * absi(i - 3), 0.29 - 0.015 * absi(i - 3)), Vector3(0.022, 0.014, 0.01), hair.lightened(0.15)))
+		return
+	_brows(head, hair, -1.6, 0.045, 0.27)
+	for side: float in [-1.0, 1.0]:
+		for i: int in 3:  # la vapeur qui sort des oreilles
+			_ball(_body, head + Vector3(side * (0.53 + 0.13 * i), 0.1 + 0.13 * i, 0), Vector3.ONE * (0.075 + 0.03 * i), Color(0.94, 0.93, 0.92))
+	_flat(_limb(_body, head + Vector3(0.24, 0.33, 0.31), head + Vector3(0.3, 0.25, 0.29), 0.012, Color(0.6, 0.08, 0.06)))
+	_limb(_body, Vector3(-0.6, 0.1, 0.92), Vector3(-0.95, 0.5, 0.86), 0.04, STEEL)
+	_ring(_body, Vector3(-1.02, 0.58, 0.85), 0.05, 0.12, STEEL).rotation.x = PI / 2.0
+
+
+func _buttons(size: float, color: Color, z: float = 0.345) -> void:
+	for i: int in 3:
+		_ball(_body, Vector3(0, (0.86 - 0.2 * i) * size, (z - 0.01 + 0.014 * i) * size), Vector3(0.034, 0.034, 0.02), color)
+
+
+# --- Le chat -----------------------------------------------------------------------
+
+func _build_cat(parent: Node3D) -> void:
+	var fur := Color(0.95, 0.57, 0.22)
+	var dark: Color = Color(0.72, 0.34, 0.12)
+	var head := Vector3(0, 1.15, 0.2)
+	_lathe(parent, Vector3(0, 0, -0.1), [Vector2(0.58, -0.5), Vector2(0.62, 0.05), Vector2(0.56, 0.4), Vector2(0.42, 0.75), Vector2(0.3, 0.98)], 0.85, fur)
+	_ball(parent, Vector3(0, 0.38, 0.28), Vector3(0.3, 0.46, 0.17), CREAM)
+	_ball(parent, head, Vector3(0.54, 0.44, 0.42), fur)
+	for side: float in [-1.0, 1.0]:
+		_ball(parent, head + Vector3(side * 0.12, -0.16, 0.36), Vector3(0.15, 0.115, 0.1), CREAM)
+		_ball(parent, head + Vector3(side * 0.36, -0.12, 0.1), Vector3(0.2, 0.2, 0.22), fur)
+		var ear: MeshInstance3D = _cone(parent, head + Vector3(side * 0.33, 0.45, 0), 0.19, 0.38, fur)
+		ear.rotation.z = -side * 0.3
+		var inside: MeshInstance3D = _flat(_cone(parent, head + Vector3(side * 0.325, 0.42, 0.075), 0.11, 0.24, Color(0.95, 0.62, 0.62)))
+		inside.rotation.z = -side * 0.3
+		for i: int in 3:
+			_limb(parent, head + Vector3(side * 0.18, -0.14, 0.42), head + Vector3(side * 0.68, -0.2 + 0.1 * i, 0.38), 0.006, CREAM)
+			_flat(_limb(parent, head + Vector3(side * 0.43, 0.04 - 0.1 * i, 0.3), head + Vector3(side * 0.53, 0.06 - 0.11 * i, 0.12), 0.024, dark))
+			_flat(_limb(parent, Vector3(side * 0.45, 0.2 + 0.2 * i, 0.22 - 0.03 * i), Vector3(side * (0.6 - 0.07 * i), 0.24 + 0.2 * i, -0.05), 0.03, dark))
+		_limb(parent, Vector3(side * 0.3, 0.5, 0.2), Vector3(side * 0.34, 0.12, 0.72), 0.125, fur)
+		var paw := Vector3(side * 0.34, 0.1, 0.8)
+		_ball(parent, paw, Vector3(0.16, 0.1, 0.17), CREAM)
+		for i: int in 2:
+			_flat(_limb(parent, paw + Vector3(-0.045 + 0.09 * i, 0.03, 0.15), paw + Vector3(-0.045 + 0.09 * i, -0.04, 0.165), 0.01, dark.darkened(0.3)))
+	_eyes(parent, head + Vector3(0, 0.08, 0.33), 0.2, 0.125, Color(0.55, 0.78, 0.25), fur, 0.42)
+	_ball(parent, head + Vector3(0, -0.07, 0.47), Vector3(0.06, 0.04, 0.035), Color(0.9, 0.42, 0.48))
+	for x: float in [-0.11, 0.0, 0.11]:
+		_flat(_limb(parent, head + Vector3(x, 0.4, 0.17), head + Vector3(x * 0.7, 0.25, 0.345), 0.026, dark))
+	_ring(parent, Vector3(0, 0.83, 0.02), 0.31, 0.41, Color(0.78, 0.18, 0.2))
+	_ball(parent, Vector3(0, 0.75, 0.42), Vector3.ONE * 0.085, Color(0.96, 0.78, 0.3))
+	# La queue, qui se balance en point d'interrogation.
+	var before := Vector3(0.45, 0.2, -0.3)
+	for i: int in range(1, 9):
+		var t: float = i / 8.0
+		var at := Vector3(0.45 + 0.62 * sin(t * 2.4), 0.2 + 1.25 * t, -0.3)
+		_limb(parent, before, at, 0.095, dark if i % 3 == 0 else fur)
+		_ball(parent, at, Vector3.ONE * 0.097, dark if i >= 8 else fur)
+		before = at
+
+
+# --- La voiture --------------------------------------------------------------------
+
+## Ses phares font les yeux, sa calandre la bouche.
+func _build_car() -> void:
+	var paint := Color(0.66, 0.16, 0.13)
+	var chrome := Color(0.78, 0.78, 0.76)
+	_box(_body, Vector3(0, 0.78, -0.65), Vector3(2.7, 0.66, 1.6), paint)
+	_ball(_body, Vector3(0, 1.08, -0.45), Vector3(1.3, 0.2, 0.68), paint.lightened(0.06))  # le capot bombé
+	_box(_body, Vector3(0, 1.5, -1.0), Vector3(2.05, 0.74, 1.0), paint.darkened(0.08))
+	_ball(_body, Vector3(0, 1.88, -1.0), Vector3(1.08, 0.13, 0.56), paint.darkened(0.08))
+	_flat(_box(_body, Vector3(0, 1.5, -0.485), Vector3(1.82, 0.54, 0.03), Color(0.14, 0.2, 0.28)))
+	for x: float in [-0.5, 0.25]:  # reflets et essuie-glaces
+		_flat(_box(_body, Vector3(x, 1.52, -0.465), Vector3(0.09, 0.5, 0.01), Color(0.45, 0.58, 0.68))).rotation.z = -0.4
+		_limb(_body, Vector3(x, 1.24, -0.45), Vector3(x + 0.5, 1.46, -0.45), 0.014, DARK)
+	for side: float in [-1.0, 1.0]:
+		# Ailes rondes et pneus.
+		_ball(_body, Vector3(side * 1.22, 0.72, -0.25), Vector3(0.42, 0.46, 0.55), paint)
+		_cylinder(_body, Vector3(side * 1.25, 0.32, -0.3), 0.36, 0.28, Color(0.12, 0.12, 0.13)).rotation.z = PI / 2.0
+		_box(_body, Vector3(side * 1.22, 1.32, -0.62), Vector3(0.2, 0.15, 0.1), chrome)
+		var lamp := Vector3(side * 0.95, 0.86, 0.2)
+		_ball(_body, lamp, Vector3(0.3, 0.3, 0.12), chrome)
+		var glass: MeshInstance3D = _flat(_ball(_body, lamp + Vector3(0, 0, 0.055), Vector3(0.24, 0.24, 0.1), Color(1.0, 0.9, 0.55)))
+		var glow := glass.mesh.surface_get_material(0) as StandardMaterial3D
+		glow.emission_enabled = true
+		glow.emission = Color(1.0, 0.82, 0.4)
+		glow.emission_energy_multiplier = 1.1
+		_flat(_ball(_body, lamp + Vector3(-side * 0.05, -0.02, 0.145), Vector3(0.075, 0.1, 0.03), Color(0.25, 0.05, 0.03)))
+		var brow: MeshInstance3D = _ball(_body, lamp + Vector3(0, 0.24, 0.05), Vector3(0.36, 0.1, 0.14), paint.darkened(0.35))
+		brow.rotation.z = side * 0.42
+		_limb(_body, Vector3(side * 0.9, 1.98, -1.3), Vector3(side * 0.9, 1.98, -0.7), 0.03, chrome)
+	# La calandre, pleine de dents.
+	_flat(_box(_body, Vector3(0, 0.66, 0.16), Vector3(1.24, 0.42, 0.04), DARK))
+	_jaw = Node3D.new()
+	_body.add_child(_jaw)
+	for i: int in 8:
+		var x: float = (i - 3.5) * 0.15
+		var up: MeshInstance3D = _cone(_body, Vector3(x, 0.79, 0.2), 0.07, 0.17, chrome)
+		up.rotation.z = PI
+		_cone(_jaw, Vector3(x + 0.07 if i < 7 else x, 0.53, 0.2), 0.065, 0.15, chrome)
+	_box(_body, Vector3(0, 0.37, 0.24), Vector3(2.75, 0.17, 0.2), chrome)
+	_box(_body, Vector3(0, 0.38, 0.36), Vector3(0.66, 0.2, 0.02), CREAM)
+	var plate := Label3D.new()
+	plate.text = "MIAM 38"
+	plate.font = Style.title_font()
+	plate.font_size = 40
+	plate.pixel_size = 0.0032
+	plate.modulate = DARK
+	plate.outline_size = 0
+	plate.position = Vector3(0, 0.385, 0.375)
+	_body.add_child(plate)
+	for spot: Vector3 in [Vector3(-0.55, 1.1, 0.02), Vector3(0.72, 0.62, 0.17), Vector3(1.2, 0.55, 0.24)]:
+		_flat(_ball(_body, spot, Vector3(0.11, 0.06, 0.02), Color(0.42, 0.2, 0.1)))
+
+
+# --- Formes ------------------------------------------------------------------------
+
+## Détail peint : ni trait noir, ni ombre.
+func _flat(node: MeshInstance3D) -> MeshInstance3D:
+	node.set_meta(&"no_ink", true)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
 
 
 func _ball(parent: Node3D, at: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 	var mesh := SphereMesh.new()
 	mesh.radius = 1.0
 	mesh.height = 2.0
-	mesh.radial_segments = 24
-	mesh.rings = 12
+	mesh.radial_segments = 28
+	mesh.rings = 14
 	var node: MeshInstance3D = _add(parent, mesh, at, color)
 	node.scale = size
 	return node
@@ -221,20 +500,77 @@ func _cylinder(parent: Node3D, at: Vector3, radius: float, height: float, color:
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
 	mesh.height = height
+	mesh.radial_segments = 28
+	return _add(parent, mesh, at, color)
+
+
+func _cone(parent: Node3D, at: Vector3, radius: float, height: float, color: Color) -> MeshInstance3D:
+	var node: MeshInstance3D = _cylinder(parent, at, radius, height, color)
+	(node.mesh as CylinderMesh).top_radius = 0.0
+	return node
+
+
+func _ring(parent: Node3D, at: Vector3, inner: float, outer: float, color: Color) -> MeshInstance3D:
+	var mesh := TorusMesh.new()
+	mesh.inner_radius = inner
+	mesh.outer_radius = outer
+	mesh.rings = 32
+	mesh.ring_segments = 12
 	return _add(parent, mesh, at, color)
 
 
 ## Un bras, une patte, une moustache : un cylindre de `from` à `to`.
-func _limb(parent: Node3D, from: Vector3, to: Vector3, radius: float, color: Color) -> void:
+func _limb(parent: Node3D, from: Vector3, to: Vector3, radius: float, color: Color) -> MeshInstance3D:
 	var node: MeshInstance3D = _cylinder(parent, (from + to) / 2.0, radius, from.distance_to(to), color)
 	node.quaternion = Quaternion(Vector3.UP, (to - from).normalized())
+	return node
+
+
+## Une forme tournée comme un vase : `profile` = (rayon, hauteur) de bas en haut,
+## aplatie de `depth` d'avant en arrière.
+func _lathe(parent: Node3D, at: Vector3, profile: Array[Vector2], depth: float, color: Color) -> MeshInstance3D:
+	const SIDES: int = 32
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for i: int in profile.size():
+		var slope: Vector2 = profile[mini(i + 1, profile.size() - 1)] - profile[maxi(i - 1, 0)]
+		for k: int in SIDES + 1:
+			var angle: float = TAU * k / SIDES
+			points.append(Vector3(cos(angle) * profile[i].x, profile[i].y, sin(angle) * profile[i].x * depth))
+			normals.append(Vector3(cos(angle) * slope.y * depth, -slope.x * depth, sin(angle) * slope.y).normalized())
+			if i > 0 and k > 0:
+				var a: int = (i - 1) * (SIDES + 1) + k - 1
+				var up: int = SIDES + 1
+				indices.append_array([a, a + 1, a + up, a + 1, a + up + 1, a + up])
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, _paint(color))
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = at
+	parent.add_child(node)
+	return node
+
+
+## Une peinture mate, avec un léger reflet sur les bords.
+func _paint(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.8
+	material.rim_enabled = true
+	material.rim = 0.35
+	material.rim_tint = 0.6
+	return material
 
 
 func _add(parent: Node3D, mesh: PrimitiveMesh, at: Vector3, color: Color) -> MeshInstance3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.85
-	mesh.material = material
+	mesh.material = _paint(color)
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.position = at

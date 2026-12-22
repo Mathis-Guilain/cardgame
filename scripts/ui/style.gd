@@ -34,6 +34,26 @@ static func theme() -> Theme:
 	return made
 
 
+## Un gros bouton de menu.
+static func menu_button(parent: Container, text: String, color: Color, callback: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(320, 56)
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 24)
+	for state: String in ["normal", "hover", "pressed"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = color.lightened(0.15) if state == "hover" else (color.darkened(0.2) if state == "pressed" else color)
+		style.set_corner_radius_all(12)
+		style.set_border_width_all(3)
+		style.border_color = color.darkened(0.45)
+		button.add_theme_stylebox_override(state, style)
+	button.pressed.connect(func() -> void: Sounds.play(&"button"))
+	button.pressed.connect(callback)
+	parent.add_child(button)
+	return button
+
+
 static func _make(names: Array[String], weight: int) -> SystemFont:
 	var font := SystemFont.new()
 	font.font_names = PackedStringArray(names)

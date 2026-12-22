@@ -21,6 +21,7 @@ Cartes d'invocation (boutique et coffres des zones 1 et 2 ; cartes inventées pa
 | Carte | Stats | Coût | Sigil |
 |---|---|---|---|
 | Magicien d'anniversaire | 2/2 | 1 | Invocateur |
+| Lapin (invoqué par le Magicien, jamais dans le deck ni en boutique) | 1/1 | 0 | — |
 | Animatrice de colo | 1/3 | 1 | Parrain |
 | Piñata | 1/3 | 1 | Fêtard |
 

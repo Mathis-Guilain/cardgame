@@ -41,6 +41,7 @@ func _init() -> void:
 
 func _enter_tree() -> void:
 	_current = self
+	process_mode = Node.PROCESS_MODE_ALWAYS  # les boutons du menu pause s'entendent aussi
 	_apply_volume(volume())
 
 

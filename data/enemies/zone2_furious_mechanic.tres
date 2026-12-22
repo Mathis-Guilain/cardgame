@@ -42,20 +42,26 @@ card = ExtResource("3_neighbor")
 
 [sub_resource type="Resource" id="placement_5"]
 script = ExtResource("2_placement")
-turn = 5
+turn = 4
 lane = 2
 card = ExtResource("3_big_brother")
 corrupted = true
 
 [sub_resource type="Resource" id="placement_6"]
 script = ExtResource("2_placement")
-turn = 7
+turn = 5
 lane = 3
 card = ExtResource("3_furious_mechanic")
+
+[sub_resource type="Resource" id="placement_7"]
+script = ExtResource("2_placement")
+turn = 7
+lane = 1
+card = ExtResource("3_mechanic")
 
 [resource]
 script = ExtResource("1_plan")
 opponent_name = "Le mécano furieux"
 look = &"furious_mechanic"
 opening_lines = Array[String](["« QUI a rangé mes clés par couleur ?! »"])
-placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6")])
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7")])

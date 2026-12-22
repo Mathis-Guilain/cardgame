@@ -6,4 +6,4 @@
 script = ExtResource("1_script")
 id = &"summoner"
 display_name = "Invocateur"
-description = "Quand on la pose, une mini-copie arrive à sa gauche."
+description = "Quand on la pose, une petite carte arrive à sa gauche."

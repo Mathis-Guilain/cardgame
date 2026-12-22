@@ -5,11 +5,12 @@ Aucune bibliothèque à installer. Pour remplacer un dessin par le tien : mets t
 (format 3:2, ex. 600 × 400) dans le champ « art » de la carte, ou remplace le fichier
 .svg (et ne relance plus ce script, qui l'écraserait).
 """
-import math, os, random
+import math, os, random, re
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art")
 INK = "#2b1b1e"
 W = 4.5  # épaisseur du trait
+HAUNTED = False  # vrai pendant qu'on dessine les versions étranges
 
 # --- Briques (le dessin fait 300 × 200) ------------------------------------------
 
@@ -40,6 +41,8 @@ def G(content, move=(0, 0), rot=0, at=(150, 100), scale=1):
 
 def eyes(x, y, gap=11, r=8, look=(2, 1), lid=None, tilt=0):
     """Gros yeux ronds. `lid` : couleur de paupière (air blasé). `tilt` : sourcils (>0 = fâché)."""
+    if HAUNTED:
+        return hollow_face(x, y, gap, r)
     out = ""
     for s in (-1, 1):
         cx = x + s * gap
@@ -50,6 +53,71 @@ def eyes(x, y, gap=11, r=8, look=(2, 1), lid=None, tilt=0):
         if tilt:
             out += P("M%s %sL%s %s" % (cx - s * r * 1.1, y - r * 1.35 + tilt, cx + s * r * 1.2, y - r * 1.35 - tilt), w=5)
     return out
+
+
+def hollow_face(x, y, gap, r):
+    """Version étrange : orbites vides qui coulent, une lueur au fond, et un sourire trop large."""
+    out = ""
+    for s, k in ((-1, 1.35), (1, 1.1)):
+        cx, a, b = x + s * gap * 1.05, r * k, r * k * 1.3
+        out += E(cx, y, a, b, "#050204", 3)
+        for dx, long in ((-0.5, 2.0), (0.1, 3.4), (0.55, 1.5)):
+            out += P("M%.1f %.1fv%.1f" % (cx + dx * a, y + b * 0.7, r * long), w=max(r * 0.34, 2.2), color="#050204")
+        out += C(cx, y + 1, r * 0.34, "#ff4a2e", 0) + C(cx, y + 1, r * 0.14, "#fff2c0", 0)
+    w, top = gap * 1.9 + r * 0.5, y + r * 2.15
+    drop = r * 1.5
+    out += P("M%.1f %.1fQ%.1f %.1f %.1f %.1fQ%.1f %.1f %.1f %.1fZ" % (x - w, top - r * 0.7, x, top + r * 0.55, x + w, top - r * 0.7, x, top + drop * 2, x - w, top - r * 0.7), "#120306", 3)
+    n = 9
+    for i in range(1, n):
+        t = i / n
+        px = x - w + 2 * w * t
+        up = (1 - t) ** 2 * (top - r * 0.7) + 2 * t * (1 - t) * (top + r * 0.55) + t * t * (top - r * 0.7)
+        low = (1 - t) ** 2 * (top - r * 0.7) + 2 * t * (1 - t) * (top + drop * 2) + t * t * (top - r * 0.7)
+        h, half = (low - up) * 0.56, w / n * 0.8
+        out += P("M%.1f %.1fL%.1f %.1fL%.1f %.1fZ" % (px - half, up, px, up + h, px + half, up), "#efe3c4", 1.4)
+        out += P("M%.1f %.1fL%.1f %.1fL%.1f %.1fZ" % (px, low, px + half * 0.9, low - h * 0.8, px + half * 1.8, low), "#d8c8a4", 1.4) if i < n - 1 else ""
+    return out
+
+
+def rot_colors(svg):
+    """Fane toutes les couleurs vers une peau de cadavre et de la vieille lie de vin."""
+    def fade(m):
+        h = m.group(0)[1:]
+        if len(h) == 3:
+            h = "".join(c * 2 for c in h)
+        if h.lower() in ("050204", "ff4a2e", "fff2c0", "120306", "efe3c4", "d8c8a4"):
+            return "#" + h
+        r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+        light = 0.3 * r + 0.55 * g + 0.15 * b
+        red = max(r - (g + b) / 2, 0)
+        base = [light * k for k in (0.62, 0.66, 0.6)]
+        out = [base[0] * 0.8 + 0.2 * r * 0.6 + red * 0.28, base[1] * 0.85 + 0.12 * g * 0.6 - red * 0.12, base[2] * 0.85 + 0.12 * b * 0.6 - red * 0.06]
+        return "#%02x%02x%02x" % tuple(int(255 * min(max(v, 0), 1)) for v in out)
+    return re.sub(r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b", fade, svg)
+
+
+# Les cartes dont les yeux ne viennent pas de eyes() : où poser le visage étrange.
+FACES_AT = {"neighbors_cat": (150, 64, 21, 13), "stand_mascot": (150, 62, 18, 12), "sergeant_bolt": (150, 76, 19, 12), "pinata": (197, 54, 10, 9)}
+
+
+def haunt(name, draw):
+    """La même carte, qui a mal tourné : fanée, dans le noir, avec des mains qui viennent la chercher."""
+    global HAUNTED
+    HAUNTED = True
+    svg = rot_colors(draw())
+    HAUNTED = False
+    if name in FACES_AT:
+        svg += hollow_face(*FACES_AT[name])
+    rnd = random.Random(name)
+    hands = ""
+    for side in (-1, 1):
+        hx, hy = (6, 294)[side > 0], rnd.uniform(60, 120)
+        for i in range(4):  # de longs doigts qui sortent du bord
+            y0 = hy + i * 13
+            hands += P("M%d %.0fQ%.0f %.0f %.0f %.0f" % (hx - side * -10, y0, hx - side * 20, y0 - 7 + i * 3, hx - side * (40 - abs(i - 1.3) * 8), y0 + 5 + i * 2), w=8, color="#070308")
+    scratches = "".join(P("M%.0f %.0fl%.0f %.0f" % (x, 18 + 4 * i, -26, 60), w=2.2, color="#8a1a1a").replace("/>", ' opacity="0.7"/>') for i, x in enumerate([rnd.uniform(210, 240) + 10 * k for k in range(3)]))
+    dark = '<defs><radialGradient id="dark" cx="0.5" cy="0.5" r="0.68"><stop offset="0.35" stop-color="#050208" stop-opacity="0"/><stop offset="1" stop-color="#050208" stop-opacity="0.96"/></radialGradient></defs><rect width="300" height="200" fill="url(#dark)"/>'
+    return svg + scratches + dark + hands
 
 
 def shine(d):
@@ -278,6 +346,16 @@ def magician():
         + E(136, 84, 30, 28, SKIN) + eyes(136, 82, 12, 9, (3, 1)) + P("M116 96Q126 88 136 96Q146 88 156 96", w=5) + P("M126 104Q136 112 146 104", w=3.5) + P("M112 58L116 18H156L160 58Z", b) + E(136, 59, 38, 8, b) + P("M115 48H158", w=7, color="#e2483f")
 
 
+@art("rabbit")
+def rabbit():
+    w = "#fbf3ea"
+    return scene("#7a3f8f", "#d86a9a", "#5b2f66", "dots", 4) + shadow(150, 184, 66) + P("M92 150H208L196 186H104Z", "#1d1c2e") + E(150, 150, 60, 11, "#3b3a58") \
+        + P("M122 62Q96 8 114 4Q136 6 142 58Z", w) + P("M178 62Q204 8 186 4Q164 6 158 58Z", w) + P("M124 48Q110 18 117 14Q129 18 134 46Z", "#eda5b0", 0) + P("M176 48Q190 18 183 14Q171 18 166 46Z", "#eda5b0", 0) \
+        + P("M106 150Q104 118 150 116T194 150Z", w) + E(150, 92, 47, 41, w) + eyes(150, 86, 20, 12, (2, 2)) + E(150, 105, 6, 4.5, "#e98aa0", 3) + P("M150 110V115Q142 121 135 115M150 115Q158 121 165 115", w=3.5) + R(144, 118, 12, 10, "#fff", 2, 2.5) \
+        + P("M118 100L88 95M118 107L90 111M182 100L212 95M182 107L210 111", w=2.5) + E(118, 146, 15, 10, w) + E(182, 146, 15, 10, w) + P("M92 165H208", w=8, color="#e2483f") \
+        + "".join(P("M%d %dl3 -8 3 8 8 3 -8 3 -3 8 -3 -8 -8 -3z" % q, "#fff3b0", 2) for q in ((48, 50), (238, 44), (62, 112), (232, 108)))
+
+
 @art("camp_leader")
 def camp_leader():
     g = "#f28a35"
@@ -473,6 +551,35 @@ FRAMES = {
 }
 
 
+def chalk(path_points, seed):
+    """Un trait de craie : plusieurs passages irréguliers, avec des trous."""
+    rnd = random.Random(seed)
+    s = ""
+    for turn in range(5):
+        for a, b in zip(path_points, path_points[1:]):
+            if rnd.random() < 0.13:
+                continue
+            j = lambda: rnd.uniform(-2.2, 2.2)
+            s += '<path d="M%.1f %.1fL%.1f %.1f" stroke="#fff" stroke-width="%.1f" stroke-linecap="round" opacity="%.2f"/>' % (a[0] + j(), a[1] + j(), b[0] + j(), b[1] + j(), rnd.uniform(1.2, 4.2), rnd.uniform(0.3, 0.75))
+    return s
+
+
+def chalk_ring():
+    return chalk([(200 + 178 * math.cos(math.tau * i / 90), 200 + 178 * math.sin(math.tau * i / 90)) for i in range(92)], 3)
+
+
+def chalk_card(w=320, h=430, r=34, m=16):
+    points = []
+    for cx, cy, a in ((w - m - r, m + r, -90), (w - m - r, h - m - r, 0), (m + r, h - m - r, 90), (m + r, m + r, 180)):
+        points += [(cx + r * math.cos(math.radians(a + k * 15)), cy + r * math.sin(math.radians(a + k * 15))) for k in range(7)]
+    points.append(points[0])
+    fine = []
+    for a, b in zip(points, points[1:]):
+        n = max(int(math.dist(a, b) / 12), 1)
+        fine += [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n)]
+    return chalk(fine + [points[0]], 5)
+
+
 def save(folder, name, content, w, h, scale):
     os.makedirs(os.path.join(ROOT, folder), exist_ok=True)
     with open(os.path.join(ROOT, folder, name + ".svg"), "w", encoding="utf-8", newline="\n") as f:
@@ -482,6 +589,9 @@ def save(folder, name, content, w, h, scale):
 if __name__ == "__main__":
     for name, draw in ART.items():
         save("cards", name, draw(), 300, 200, 2)
+        save("cards/strange", name, haunt(name, draw), 300, 200, 2)
     for name, draw in FRAMES.items():
         save("frames", name, draw(), 320, 450, 2)
+    save("table", "chalk_ring", chalk_ring(), 400, 400, 1)
+    save("table", "chalk_card", chalk_card(), 320, 430, 1)
     print("%d dessins et %d cadres dans art/." % (len(ART), len(FRAMES)))

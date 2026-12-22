@@ -129,7 +129,7 @@ func hint() -> String:
 				selected_card.data.sacrifice_cost, selected_card.data.display_name,
 				sacrifice_lanes.size(), selected_card.data.sacrifice_cost]
 		Mode.CHOOSE_LANE:
-			return "Clique un couloir vert pour poser %s." % selected_card.data.display_name
+			return "Clique une case entourée à la craie pour poser %s." % selected_card.data.display_name
 	if combat.phase == Combat.Phase.DRAW:
 		return "Pioche : 1 carte de ton deck + 1 Ordure (0/1, faite pour être sacrifiée)."
 	return "Clique une carte de ta main pour la poser, puis « Fin du tour »."

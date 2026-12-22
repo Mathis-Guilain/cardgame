@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://scenes/props/toolbox.tscn" id="2_model"]
 [ext_resource type="Texture2D" path="res://art/cards/toolbox.svg" id="9_art"]
+[ext_resource type="Texture2D" path="res://art/cards/strange/toolbox.svg" id="11_strange"]
 
 [resource]
 script = ExtResource("1_script")
@@ -15,3 +16,4 @@ can_be_sacrificed = false
 falling_model = ExtResource("2_model")
 can_be_moved = false
 art = ExtResource("9_art")
+strange_art = ExtResource("11_strange")

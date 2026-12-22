@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="2_sigil_script"]
 [ext_resource type="Resource" path="res://data/sigils/slow.tres" id="3_sigil"]
 [ext_resource type="Texture2D" path="res://art/cards/rusty_mower.svg" id="9_art"]
+[ext_resource type="Texture2D" path="res://art/cards/strange/rusty_mower.svg" id="11_strange"]
 
 [resource]
 script = ExtResource("1_script")
@@ -15,3 +16,4 @@ sacrifice_cost = 2
 sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_sigil")])
 price = 5
 art = ExtResource("9_art")
+strange_art = ExtResource("11_strange")

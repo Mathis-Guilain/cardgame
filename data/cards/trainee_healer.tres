@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="2_sigil_script"]
 [ext_resource type="Resource" path="res://data/sigils/nurse.tres" id="3_nurse"]
 [ext_resource type="Texture2D" path="res://art/cards/trainee_healer.svg" id="9_art"]
+[ext_resource type="Texture2D" path="res://art/cards/strange/trainee_healer.svg" id="11_strange"]
 
 [resource]
 script = ExtResource("1_script")
@@ -15,3 +16,4 @@ sacrifice_cost = 0
 sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_nurse")])
 strange_name = "Soigneur qui recoud"
 art = ExtResource("9_art")
+strange_art = ExtResource("11_strange")

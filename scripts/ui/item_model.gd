@@ -24,8 +24,7 @@ func _init(data: ItemData) -> void:
 		&"trash_bag": _build_bag()
 		&"big_candy": _build_candy()
 		_: _build_gift()
-	_halo = Props.tube(self, 0.29, 0.29, 0.004, Vector3(0, 0.004, 0), Props.glowing(Color(1.0, 0.8, 0.3), 1.2), 28)
-	_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_halo = Props.decal(self, preload("res://art/table/chalk_ring.svg"), Vector2(0.72, 0.72), Vector3(0, 0.005, 0), Color(0.96, 0.93, 0.84, 0.85))
 	_halo.visible = false
 	_build_tag()
 	var area := Area3D.new()

@@ -155,6 +155,8 @@ static func _card_to_dict(card: CardData) -> Dictionary:
 		"is_created": card.is_created,
 		"weak_art": card.weak_art.resource_path if card.weak_art != null else "",
 		"art": card.art.resource_path if card.art != null else "",
+		# Ce qui ne change jamais est relu dans le modèle de la carte.
+		"model": _model_path(card),
 		"drawing": Drawing.to_text(card.art),
 	}
 
@@ -193,7 +195,20 @@ static func _card_from_dict(data: Dictionary) -> CardData:
 	var weak_art_path: String = str(data.get("weak_art", ""))
 	if weak_art_path != "" and ResourceLoader.exists(weak_art_path):
 		card.weak_art = load(weak_art_path) as Texture2D
+	var model_path: String = str(data.get("model", _model_path(card)))
+	if model_path != "" and ResourceLoader.exists(model_path):
+		var model := load(model_path) as CardData
+		card.strange_art = model.strange_art
+		card.summoned_card = model.summoned_card
+		card.sacrifice_lines = model.sacrifice_lines
+		card.upgrade_lines = model.upgrade_lines
 	return card
+
+
+## Le fichier dont vient une carte améliorée ou greffée ("" pour une carte créée).
+static func _model_path(card: CardData) -> String:
+	var path: String = "res://data/cards/%s.tres" % card.id
+	return path if not card.is_created and ResourceLoader.exists(path) else ""
 
 
 static func _item_paths(items: Array[ItemData]) -> Array:

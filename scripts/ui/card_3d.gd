@@ -95,6 +95,9 @@ var _state_label: Label3D
 var _skulls: Node3D
 var _art: MeshInstance3D
 var _art_material: StandardMaterial3D
+## Le dessin d'une carte étrange luit un peu : on le voit même dans le noir.
+const STRANGE_GLOW: float = 0.9
+var _glowing_art: bool = false
 ## Parties surélevées : { Part : pastille }.
 var _lifted: Dictionary = {}
 var _lift_tween: Tween
@@ -193,7 +196,9 @@ func _show_cost(data: CardData) -> void:
 func _show_art(data: CardData) -> void:
 	_art_material.albedo_texture = data.art
 	_art_material.emission_texture = data.art
-	_art_material.emission_enabled = _raised and data.art != null
+	_glowing_art = data.is_strange and data.art != null
+	_art_material.emission_enabled = (_raised or _glowing_art) and data.art != null
+	_art_material.emission_energy_multiplier = STRANGE_GLOW if _glowing_art and not _raised else 1.0
 	# Sans dessin : un cadre à peine plus sombre montre où il ira.
 	_art_material.albedo_color = Color.WHITE if data.art != null else Color(1, 1, 1, 0.12)
 
@@ -387,6 +392,8 @@ func _set_raise(amount: float) -> void:
 	_prepare_for_camera(amount > 0.0)
 	for material: StandardMaterial3D in [_body_material, _art_material]:
 		material.emission_energy_multiplier = lerpf(0.12, 0.5, _raise_glow) * amount
+	if _glowing_art:
+		_art_material.emission_energy_multiplier = maxf(_art_material.emission_energy_multiplier, STRANGE_GLOW * (1.0 - amount))
 	if amount <= 0.0:
 		_visual.transform = Transform3D.IDENTITY
 	else:
@@ -401,7 +408,7 @@ func _prepare_for_camera(near: bool) -> void:
 	for material: StandardMaterial3D in [_body_material, _art_material, _edge_material]:
 		material.disable_receive_shadows = near
 	_body_material.emission_enabled = near
-	_art_material.emission_enabled = near and _art_material.albedo_texture != null
+	_art_material.emission_enabled = (near or _glowing_art) and _art_material.albedo_texture != null
 
 
 ## Écrit chaque sigil avec son explication sur la languette ; le texte rétrécit s'il y
@@ -534,14 +541,22 @@ func pop_in() -> void:
 	shake(Color(1.0, 0.95, 0.75))
 
 
-## Coup en avant vers `direction` (puis retour), pour une attaque.
-func lunge(direction: Vector3) -> Tween:
+## Bond de `reach` vers la cible (puis retour), pour une attaque. De travers, la carte
+## se tourne vers celle qu'elle vise et passe au-dessus des autres.
+func lunge(reach: Vector3) -> Tween:
 	if instant:
 		return null
 	var start: Vector3 = position
+	var sideways: bool = absf(reach.x) > 0.05
+	var go: float = 0.2 if sideways else 0.12
+	var yaw: float = -atan2(reach.x, absf(reach.z)) * signf(-reach.z) * 0.6 if sideways else 0.0
 	var tween: Tween = _tween().set_trans(Tween.TRANS_QUAD)
-	tween.tween_property(self, "position", start + direction * 0.45 + Vector3(0, 0.15, 0), 0.12).set_ease(Tween.EASE_OUT)
-	tween.tween_property(self, "position", start, 0.18).set_ease(Tween.EASE_IN)
+	tween.tween_property(self, "position", start + reach + Vector3(0, 0.3 if sideways else 0.15, 0), go).set_ease(Tween.EASE_OUT)
+	if sideways:
+		tween.parallel().tween_property(self, "rotation:y", yaw, go)
+	tween.tween_property(self, "position", start, go * 1.5).set_ease(Tween.EASE_IN)
+	if sideways:
+		tween.parallel().tween_property(self, "rotation:y", 0.0, go * 1.5)
 	return tween
 
 
@@ -716,10 +731,10 @@ func _build() -> void:
 
 	_frame_material = StandardMaterial3D.new()
 	_frame_material.emission_enabled = true
-	_frame_material.emission_energy_multiplier = 0.6
+	_frame_material.emission_energy_multiplier = 0.22
 	_frame = MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(WIDTH + 0.1, LENGTH + 0.1)
+	plane.size = Vector2(WIDTH + 0.055, LENGTH + 0.055)
 	plane.material = _frame_material
 	_frame.mesh = plane
 	_frame.position.y = 0.002

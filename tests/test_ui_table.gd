@@ -147,7 +147,7 @@ func test_selected_card_is_raised_and_target_lanes_glow() -> void:
 	table._on_card_clicked(node)
 	check(node.position.y > before, "la carte choisie se soulève")
 	check_eq(table.input.lane_state(0), PlayInput.LaneState.TARGET, "le couloir 1 est une cible")
-	var slot_color: Color = (table._player_slots[0].mesh.surface_get_material(0) as StandardMaterial3D).albedo_color
+	var slot_color: Color = (table._slot_chalks[0].mesh.surface_get_material(0) as StandardMaterial3D).albedo_color
 	check(slot_color == table.HIGHLIGHT[PlayInput.LaneState.TARGET], "le couloir cible est coloré")
 	table._on_slot_clicked(0)
 	check(table.combat.board.get_card(P, 0) == free_card, "la carte est posée")
@@ -191,7 +191,7 @@ func test_first_strange_card_darkens_the_room() -> void:
 			check_eq(node._name_label.text, card.data.display_name, "après la mutation, elle porte son nom étrange")
 	check(found or table.combat.phase == Combat.Phase.ENDED, "la carte étrange est sur la table")
 	table._new_combat()
-	check_eq(table._lamp.light_energy, light_before, "lumière normale au combat suivant")
+	check_eq(table._room.mood, Room.Mood.NORMAL, "lumière normale au combat suivant (mais de nuit)")
 	table.queue_free()
 
 
@@ -1217,3 +1217,89 @@ func test_drawing_goes_on_the_created_card() -> void:
 	sheet.clear()
 	check(sheet.result() == null, "effacé")
 	sheet.free()
+
+
+func test_attack_jumps_towards_its_real_target() -> void:
+	var table := open_table()
+	check(is_zero_approx(table._reach(P, 1, 1).x), "en face : tout droit")
+	check(table._reach(P, 1, 3).x > 0.5, "deux couloirs à droite : vers la droite")
+	check(table._reach(P, 3, 2).x < -0.2, "vers la gauche")
+	check(table._reach(P, 1, 1).z < 0.0 and table._reach(E, 1, 1).z > 0.0, "chacun vers l'autre camp")
+	table.queue_free()
+
+
+func test_ermine_speaks_when_sacrificed() -> void:
+	var table := open_table()
+	var ermine: CardInstance = put(table, P, 0, "ermine")
+	table._run_queue()
+	table.combat.board.remove_card(P, 0)
+	table._run_queue()
+	var said: bool = false
+	for line: String in table.journal.lines:
+		said = said or ermine.data.sacrifice_lines.any(func(l: String) -> bool: return line.contains(l))
+	check(said, "sa phrase est dans le journal")
+	table.queue_free()
+
+
+func test_allies_speak_when_upgraded() -> void:
+	var table := open_table()
+	for id: String in ["ermine", "sergeant_bolt"]:
+		var data := load("res://data/cards/%s.tres" % id) as CardData
+		var before: int = table.journal.lines.size()
+		table._card_says(data, data.upgrade_lines)
+		check(table.journal.lines.size() == before + 1, "%s parle" % id)
+	table.queue_free()
+
+
+func test_scale_is_empty_after_the_zone() -> void:
+	var table := open_table()
+	table.run.encounter_index = table.run.zone.encounters.size()
+	table._new_combat()
+	force_end(table, true)
+	check_eq(table.run.stage, ZoneRun.Stage.ZONE_DONE, "zone finie")
+	check(table._candies.count(0) + table._candies.count(1) == 0, "plus un bonbon sur la balance")
+	table.queue_free()
+
+
+func test_day_then_night_at_first_strange_card() -> void:
+	var table := open_table()
+	check_eq(table._room.day, 1.0, "zone 1 : il fait jour")
+	check(table._room._sun.visible, "le soleil brille")
+	table._darken_room()
+	check_eq(table._room.day, 0.0, "première carte étrange : la nuit")
+	table._new_combat()
+	check_eq(table._room.day, 0.0, "elle reste au combat suivant")
+	table._new_run()
+	check_eq(table._room.day, 1.0, "nouvelle partie : il refait jour")
+	table.queue_free()
+
+
+func test_pause_menu() -> void:
+	var table := open_table()
+	var tree: SceneTree = table.get_tree()
+	var escape := InputEventAction.new()
+	escape.action = "ui_cancel"
+	escape.pressed = true
+	table._opening = false
+	table._unhandled_input(escape)
+	check(table._pause.is_open() and tree.paused, "Échap : le jeu est en pause")
+	table._pause._input(escape)
+	check(not table._pause.is_open() and not tree.paused, "Échap encore : on reprend")
+	table._on_draw_pressed()
+	table._on_card_clicked(table._nodes[table.combat.player_cards.hand[0]])
+	if table.input.mode != PlayInput.Mode.NONE:
+		table._unhandled_input(escape)
+		check(not table._pause.is_open(), "une carte choisie : Échap l'annule d'abord")
+	table.queue_free()
+
+
+func test_full_screen_is_remembered() -> void:
+	var before: String = Sounds.settings_path
+	Sounds.settings_path = "user://test_settings_screen.cfg"
+	check(not SettingsBox.full_screen(), "fenêtre par défaut")
+	SettingsBox.set_full_screen(true)
+	Sounds.set_volume(0.4)
+	check(SettingsBox.full_screen(), "plein écran gardé, même si le volume change")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Sounds.settings_path))
+	Sounds.settings_path = before
+	Sounds._apply_volume(Sounds.volume())

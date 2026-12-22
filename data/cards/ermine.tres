@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/cards/ermine.svg" id="9_art"]
+[ext_resource type="Texture2D" path="res://art/cards/strange/ermine.svg" id="11_strange"]
 
 [resource]
 script = ExtResource("1_script")
@@ -12,3 +13,6 @@ health = 2
 sacrifice_cost = 0
 is_permanent = true
 art = ExtResource("9_art")
+sacrifice_lines = Array[String](["Ah. Me sacrifier, moi. Pour LUI. Tu as vu sa tête ?", "Très bien. Je meurs. Mais je te juge pendant toute la durée.", "C'est noté. Je reviens au prochain combat, avec une liste.", "Tu avais des Ordures en main. Je dis ça, je ne dis rien.", "Une fourrure pareille, gâchée par quelqu'un qui joue comme ça."])
+upgrade_lines = Array[String](["Améliorer la perfection. Quelle audace. Continue.", "Doucement avec le marteau. J'ai une valeur sentimentale. Surtout pour moi.", "Enfin un choix intelligent. Je l'encadrerai, vu la rareté."])
+strange_art = ExtResource("11_strange")

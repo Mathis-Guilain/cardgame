@@ -72,3 +72,9 @@ func test_end_turn_announces_its_steps() -> void:
 	combat.draw_turn()
 	combat.end_turn()
 	check_eq(steps, [Combat.Step.PLAYER_ATTACK, Combat.Step.ENEMY_TURN] as Array[int], "attaque du joueur puis tour de l'ennemi")
+
+
+func test_strange_card_has_its_scary_drawing() -> void:
+	var goblin := load("res://data/cards/goblin.tres") as CardData
+	check(goblin.strange_art != null, "le Gobelin a un dessin étrange")
+	check_eq(StrangeCards.make(goblin).art, goblin.strange_art, "la carte étrange le montre")

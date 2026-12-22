@@ -107,12 +107,18 @@ const HAMMER_DOWN: float = 0.0
 const SLOT_NORMAL := Color(0.25, 0.2, 0.16)
 const SLOT_ENEMY := Color(0.28, 0.17, 0.15)
 const HIGHLIGHT := {
-	PlayInput.LaneState.CAN_SACRIFICE: Color(1.0, 0.6, 0.3),
-	PlayInput.LaneState.SACRIFICE: Color(1.0, 0.2, 0.2),
-	PlayInput.LaneState.TARGET: Color(0.3, 1.0, 0.35),
-	PlayInput.LaneState.SACRIFICE_TARGET: Color(0.9, 0.9, 0.2),
+	PlayInput.LaneState.CAN_SACRIFICE: Color(0.86, 0.58, 0.36),
+	PlayInput.LaneState.SACRIFICE: Color(0.86, 0.26, 0.22),
+	PlayInput.LaneState.TARGET: Color(0.74, 0.86, 0.68),
+	PlayInput.LaneState.SACRIFICE_TARGET: Color(0.88, 0.8, 0.5),
 }
-const COLOR_SELECTED := Color(1.0, 0.85, 0.3)
+const COLOR_SELECTED := Color(0.94, 0.8, 0.5)
+## Les marques sont tracées à la craie sur la table : à peine visibles, plus nettes quand
+## elles servent.
+const CHALK := Color(0.96, 0.93, 0.84)
+const CHALK_FAINT: float = 0.13
+const CHALK_CARD: Texture2D = preload("res://art/table/chalk_card.svg")
+const CHALK_RING: Texture2D = preload("res://art/table/chalk_ring.svg")
 
 ## Vrai : pas d'animation (tests). Les étapes de la file s'enchaînent sans attendre.
 var instant: bool = false
@@ -126,6 +132,9 @@ var resume_save: bool = false
 var _last_saved: String = ""
 ## Vrai une fois la scène de fin de zone (l'hermine qui se présente) jouée.
 var _outro_done: bool = false
+## Zone 1 : la nuit tombe d'un coup à la première carte étrange, et elle reste.
+var _night_fallen: bool = false
+var _pause: PauseMenu
 
 var run: ZoneRun
 var combat: Combat
@@ -138,6 +147,7 @@ var _queue: Array[Callable] = []
 var _busy: bool = false
 
 var _player_slots: Array[MeshInstance3D] = []
+var _slot_chalks: Array[MeshInstance3D] = []
 var _enemy_slots: Array[MeshInstance3D] = []
 var _scale_beam: Node3D
 var _scale_pans: Array[Node3D] = []
@@ -236,6 +246,7 @@ var _altar_left: Card3D
 var _counter: Node3D
 var _bin: Node3D
 var _bin_label: Label3D
+var _bin_model: BinModel
 var _bin_price: Node3D
 ## Cartes posées sur le comptoir (à vendre, et l'Ordure dorée) et leurs étiquettes de prix.
 var _shop_cards: Array[Card3D] = []
@@ -278,6 +289,8 @@ func _ready() -> void:
 	add_child(Sounds.new())
 	_build_world()
 	_build_hud()
+	_pause = PauseMenu.new()
+	add_child(_pause)
 	if resume_save and load_saved_game():
 		return
 	var args: PackedStringArray = OS.get_cmdline_user_args()
@@ -352,7 +365,7 @@ func _ready() -> void:
 			if run.deck[i].id == &"goblin":
 				_upgrade_choice.select_card(i)
 				break
-		get_tree().create_timer(2.5).timeout.connect(_on_upgrade_requested.bind(ZoneRun.UpgradeStat.ATTACK))
+		get_tree().create_timer(2.5, false).timeout.connect(_on_upgrade_requested.bind(ZoneRun.UpgradeStat.ATTACK))
 	elif args.has("--demo-scale"):
 		# Capture d'écran : l'ennemi a 4 points, le joueur passe de 6 à 9 (écart +5).
 		var before: Array[int] = [4, 6]
@@ -470,7 +483,7 @@ func _demo_skip_event() -> void:
 
 func _process(_delta: float) -> void:
 	_update_raised_card()
-	var pulse: float = 0.55 + 0.45 * sin(Time.get_ticks_msec() / 260.0)
+	var pulse: float = 0.5 + 0.18 * sin(Time.get_ticks_msec() / 420.0)
 	for glow: MeshInstance3D in [_deck_glow, _bell_glow]:
 		(glow.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = pulse
 
@@ -490,11 +503,15 @@ func _input(event: InputEvent) -> void:
 
 
 ## Clic droit (ou Échap) : on repose la carte qu'on allait jouer, ou on annule le choix
-## en cours à l'autel, à l'établi ou à la boutique.
+## en cours à l'autel, à l'établi ou à la boutique. Échap sans rien à annuler : pause.
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and (_opening or _busy or input == null):
+		_pause.open()
+		get_viewport().set_input_as_handled()
+		return
 	if _opening:
 		var any_click := event as InputEventMouseButton
-		if (any_click != null and any_click.pressed) or event.is_action_pressed("ui_cancel"):
+		if any_click != null and any_click.pressed:
 			_speech_tween.custom_step(60.0)
 			get_viewport().set_input_as_handled()
 		return
@@ -516,6 +533,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_creation_choice.undo()
 	elif input.mode != PlayInput.Mode.NONE:
 		_on_cancel_pressed()
+	elif not right_click:
+		_pause.open()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -552,6 +571,8 @@ func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int =
 		_guest_node = null
 	_defeat_line = ""
 	_outro_done = false
+	_night_fallen = false
+	_show_balance(0)  # plus un bonbon de la partie ou de la zone d'avant
 	_new_combat()
 
 
@@ -572,6 +593,7 @@ func load_saved_game() -> bool:
 	var flags: Dictionary = saved["flags"]
 	_defeat_explained = bool(flags.get("defeat_explained", false))
 	_outro_done = bool(flags.get("outro_done", false))
+	_night_fallen = bool(flags.get("night_fallen", _outro_done))
 	instant = was_instant or run.stage != ZoneRun.Stage.COMBAT
 	_new_combat()
 	instant = was_instant
@@ -627,7 +649,7 @@ func load_saved_game() -> bool:
 func _autosave() -> void:
 	if not autosave or run == null:
 		return
-	var flags: Dictionary = { "defeat_explained": _defeat_explained, "outro_done": _outro_done }
+	var flags: Dictionary = { "defeat_explained": _defeat_explained, "outro_done": _outro_done, "night_fallen": _night_fallen }
 	var text: String = JSON.stringify(SaveGame.to_dict(run, flags))
 	if text == _last_saved:
 		return
@@ -660,6 +682,7 @@ func _new_combat() -> void:
 	_purse.instant = instant
 	_arrow.instant = instant
 	_room.build(run.zone.outdoor)
+	_room.day = 0.0 if _night_fallen else 1.0
 	_room.set_focus(0.0, 0.5)
 	_arrow.point_to(P)
 	_figure.arrive(run.current_enemy().look)
@@ -755,6 +778,8 @@ func _on_continue_pressed() -> void:
 			_empty_scale()
 			_open_boss_choice()
 		ZoneRun.Stage.ZONE_DONE:
+			_collect_money(run.money - money_before)
+			_empty_scale()
 			_play_outro()
 
 
@@ -860,7 +885,7 @@ func _on_boss_card_clicked(node: Card3D) -> void:
 	_chest_cards.clear()
 	_refresh_hud()
 	if not instant:
-		await get_tree().create_timer(Tempo.of(1.6)).timeout
+		await get_tree().create_timer(Tempo.of(1.6), false).timeout
 	_busy = false
 	_play_outro()
 
@@ -1017,7 +1042,7 @@ func _open_paths(delay: float = 0.0) -> void:
 		_busy = true
 		_refresh_hud()
 		var opened: ZoneRun = run
-		await get_tree().create_timer(Tempo.of(_paths.play_opening(delay + 0.3))).timeout
+		await get_tree().create_timer(Tempo.of(_paths.play_opening(delay + 0.3)), false).timeout
 		if run != opened or not _paths.visible:
 			return
 		_busy = false
@@ -1067,7 +1092,7 @@ func _on_path_chosen(event_type: int) -> void:
 	if not instant:
 		_busy = true
 		_sfx(&"grow", 0.15)
-		await get_tree().create_timer(Tempo.of(_paths.play_choice(event_type, _event_model(event_type).position))).timeout
+		await get_tree().create_timer(Tempo.of(_paths.play_choice(event_type, _event_model(event_type).position)), false).timeout
 		_busy = false
 	_on_event_chosen(event_type)
 
@@ -1141,7 +1166,7 @@ func _on_upgrade_requested(stat: int) -> void:
 			var hit: Tween = create_tween()
 			hit.tween_property(_hammer, "rotation_degrees:z", HAMMER_DOWN, Tempo.of(0.12)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			hit.tween_property(_hammer, "rotation_degrees:z", HAMMER_UP, Tempo.of(0.22)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			await get_tree().create_timer(Tempo.of(0.12)).timeout
+			await get_tree().create_timer(Tempo.of(0.12), false).timeout
 			_sfx(&"hammer")
 			if _bench_card != null:
 				_bench_card.shake(Color(1.0, 0.9, 0.5))
@@ -1157,6 +1182,7 @@ func _on_upgrade_requested(stat: int) -> void:
 			pulse.tween_property(_bench_card, "scale", Vector3.ONE, Tempo.of(0.3))
 	_lay_out_choices()
 	_refresh_hud()
+	_card_says(card, card.upgrade_lines)
 
 
 func _on_bench_left() -> void:
@@ -1406,6 +1432,8 @@ func _on_bin_clicked() -> void:
 		return
 	journal.add("Boutique : %s jetée à la poubelle." % thrown.display_name)
 	_sfx(&"trash", 0.15)
+	if not instant:
+		_bin_model.swallow()
 	# La carte choisie s'envole dans la poubelle, les autres se resserrent.
 	for node: Card3D in _choice_nodes:
 		if node.card.data == thrown:
@@ -1547,7 +1575,7 @@ func _play_defeat(lit_before: int, money_before: int) -> void:
 	if not instant:
 		_busy = true
 		var duration: float = _animate_defeat(lit_before, money_before)
-		await get_tree().create_timer(Tempo.of(duration)).timeout
+		await get_tree().create_timer(Tempo.of(duration), false).timeout
 		_busy = false
 		_refresh_hud()
 	else:
@@ -1585,7 +1613,7 @@ func _animate_defeat(lit_before: int, money_before: int) -> float:
 	for i: int in lit_before:
 		var bulb: int = lit_before - 1 - i
 		_sfx(&"light_off", 0.5 + 0.35 * i)
-		get_tree().create_timer(Tempo.of(0.5 + 0.35 * i)).timeout.connect(_set_light.bind(bulb, false))
+		get_tree().create_timer(Tempo.of(0.5 + 0.35 * i), false).timeout.connect(_set_light.bind(bulb, false))
 	var lights_time: float = 0.5 + 0.35 * lit_before
 	var cards_time: float = 0.6 + 0.15 * lost.size() + 1.8
 	return maxf(maxf(candy_time, lights_time), maxf(cards_time if not lost.is_empty() else 0.0, 1.4)) + 0.2
@@ -1965,7 +1993,7 @@ func _leave_chest(kept: String) -> void:
 		_offered_item.fly_to(CHEST_POS + Vector3(0, 0.2, 0))
 		_offered_item = null
 	if not instant:
-		await get_tree().create_timer(Tempo.of(0.6)).timeout
+		await get_tree().create_timer(Tempo.of(0.6), false).timeout
 		_sfx(&"chest_close", 0.25)
 		var tween: Tween = create_tween()
 		tween.tween_property(_chest_lid, "rotation:x", 0.0, Tempo.of(0.3))
@@ -2329,12 +2357,38 @@ func _big_hit(at: Vector3, damage: int) -> void:
 	if instant:
 		return
 	var strength: float = minf(1.0 + 0.12 * (damage - BIG_HIT), 1.8)
-	await get_tree().create_timer(Tempo.of(0.08)).timeout
+	await get_tree().create_timer(Tempo.of(0.08), false).timeout
 	Effects.impact(self, at, strength)
 	_shake_table(1.8 * strength)
 
 
-func _on_card_removed(_side: int, _lane: int, card: CardInstance) -> void:
+## La carte `data` dit une de ses phrases (au hasard). Rend le temps qu'il faut pour la lire.
+func _card_says(data: CardData, lines: Array[String]) -> float:
+	if lines.is_empty():
+		return 0.0
+	var line: String = "%s : « %s »" % [data.display_name, lines.pick_random()]
+	journal.add(line)
+	if instant:
+		return 0.0
+	var hold: float = clampf(line.length() * 0.03, 1.3, 2.4)
+	_speech = line
+	Sounds.talk(data.id, Tempo.of(hold * 0.8))
+	_refresh_hud()
+	get_tree().create_timer(Tempo.of(hold), false).timeout.connect(func() -> void:
+		if _speech == line:
+			_speech = ""
+			_refresh_hud())
+	return hold
+
+
+func _on_card_removed(side: int, _lane: int, card: CardInstance) -> void:
+	if side == P and not card.data.sacrifice_lines.is_empty():
+		_queue.append(func() -> float:
+			# Avant de partir, elle se lève pour dire ce qu'elle en pense.
+			var speaker: Card3D = _nodes.get(card)
+			if speaker != null:
+				speaker.move_to(speaker.position + Vector3(0, 0.45, 0.2))
+			return _card_says(card.data, card.data.sacrifice_lines))
 	_queue.append(func() -> float:
 		var node: Card3D = _nodes.get(card)
 		if node == null:
@@ -2355,15 +2409,16 @@ func _on_card_moved(side: int, _from_lane: int, to_lane: int, card: CardInstance
 		return 0.35)
 
 
-func _on_card_attacked(side: int, _lane: int, attacker: CardInstance, target: CardInstance, damage: int) -> void:
+func _on_card_attacked(side: int, lane: int, attacker: CardInstance, target: CardInstance, damage: int) -> void:
 	var target_side: int = Board.opponent(side)
 	var target_lane: int = combat.board.lane_of(target_side, target)
 	var target_attack: int = combat.board.attack_of(target_side, target_lane)
 	var target_health: int = target.health
+	var reach: Vector3 = _reach(side, lane, combat.board.target_lane)
 	_queue.append(func() -> float:
 		var attacker_node: Card3D = _nodes.get(attacker)
 		if attacker_node != null:
-			attacker_node.lunge(_forward(side))
+			attacker_node.lunge(reach)
 			_sfx(&"attack")
 		var target_node: Card3D = _nodes.get(target)
 		if target_node != null:
@@ -2378,13 +2433,15 @@ func _on_card_attacked(side: int, _lane: int, attacker: CardInstance, target: Ca
 
 func _on_direct_damage(side: int, lane: int, amount: int) -> void:
 	var attacker: CardInstance = combat.board.get_card(side, lane)
+	var aimed: int = combat.board.target_lane
+	var reach: Vector3 = _reach(side, lane, aimed)
 	_queue.append(func() -> float:
 		var node: Card3D = _nodes.get(attacker)
 		if node != null:
-			node.lunge(_forward(side))
+			node.lunge(reach)
 			_sfx(&"attack")
 		if amount >= BIG_HIT:
-			_big_hit(Vector3(_lane_x(lane), 0, ENEMY_ROW_Z - 0.7 if side == P else PLAYER_ROW_Z + 0.7), amount)
+			_big_hit(Vector3(_lane_x(aimed), 0, ENEMY_ROW_Z - 0.7 if side == P else PLAYER_ROW_Z + 0.7), amount)
 			return 0.8
 		return 0.35)
 
@@ -2504,7 +2561,7 @@ func _run_queue() -> void:
 		var step: Callable = _queue.pop_front()
 		var wait: float = step.call()
 		if not instant and wait > 0.0:
-			await get_tree().create_timer(Tempo.of(wait + Tempo.PAUSE)).timeout
+			await get_tree().create_timer(Tempo.of(wait + Tempo.PAUSE), false).timeout
 	_busy = false
 	_sync()
 
@@ -2549,8 +2606,11 @@ func _sync() -> void:
 
 	for lane: int in Board.LANE_COUNT:
 		var state: int = input.lane_state(lane)
-		var color: Color = HIGHLIGHT.get(state, SLOT_NORMAL)
-		(_player_slots[lane].mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = color
+		# Une case utilisable : son trait de craie devient net, le fond change à peine.
+		var chalk: Color = HIGHLIGHT.get(state, Color(CHALK, CHALK_FAINT))
+		(_slot_chalks[lane].mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = chalk
+		var ground: Color = SLOT_NORMAL.lerp(HIGHLIGHT[state], 0.16) if HIGHLIGHT.has(state) else SLOT_NORMAL
+		(_player_slots[lane].mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = ground
 
 	# La balance garde sa valeur de fin de tour ; on ne la recale que si elle est fausse
 	# (nouveau combat).
@@ -2603,9 +2663,10 @@ func _hand_pos(index: int, count: int, selected: bool) -> Vector3:
 	return pos
 
 
-## Direction d'une attaque : vers l'ennemi pour le joueur, et inversement.
-func _forward(side: int) -> Vector3:
-	return Vector3(0, 0, -1) if side == P else Vector3(0, 0, 1)
+## Le bond d'une attaque, du couloir `lane` vers le couloir visé en face.
+func _reach(side: int, lane: int, aimed: int) -> Vector3:
+	var way: Vector3 = _slot_pos(Board.opponent(side), aimed) - _slot_pos(side, lane)
+	return way * (0.38 if aimed == lane else 0.62)
 
 
 ## Balance qui bouge pour de bon : la caméra s'approche, le fléau oscille,
@@ -2747,9 +2808,12 @@ func _hint() -> String:
 	return "Pas grave : sonne la cloche pour rejouer ce combat."
 
 
-## Première carte étrange : la lumière baisse et vire au froid (puis le vieux monsieur parle).
+## Première carte étrange : le jour s'éteint d'un coup, la lumière vire au froid (puis le
+## vieux monsieur parle).
 func _darken_room() -> void:
-	_room.set_mood(Room.Mood.STRANGE, 1.5)
+	_night_fallen = true
+	_room.day = 0.0
+	_room.set_mood(Room.Mood.STRANGE, 2.2)
 
 
 ## Lumière normale (false) ou sombre (true), sans animation.
@@ -2837,9 +2901,7 @@ func _build_world() -> void:
 	_leave_button.visible = false
 	_leave_button.pressed.connect(_on_leave_pressed)
 	add_child(_leave_button)
-	_deck_glow = _make_glow(Vector2(Card3D.WIDTH + 0.16, Card3D.LENGTH + 0.16), false)
-	_deck_glow.position = DECK_POS + Vector3(0, 0.004, 0)
-	add_child(_deck_glow)
+	_deck_glow = _make_glow(self, DECK_POS + Vector3(0, 0.004, 0), Vector2(Card3D.WIDTH + 0.22, Card3D.LENGTH + 0.22), false)
 	_build_scale()
 	_build_chest()
 	_build_altar()
@@ -2909,6 +2971,9 @@ func _make_slot(side: int, lane: int) -> MeshInstance3D:
 	slot.mesh = plane
 	slot.position = _slot_pos(side, lane) + Vector3(0, 0.0055, 0)
 	add_child(slot)
+	var chalk: MeshInstance3D = Props.decal(slot, CHALK_CARD, plane.size, Vector3(0, 0.001, 0), Color(CHALK, CHALK_FAINT))
+	if side == P:
+		_slot_chalks.append(chalk)
 	if side == P:
 		var area := Area3D.new()
 		var shape := CollisionShape3D.new()
@@ -2998,9 +3063,7 @@ func _build_bell() -> void:
 	knob.height = 0.07
 	_bell_knob = _bell_part(knob, Color(0.75, 0.2, 0.14), 0.0)
 	_bell_knob.position.y = BELL_KNOB_Y
-	_bell_glow = _make_glow(Vector2(0.72, 0.72), true)
-	_bell_glow.position.y = 0.004
-	_bell.add_child(_bell_glow)
+	_bell_glow = _make_glow(_bell, Vector3(0, 0.004, 0), Vector2(0.86, 0.86), true)
 
 	var area := Area3D.new()
 	var shape := CollisionShape3D.new()
@@ -3032,26 +3095,12 @@ func _bell_part(mesh: PrimitiveMesh, color: Color, metallic: float) -> MeshInsta
 	return part
 
 
-## Lueur dorée posée à plat sous un objet cliquable (disque ou rectangle).
-func _make_glow(size: Vector2, is_round: bool) -> MeshInstance3D:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = COLOR_SELECTED
-	var mesh: PrimitiveMesh
-	if is_round:
-		var disc := CylinderMesh.new()
-		disc.top_radius = size.x / 2.0
-		disc.bottom_radius = size.x / 2.0
-		disc.height = 0.002
-		mesh = disc
-	else:
-		var plane := PlaneMesh.new()
-		plane.size = size
-		mesh = plane
-	mesh.material = material
-	var glow := MeshInstance3D.new()
-	glow.mesh = mesh
+## Trait de craie autour d'un objet cliquable (rond ou carte). Un trait pâle reste toujours
+## sur la table ; celui qui est rendu ici s'affiche par-dessus quand l'objet sert.
+func _make_glow(parent: Node3D, at: Vector3, size: Vector2, is_round: bool) -> MeshInstance3D:
+	var texture: Texture2D = CHALK_RING if is_round else CHALK_CARD
+	Props.decal(parent, texture, size, at, Color(CHALK, CHALK_FAINT))
+	var glow: MeshInstance3D = Props.decal(parent, texture, size, at + Vector3(0, 0.001, 0), CHALK)
 	glow.visible = false
 	return glow
 
@@ -3181,18 +3230,8 @@ func _build_forge() -> void:
 	cloth_node.mesh = cloth
 	cloth_node.position.y = 0.012
 	_forge.add_child(cloth_node)
-	var ring := TorusMesh.new()
-	ring.inner_radius = 0.92
-	ring.outer_radius = 0.98
-	_forge_ring = StandardMaterial3D.new()
-	_forge_ring.emission_enabled = true
-	_forge_ring.emission_energy_multiplier = 0.8
-	ring.material = _forge_ring
-	var ring_node := MeshInstance3D.new()
-	ring_node.mesh = ring
-	ring_node.scale.y = 0.4
-	ring_node.position.y = 0.03
-	_forge.add_child(ring_node)
+	var ring: MeshInstance3D = Props.decal(_forge, CHALK_RING, Vector2(1.96, 1.96), Vector3(0, 0.026, 0))
+	_forge_ring = ring.mesh.surface_get_material(0) as StandardMaterial3D
 	_create_button = TableButton.new("Créer", Vector2(0.66, 0.34), Color(0.72, 0.5, 0.12))
 	_create_button.position = Vector3(1.55, 0, 0.3)
 	_create_button.pressed.connect(_on_create_requested)
@@ -3220,43 +3259,32 @@ func _build_counter() -> void:
 	_bin.position = BIN_POS
 	_bin.visible = false
 	add_child(_bin)
-	var can := MeshInstance3D.new()
-	var cylinder := CylinderMesh.new()
-	cylinder.top_radius = 0.24
-	cylinder.bottom_radius = 0.2
-	cylinder.height = 0.5
-	var metal := StandardMaterial3D.new()
-	metal.albedo_color = Color(0.45, 0.5, 0.48)
-	metal.metallic = 0.6
-	metal.roughness = 0.4
-	cylinder.material = metal
-	can.mesh = cylinder
-	can.position = Vector3(0, 0.25, 0)
-	_bin.add_child(can)
-	var lid := _box(Vector3(0.5, 0.03, 0.5), Color(0.35, 0.38, 0.37))
-	lid.position = Vector3(0, 0.52, 0)
-	_bin.add_child(lid)
+	_bin_model = BinModel.new()
+	_bin.add_child(_bin_model)
 	_bin_label = Label3D.new()
 	_bin_label.font_size = 28
 	_bin_label.pixel_size = 0.004
 	_bin_label.outline_size = 8
 	_bin_label.modulate = Color(1.0, 0.92, 0.75)
 	_bin_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_bin_label.position = Vector3(0, 0.5, -0.62)
+	_bin_label.position = Vector3(0, 0.3, -0.78)
+	_bin_label.no_depth_test = true  # lisible même couvercle ouvert
+	_bin_label.render_priority = 3
+	_bin_label.outline_render_priority = 2
 	_bin.add_child(_bin_label)
 	_bin_price = Node3D.new()
-	_bin_price.position = Vector3(0, 0.22, -0.55)
+	_bin_price.position = Vector3(0, 0.12, -0.62)
 	_bin_price.rotation_degrees.x = 50.0  # tourné vers la caméra
 	_bin.add_child(_bin_price)
 	var area := Area3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(0.5, 0.6, 0.5)
+	box.size = Vector3(0.78, 0.9, 0.78)
 	shape.shape = box
-	shape.position = Vector3(0, 0.3, 0)
+	shape.position = Vector3(0, 0.45, 0)
 	area.add_child(shape)
-	area.mouse_entered.connect(func() -> void: metal.albedo_color = Color(0.6, 0.66, 0.62))
-	area.mouse_exited.connect(func() -> void: metal.albedo_color = Color(0.45, 0.5, 0.48))
+	area.mouse_entered.connect(func() -> void: _bin_model.open(true))
+	area.mouse_exited.connect(func() -> void: _bin_model.open(false))
 	area.input_event.connect(func(_cam: Node, event: InputEvent, _p: Vector3, _n: Vector3, _i: int) -> void:
 		var click := event as InputEventMouseButton
 		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:

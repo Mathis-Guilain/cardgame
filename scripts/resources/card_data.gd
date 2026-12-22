@@ -17,6 +17,17 @@ extends Resource
 ## Dessin de la version faible (Fils à papa). Vide = le même dessin.
 @export var weak_art: Texture2D
 
+## Dessin de la version étrange ou corrompue. Vide = le dessin normal.
+@export var strange_art: Texture2D
+
+## Carte invoquée par le sigil Invocateur (le lapin du magicien). Vide = une mini-copie.
+@export var summoned_card: CardData
+
+## Ce que dit la carte quand on la sacrifie en combat, et quand on l'améliore à l'établi
+## (une phrase au hasard). Vide = elle se tait.
+@export var sacrifice_lines: Array[String] = []
+@export var upgrade_lines: Array[String] = []
+
 ## L'objet en 3D qui tombe du ciel avant de devenir cette carte (vide = la carte tombe).
 @export var falling_model: PackedScene
 

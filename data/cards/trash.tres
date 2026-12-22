@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/cards/trash.svg" id="9_art"]
+[ext_resource type="Texture2D" path="res://art/cards/strange/trash.svg" id="11_strange"]
 
 [resource]
 script = ExtResource("1_script")
@@ -11,3 +12,4 @@ attack = 0
 health = 1
 sacrifice_cost = 0
 art = ExtResource("9_art")
+strange_art = ExtResource("11_strange")

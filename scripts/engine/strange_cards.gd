@@ -17,6 +17,10 @@ static func make(original: CardData) -> CardData:
 	strange.health = original.health + HEALTH_BONUS
 	strange.display_name = original.strange_name if original.strange_name != "" else "%s ?" % original.display_name
 	strange.is_strange = true
+	if original.strange_art != null:
+		strange.art = original.strange_art
+	elif original.is_created:
+		strange.art = Drawing.haunt(original.art)
 	strange.original = original
 	strange.price = 0
 	return strange
