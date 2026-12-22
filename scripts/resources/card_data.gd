@@ -68,7 +68,7 @@ extends Resource
 ## Vide : « <nom> ? ». Brouillons, à réécrire.
 @export var strange_name: String = ""
 
-## Vrai pour une version étrange (créée par StrangeCards, jamais un fichier .tres).
+## Vrai pour une version étrange (créée par StrangeCards ; seule la Naine fanée est un fichier .tres).
 @export var is_strange: bool = false
 
 ## Amélioration (établi) : bonus déjà compris dans `attack` / `health`.

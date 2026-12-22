@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/dialogue_data.gd" id="1_dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("2_line")
+speaker = ""
+text = "Le sécateur tombe. Sa peinture s'écaille, et dessous, quelqu'un respire."
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2_line")
+speaker = "Naine de jardin"
+text = "Oh. Je n'ai plus envie de couper. C'est drôle, c'est comme avoir les mains vides."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "… Tu pleures ?"
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2_line")
+speaker = "Naine de jardin"
+text = "C'est la rosée."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Il n'y a pas de rosée dans un grenier."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2_line")
+speaker = "Naine de jardin"
+text = "Il n'y a pas de jardin, n'est-ce pas ? Il n'y en a jamais eu."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "… Non. Mais il y a une lucarne. Et dehors, il y a de l'herbe. De la vraie, avec des bêtes dedans."
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2_line")
+speaker = "Naine de jardin"
+text = "Tu me laisses partir ? Toi ?"
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Dépêche-toi, avant que je redevienne moi-même."
+
+[sub_resource type="Resource" id="line_9"]
+script = ExtResource("2_line")
+speaker = "Naine de jardin"
+text = "Tu aurais fait un très mauvais col, ma chérie. Reste une hermine."
+
+[sub_resource type="Resource" id="line_10"]
+script = ExtResource("2_line")
+speaker = ""
+text = "Elle passe par la lucarne. Sur le rebord, il reste une fleur en plastique, et un peu de terre."
+
+[resource]
+script = ExtResource("1_dialogue")
+lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8"), SubResource("line_9"), SubResource("line_10")])

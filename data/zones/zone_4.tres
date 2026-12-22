@@ -27,6 +27,7 @@
 [ext_resource type="Resource" path="res://data/items/big_candy.tres" id="big_candy"]
 [ext_resource type="Resource" path="res://data/dialogues/popsicle_meeting.tres" id="meeting"]
 [ext_resource type="Resource" path="res://data/dialogues/popsicle_return.tres" id="return"]
+[ext_resource type="Resource" path="res://data/zones/zone_5.tres" id="50_zone_5"]
 
 [resource]
 script = ExtResource("1_zone")
@@ -47,6 +48,7 @@ ally_return_dialogue = ExtResource("return")
 boss_choice_cards = Array[ExtResource("3_card")]([ExtResource("frozen_chicken"), ExtResource("lobster"), ExtResource("egg")])
 frost_cells = 1
 darkness = 0.7
+next_zone = ExtResource("50_zone_5")
 place = &"cold_room"
 intro_text = "La porte est lourde, et la poignée colle aux doigts.
 

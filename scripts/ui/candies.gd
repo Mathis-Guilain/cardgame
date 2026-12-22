@@ -20,6 +20,8 @@ const PAN_DEPTH: float = 0.45
 var pans: Array[Node3D] = []
 ## Zones 3 et 4 : la monnaie est faite de dents (GAME_DESIGN.md, « Monnaie »).
 var teeth: bool = false
+## Zone 5 : elle est faite de doigts (en caoutchouc, on l'espère).
+var fingers: bool = false
 ## Décor de la zone : les bonbons du garage ont traîné (caramels, réglisse, papier doré).
 var place: StringName = &"stand"
 ## Points déjà montrés en bonbons : [ennemi, joueur].
@@ -144,6 +146,18 @@ func _add_tooth(body: RigidBody3D, index: int) -> void:
 		root.rotation.z = PI / 2.0 + side * 0.16
 
 
+## Un doigt de farces et attrapes : un ongle, deux plis, un pansement ou un bout tout rouge.
+func _add_finger(body: RigidBody3D, index: int) -> void:
+	var skin: Color = [Color(0.95, 0.72, 0.56), Color(0.8, 0.6, 0.45), Color(0.72, 0.78, 0.6)][index % 3]
+	var look: Material = Props.plain(skin, 0.5)
+	Props.tube(body, RADIUS * 0.66, RADIUS * 0.74, 0.1, Vector3(-0.005, 0, 0), look, 14).rotation.z = -PI / 2.0
+	Props.ball(body, RADIUS * 0.68, Vector3(0.046, 0, 0), look)
+	Props.ball(body, RADIUS * 0.4, Vector3(0.058, RADIUS * 0.42, 0), Props.plain([Color(0.98, 0.88, 0.84), Color(0.75, 0.2, 0.3), Color(0.3, 0.25, 0.3)][index % 3], 0.2), Vector3(1.1, 0.45, 0.8))
+	for x: float in [-0.012, 0.006]:
+		Props.ring(body, RADIUS * 0.6, RADIUS * 0.75, Vector3(x, 0, 0), Props.plain(skin.darkened(0.25))).rotation.z = PI / 2.0
+	Props.tube(body, RADIUS * 0.8, RADIUS * 0.8, 0.03, Vector3(-0.05, 0, 0), Props.plain(Color(0.75, 0.16, 0.16) if index % 2 == 0 else Color(0.96, 0.9, 0.78)), 14).rotation.z = PI / 2.0
+
+
 ## Un bonbon emballé : une boule colorée et deux papillotes.
 func _make_candy(index: int) -> RigidBody3D:
 	var candy := RigidBody3D.new()
@@ -163,6 +177,9 @@ func _make_candy(index: int) -> RigidBody3D:
 	shape.shape = capsule
 	shape.rotation_degrees.z = 90.0
 	candy.add_child(shape)
+	if fingers:
+		_add_finger(candy, index)
+		return candy
 	if teeth:
 		_add_tooth(candy, index)
 		return candy

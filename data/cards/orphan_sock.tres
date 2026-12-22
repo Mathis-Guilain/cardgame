@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="2_sigil_script"]
+[ext_resource type="Resource" path="res://data/sigils/daddys_boy.tres" id="3_sigil"]
+[ext_resource type="Texture2D" path="res://art/cards/orphan_sock.svg" id="9_art"]
+[ext_resource type="Texture2D" path="res://art/cards/strange/orphan_sock.svg" id="11_strange"]
+[ext_resource type="Texture2D" path="res://art/cards/baby_sock.svg" id="9_weak_art"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"orphan_sock"
+display_name = "Chaussette orpheline"
+instrument = &"rubber"
+attack = 1
+health = 2
+sacrifice_cost = 0
+sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_sigil")])
+weak_name = "Chausson de bébé"
+price = 3
+strange_name = "Chaussette qui a retrouvé un pied"
+art = ExtResource("9_art")
+strange_art = ExtResource("11_strange")
+weak_art = ExtResource("9_weak_art")

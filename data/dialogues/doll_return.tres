@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/dialogue_data.gd" id="1_dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("2_line")
+speaker = ""
+text = "La Poupée de chiffon est assise dans la malle. Elle a rangé ses boutons par ordre de souvenirs."
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2_line")
+speaker = "Poupée de chiffon"
+text = "Bonjour ! On ne s'est jamais vus, je crois."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Si. Je t'ai recousu un œil."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2_line")
+speaker = "Poupée de chiffon"
+text = "Ah ! C'est pour ça que je te vois si bien. Et toi, tu es…"
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Peu importe. Donne-moi la main."
+
+[resource]
+script = ExtResource("1_dialogue")
+lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4")])

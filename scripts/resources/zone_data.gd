@@ -85,6 +85,20 @@ extends Resource
 ## parmi les 8. La carte qui s'y trouve à la fin du tour du joueur gèle.
 @export_range(0, 8) var frost_cells: int = 0
 
+## Spécificité de la zone 5 (« Écho ») : nombre de couloirs qui résonnent à chaque tour, au
+## hasard. Leurs cartes, des deux côtés, attaquent deux fois ce tour-là.
+@export_range(0, 4) var echo_lanes: int = 0
+
+## Trahison (zone 5) : si cette carte est dans le deck à l'entrée de la zone, elle le quitte
+## et devient l'adversaire d'un combat bonus, sans argent ni pénalité. Gagné ou perdu, elle
+## est libérée et la zone commence. Null = pas de trahison.
+@export var traitor_card: CardData
+@export var traitor_plan: EnemyPlan
+## Sa scène avant le combat, puis celle d'après (gagné, perdu). Brouillons, à réécrire.
+@export var traitor_dialogue: DialogueData
+@export var traitor_won_dialogue: DialogueData
+@export var traitor_lost_dialogue: DialogueData
+
 ## La musique de la zone, de 0 (drôle) à 1 (très sombre). Un boss l'assombrit encore.
 @export_range(0.0, 1.0) var darkness: float = 0.0
 

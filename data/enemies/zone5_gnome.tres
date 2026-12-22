@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="EnemyPlan" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_plan.gd" id="1_plan"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://data/cards/garden_gnome.tres" id="3_garden_gnome"]
+[ext_resource type="Resource" path="res://data/cards/hasty_snail.tres" id="3_hasty_snail"]
+[ext_resource type="Resource" path="res://data/cards/leaky_can.tres" id="3_leaky_can"]
+[ext_resource type="Resource" path="res://data/cards/scarecrow.tres" id="3_scarecrow"]
+[ext_resource type="Resource" path="res://data/cards/secateur.tres" id="3_secateur"]
+[ext_resource type="Resource" path="res://data/cards/traitor_gnome.tres" id="3_traitor_gnome"]
+
+[sub_resource type="Resource" id="placement_0"]
+script = ExtResource("2_placement")
+turn = 0
+lane = 1
+card = ExtResource("3_leaky_can")
+
+[sub_resource type="Resource" id="placement_1"]
+script = ExtResource("2_placement")
+turn = 1
+lane = 2
+card = ExtResource("3_traitor_gnome")
+disguise = ExtResource("3_garden_gnome")
+
+[sub_resource type="Resource" id="placement_2"]
+script = ExtResource("2_placement")
+turn = 2
+lane = 0
+card = ExtResource("3_secateur")
+
+[sub_resource type="Resource" id="placement_3"]
+script = ExtResource("2_placement")
+turn = 5
+lane = 3
+card = ExtResource("3_hasty_snail")
+
+[sub_resource type="Resource" id="placement_4"]
+script = ExtResource("2_placement")
+turn = 6
+lane = 1
+card = ExtResource("3_scarecrow")
+
+[resource]
+script = ExtResource("1_plan")
+opponent_name = "La Naine de jardin"
+look = &"gnome"
+opening_lines = Array[String](["« Ne bouge pas. Je coupe juste ce qui dépasse. »"])
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4")])

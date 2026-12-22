@@ -16,6 +16,7 @@ extends RefCounted
 ##   Victoire contre le mini-boss : la carte de récompense (l'hermine) rejoint le deck.
 ##   Allié de la zone (Sergent Boulon) : il rejoint le deck après le combat 4.
 ##   Après le mini-boss (zones 2 à 6), le joueur garde un des ennemis de la zone.
+##   Trahison (zone 5) : scène (BETRAYAL) → combat bonus → adieux (FAREWELL) → combat 1.
 ##
 ## Zones 2 à 6 (section 5) : entre deux combats, le joueur choisit entre 2 événements
 ## (pour l'instant seule la boutique existe). 7 lumières montrent la progression.
@@ -25,7 +26,7 @@ extends RefCounted
 signal stage_changed(stage: int)
 signal money_changed(money: int)
 
-enum Stage { COMBAT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR, UPGRADE, CARD_CREATION, SHORTCUT_OFFER, ALLY, BOSS_CHOICE }
+enum Stage { COMBAT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR, UPGRADE, CARD_CREATION, SHORTCUT_OFFER, ALLY, BOSS_CHOICE, BETRAYAL, FAREWELL }
 enum UpgradeStat { ATTACK, HEALTH }
 
 ## Événements possibles entre deux combats (zones 2 à 6).
@@ -132,6 +133,11 @@ var ally_met: bool = false
 ## corrompus dans la zone suivante.
 var left_behind: Array[CardData] = []
 
+## Trahison : vrai pendant le combat bonus contre la carte qui a quitté le deck, puis le
+## résultat de ce combat (pour la scène d'adieux).
+var on_betrayal: bool = false
+var betrayal_won: bool = false
+
 
 func _init(zone_data: ZoneData, starting_deck: DeckData, random: RandomNumberGenerator = null) -> void:
 	zone = zone_data
@@ -156,6 +162,8 @@ func opening_line() -> String:
 
 ## Plan de l'adversaire du combat en cours.
 func current_enemy() -> EnemyPlan:
+	if on_betrayal:
+		return zone.traitor_plan
 	return zone.boss if is_boss_fight() else zone.encounters[encounter_index]
 
 
@@ -167,6 +175,7 @@ func create_combat(trash_card: CardData) -> Combat:
 	combat.start_obstacle = zone.start_obstacle
 	combat.fertile_cells = zone.fertile_cells
 	combat.frost_cells = zone.frost_cells
+	combat.echo_lanes = 0 if on_betrayal else zone.echo_lanes
 	combat.left_behind = left_behind.slice(-2)  # les deux refusées de la zone d'avant
 	return combat
 
@@ -174,6 +183,13 @@ func create_combat(trash_card: CardData) -> Combat:
 ## À appeler quand le combat en cours est terminé.
 func finish_combat(combat: Combat) -> void:
 	if stage != Stage.COMBAT or combat.phase != Combat.Phase.ENDED:
+		return
+	if on_betrayal:
+		# Ni argent ni pénalité, gagné ou perdu, et les objets utilisés reviennent.
+		on_betrayal = false
+		betrayal_won = combat.outcome == Balance.Outcome.PLAYER_WON
+		give_back_items()
+		_set_stage(Stage.FAREWELL)
 		return
 	if combat.outcome != Balance.Outcome.PLAYER_WON:
 		defeats_on_current += 1
@@ -240,6 +256,39 @@ func take_chest_item() -> bool:
 	items.append(item_offer)
 	item_offer = null
 	chest_item_taken = true
+	return true
+
+
+# --- Trahison (zone 5) -----------------------------------------------------------
+
+## À appeler en entrant dans la zone : si la carte qui trahit est dans le deck, elle le
+## quitte (améliorée ou greffée, c'est toujours elle). Rend vrai si la scène doit se jouer.
+## Elle ne revient jamais, donc la scène n'arrive qu'une fois.
+func begin_zone() -> bool:
+	if zone.traitor_card == null or zone.traitor_plan == null or stage != Stage.COMBAT or encounter_index > 0:
+		return false
+	var kept: Array[CardData] = deck.filter(func(card: CardData) -> bool: return card.id != zone.traitor_card.id)
+	if kept.size() == deck.size():
+		return false
+	deck = kept
+	_set_stage(Stage.BETRAYAL)
+	return true
+
+
+## La scène est finie : le combat bonus commence.
+func start_betrayal_fight() -> bool:
+	if stage != Stage.BETRAYAL:
+		return false
+	on_betrayal = true
+	_set_stage(Stage.COMBAT)
+	return true
+
+
+## Les adieux sont finis : la zone commence vraiment, au combat 1.
+func end_betrayal() -> bool:
+	if stage != Stage.FAREWELL:
+		return false
+	_set_stage(Stage.COMBAT)
 	return true
 
 
@@ -425,7 +474,7 @@ func _remove_from_deck(index: int) -> void:
 
 ## Nombre de combats normaux gagnés (= lumières allumées).
 func combats_won() -> int:
-	if stage == Stage.COMBAT or stage == Stage.CARD_CREATION or stage == Stage.SHORTCUT_OFFER or on_shortcut:
+	if stage == Stage.BETRAYAL or stage == Stage.FAREWELL or stage == Stage.COMBAT or stage == Stage.CARD_CREATION or stage == Stage.SHORTCUT_OFFER or on_shortcut:
 		return encounter_index
 	return mini(encounter_index + 1, zone.encounters.size())
 

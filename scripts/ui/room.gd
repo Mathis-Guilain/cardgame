@@ -1,8 +1,8 @@
 class_name Room
 extends Node3D
 ## Le décor autour de la table : le stand devant le garage (zone 1, dehors, de jour puis
-## de nuit), l'intérieur du garage (zone 2), la serre (zone 3) ou la chambre froide
-## (zone 4, voir ColdRoom). Affichage seulement.
+## de nuit), l'intérieur du garage (zone 2), la serre (zone 3), la chambre froide
+## (zone 4, voir ColdRoom) ou le grenier (zone 5, voir Attic). Affichage seulement.
 ##
 ## Il gère aussi toute la lumière : `set_focus` assombrit la pièce pour ne garder que
 ## le chemin, `set_mood` donne l'ambiance (normale, étrange, victoire, défaite).
@@ -13,6 +13,8 @@ const FLOOR_Y: float = -1.9
 const WALL_Z: float = -6.4
 ## Dans le garage et la serre : place de la porte de sortie, au mur de droite.
 const EXIT_Z: float = -2.6
+## Dans la chambre froide, on sort par le plafond : place de la trappe.
+const HATCH := Vector3(2.6, 3.9, -2.5)
 
 ## [énergie de la lampe, sa couleur, lumière ambiante]
 const MOODS: Dictionary = {
@@ -94,7 +96,8 @@ func _init() -> void:
 
 
 ## Construit le décor de la zone (rien si c'est déjà le bon).
-## `place` : &"stand" (zone 1), &"garage" (zone 2), &"greenhouse" (zone 3) ou &"cold_room" (zone 4).
+## `place` : &"stand" (zone 1), &"garage" (zone 2), &"greenhouse" (zone 3),
+## &"cold_room" (zone 4) ou &"attic" (zone 5).
 func build(place: StringName) -> void:
 	if place == _place:
 		return
@@ -116,6 +119,10 @@ func build(place: StringName) -> void:
 		&"cold_room":
 			ColdRoom.set_air(environment)
 			ColdRoom.build(_decor, _swaying)
+			_ceiling_hatch()
+		&"attic":
+			Attic.set_air(environment)
+			Attic.build(_decor, _swaying)
 		_: _build_garage()
 	life = RoomLife.new(place)
 	_decor.add_child(life)
@@ -130,6 +137,8 @@ func build(place: StringName) -> void:
 func exit_views() -> Array[Transform3D]:
 	if _outdoor:
 		return [_view(Vector3(0, 1.3, 1.6), Vector3(0, -0.2, WALL_Z)), _view(Vector3(0, -0.45, WALL_Z + 0.5), Vector3(0, -0.5, WALL_Z - 3.0))]
+	if _place == &"cold_room":
+		return [_view(Vector3(1.4, 1.0, 1.0), HATCH + Vector3(0, -0.5, 0)), _view(HATCH + Vector3(0, -0.7, 0.35), HATCH + Vector3(0, 3.0, -0.6))]
 	return [_view(Vector3(2.4, 1.7, 0.6), Vector3(7.4, -0.5, EXIT_Z)), _view(Vector3(6.9, -0.35, EXIT_Z), Vector3(9.0, -0.4, EXIT_Z))]
 
 
@@ -141,6 +150,11 @@ func _view(eye: Vector3, goal: Vector3) -> Transform3D:
 ## bâche tombe et la porte vitrée pivote.
 func open_exit(duration: float) -> void:
 	if _exit_door == null:
+		return
+	if _place == &"cold_room":  # la trappe tombe, puis l'échelle descend toute seule
+		var drop: Tween = create_tween()
+		drop.tween_property(_exit_door, "rotation:x", deg_to_rad(104.0), duration * 0.35).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		drop.tween_property(_exit_cover, "position:y", 0.0, duration * 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		return
 	if _exit_cover == null:
 		var tilt: Tween = create_tween()
@@ -227,6 +241,35 @@ func _cold_door() -> void:
 			before = next
 	Props.ink(_exit_cover, 0.01)
 	Props.light(_decor, Vector3(6.5, 0.2, EXIT_Z), Color(0.5, 0.85, 1.0), 1.0, 3.2)
+
+
+## Au plafond de la chambre froide : une trappe de bois, et l'échelle du grenier au-dessus.
+func _ceiling_hatch() -> void:
+	var frame := Node3D.new()
+	frame.position = HATCH
+	_decor.add_child(frame)
+	var wood: Material = Props.wood(Color(0.5, 0.33, 0.22), 0.25)
+	var panel: Material = Props.speckle(Color(0.6, 0.71, 0.78), Color(0.7, 0.81, 0.87), 0.7, 9.0)
+	for side: float in [-1.0, 1.0]:
+		for plate: MeshInstance3D in [Props.box(frame, Vector3(9.0, 0.12, 12.0), Vector3(side * 5.2, 0.06, 0), panel), Props.box(frame, Vector3(1.4, 0.12, 5.3), Vector3(0, 0.06, side * 3.35), panel)]:
+			plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # la lampe de la table est au-dessus
+		Props.box(frame, Vector3(0.12, 0.2, 1.42), Vector3(side * 0.71, 0.02, 0), wood)
+		Props.box(frame, Vector3(1.54, 0.2, 0.12), Vector3(0, 0.02, side * 0.69), wood)
+	Props.box(frame, Vector3(3.2, 0.05, 2.8), Vector3(0, 2.6, 0), Props.glowing(Color(1.0, 0.7, 0.42), 1.1))  # la lumière d'en haut
+	_exit_door = Node3D.new()
+	_exit_door.position = Vector3(0, -0.02, -0.62)
+	frame.add_child(_exit_door)
+	Props.box(_exit_door, Vector3(1.3, 0.08, 1.26), Vector3(0, 0, 0.63), wood)
+	Props.ring(_exit_door, 0.07, 0.11, Vector3(0, -0.1, 1.1), Props.plain(Color(0.8, 0.6, 0.25), 0.3, 0.6)).rotation.z = PI / 2.0
+	_exit_cover = Node3D.new()  # l'échelle, cachée au-dessus
+	_exit_cover.position = Vector3(0, 5.9, 0)
+	frame.add_child(_exit_cover)
+	for x: float in [-0.36, 0.36]:
+		Props.rod(_exit_cover, Vector3(x, 0.5, -0.4), Vector3(x, -5.75, 0.35), 0.05, wood)
+	for i: int in 13:
+		var t: float = (i + 0.5) / 13.0
+		Props.rod(_exit_cover, Vector3(-0.36, lerpf(0.5, -5.75, t), lerpf(-0.4, 0.35, t)), Vector3(0.36, lerpf(0.5, -5.75, t), lerpf(-0.4, 0.35, t)), 0.035, wood)
+	Props.ink(frame, 0.012)
 
 
 # --- Lumière -------------------------------------------------------------------

@@ -31,6 +31,9 @@ signal frost_announced(side: int, lane: int)
 ## Le givre prend sur la case (`card` est null si elle est vide : il ne se passe rien).
 signal frost_settled(side: int, lane: int, card: CardInstance)
 
+## Écho : ces couloirs résonnent pendant tout le tour (leurs cartes attaquent deux fois).
+signal echo_announced(lanes: Array[int])
+
 enum Phase { NOT_STARTED, DRAW, PLAY, ENDED }
 enum Step { PLAYER_ATTACK, ENEMY_TURN }
 
@@ -65,6 +68,10 @@ var fertile_lanes: Dictionary = { P: [] as Array[int], E: [] as Array[int] }
 var frost_cells: int = 0
 ## Cases givrées ce tour-ci : [{ side, lane }].
 var frost: Array[Dictionary] = []
+
+## Écho (zone 5) : nombre de couloirs qui résonnent à chaque tour, au hasard (Board.echoes).
+## Contre le grand miroir, c'est EnemyPlan.echo_lanes.
+var echo_lanes: int = 0
 
 ## Cartes que le joueur n'a pas gardées après le mini-boss précédent : l'ennemi les joue
 ## corrompues (EnemyPlacement.left_behind).
@@ -107,6 +114,7 @@ func start() -> void:
 	turn_started.emit(turn)
 	_update_falling_obstacle()
 	_announce_frost()
+	_announce_echo()
 	_set_phase(Phase.DRAW)
 
 
@@ -201,6 +209,7 @@ func end_turn() -> bool:
 	turn_started.emit(turn)
 	_update_falling_obstacle()
 	_announce_frost()
+	_announce_echo()
 	_set_phase(Phase.DRAW)
 	return true
 
@@ -250,6 +259,10 @@ func _enemy_places_cards(for_turn: int) -> void:
 				_left_behind_used += 1
 			var corrupted: CardData = StrangeCards.corrupt(model)
 			_pending_enemy.append(EnemyPlan.new().add(placement.turn, placement.lane, corrupted).placements[0])
+		elif placement.card != null and placement.disguise != null:
+			var disguised: CardData = placement.card.duplicate() as CardData
+			disguised.original = placement.disguise
+			_pending_enemy.append(EnemyPlan.new().add(placement.turn, placement.lane, disguised).placements[0])
 		elif placement.card != null:
 			_pending_enemy.append(placement)
 	var still_waiting: Array[EnemyPlacement] = []
@@ -328,6 +341,22 @@ func _settle_frost() -> void:
 		frost_settled.emit(side, lane, board.get_card(side, lane))
 		board.freeze_card(side, lane)
 	frost.clear()
+
+
+func is_echoing(lane: int) -> bool:
+	return board.echoes.has(lane)
+
+
+## Début d'un tour : tire les couloirs qui résonnent jusqu'au tour suivant.
+func _announce_echo() -> void:
+	board.echoes.clear()
+	var count: int = _enemy_plan.echo_lanes if _enemy_plan.echo_lanes > 0 else echo_lanes
+	var pool: Array = range(Board.LANE_COUNT)
+	for i: int in mini(count, pool.size()):
+		board.echoes.append(pool.pop_at(board.rng.randi_range(0, pool.size() - 1)))
+	board.echoes.sort()
+	if not board.echoes.is_empty():
+		echo_announced.emit(board.echoes.duplicate())
 
 
 ## Pose un obstacle dans un couloir libre de `side`, au hasard. Renvoie le couloir,

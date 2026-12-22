@@ -2,7 +2,7 @@ class_name ScaleLook
 extends RefCounted
 ## L'habillage de la balance, différent dans chaque zone : laiton de fête foraine au stand,
 ## pièces de voiture au garage, bois et lianes dans la serre, glace et boîtes de conserve
-## dans la chambre froide. La table garde la mécanique
+## dans la chambre froide, livres et soucoupes au grenier. La table garde la mécanique
 ## (fléau, plateaux, aiguille, collisions) ; ici il n'y a que ce qu'on voit.
 
 ## Le plateau du joueur est bleu-vert, celui de l'adversaire est rouge, partout.
@@ -33,6 +33,7 @@ static func dress(place: StringName, base: Node3D, beam: Node3D, pans: Array[Nod
 		&"stand": _fair(parts, height, half)
 		&"greenhouse": _garden(parts, height, half)
 		&"cold_room": _frozen(parts, height, half)
+		&"attic": _heirloom(parts, height, half)
 		_: _garage(parts, height, half)
 	for part: Node3D in parts:
 		Props.ink(part, 0.007)
@@ -203,6 +204,46 @@ static func _frozen(parts: Array[Node3D], height: float, half: float) -> void:
 		var long: float = 0.08 + 0.04 * (i % 3)
 		Props.tube(parts[4], 0.02, 0.0, long, _dial_center() + Vector3(sin(angle), cos(angle), 0) * (DIAL_RADIUS + 0.02) + Vector3(0, -long / 2.0, 0), pale, 6)
 	_needle(parts[5], Props.plain(Color(0.75, 0.16, 0.16), 0.3), tin)
+
+
+# --- Grenier : des livres, une règle d'écolier et des soucoupes -----------------------------
+
+static func _heirloom(parts: Array[Node3D], height: float, half: float) -> void:
+	var walnut: Material = Props.wood(Color(0.45, 0.28, 0.18), 0.08)
+	var gold: Material = Props.plain(Color(0.84, 0.63, 0.28), 0.35, 0.5)
+	var china: Material = Props.plain(Color(0.96, 0.94, 0.88), 0.2)
+	var base: Node3D = parts[0]
+	for i: int in 3:  # une pile de livres
+		var book: MeshInstance3D = Props.box(base, Vector3(0.62 - 0.07 * i, 0.075, 0.46 - 0.05 * i), Vector3(0, 0.04 + 0.078 * i, 0), Props.plain([Color(0.55, 0.22, 0.24), Color(0.26, 0.4, 0.46), Color(0.72, 0.53, 0.28)][i]))
+		book.rotation.y = 0.3 * sin(i * 2.0 + 0.4)
+		var pages: MeshInstance3D = Props.box(base, Vector3(0.58 - 0.07 * i, 0.05, 0.47 - 0.05 * i), Vector3(0.012, 0.04 + 0.078 * i, 0.004), Props.plain(Color(0.94, 0.88, 0.74)))
+		pages.rotation.y = book.rotation.y
+	for i: int in 4:  # la colonne : des bobines de fil empilées
+		var tall: float = (height - 0.25) / 4.0
+		var y: float = 0.25 + tall * (i + 0.5)
+		Props.tube(base, 0.05, 0.05, tall * 0.74, Vector3(0, y, 0), Props.plain([Color(0.78, 0.24, 0.28), Color(0.3, 0.5, 0.62), Color(0.9, 0.7, 0.34), Color(0.5, 0.38, 0.6)][i]), 16)
+		for side: float in [-1.0, 1.0]:
+			Props.tube(base, 0.068, 0.068, tall * 0.12, Vector3(0, y + side * tall * 0.43, 0), walnut, 16)
+	Props.ball(base, 0.055, Vector3(0, height, 0), gold)
+	Props.rod(base, Vector3(0, height, 0), Vector3(0, height + DIAL_HEIGHT - 0.32, 0), 0.02, gold)
+	var beam: Node3D = parts[1]
+	Props.box(beam, Vector3(0.07, 0.03, half * 2.0 + 0.1), Vector3.ZERO, Props.plain(Color(0.88, 0.68, 0.38), 0.5))  # une règle
+	for i: int in 13:
+		Props.box(beam, Vector3(0.03 if i % 3 else 0.05, 0.004, 0.007), Vector3(0.012, 0.017, lerpf(-0.94, 0.94, i / 12.0) * half), Props.plain(Color(0.25, 0.15, 0.1))).set_meta(&"no_ink", true)
+	for i: int in 2:
+		_hanging(parts[2 + i], Props.plain(Color(0.92, 0.86, 0.74)), 0.008)
+		Props.tube(parts[2 + i], PAN_RADIUS, 0.15, 0.055, Vector3(0, -PAN_DEPTH - 0.014, 0), china, 30)  # une soucoupe
+		Props.tube(parts[2 + i], PAN_RADIUS - 0.03, PAN_RADIUS - 0.03, 0.006, Vector3(0, -PAN_DEPTH + 0.014, 0), china, 30)
+		Props.ring(parts[2 + i], PAN_RADIUS - 0.024, PAN_RADIUS + 0.012, Vector3(0, -PAN_DEPTH + 0.02, 0), Props.plain((ENEMY_COLOR if i == 0 else PLAYER_COLOR).lightened(0.05), 0.25))
+		for k: int in 6:  # des petites fleurs peintes
+			var angle: float = TAU * k / 6.0
+			Props.ball(parts[2 + i], 0.022, Vector3(cos(angle) * 0.18, -PAN_DEPTH + 0.018, sin(angle) * 0.18), Props.plain((ENEMY_COLOR if i == 0 else PLAYER_COLOR).lightened(0.25)), Vector3(1, 0.15, 1)).set_meta(&"no_ink", true)
+	_dial(parts[4], Props.plain(Color(0.95, 0.9, 0.77), 0.6), walnut, Color(0.24, 0.16, 0.12))  # une horloge
+	Props.ring(parts[4], DIAL_RADIUS + 0.015, DIAL_RADIUS + 0.075, _dial_center() + Vector3(0, 0, -0.02), walnut).rotation.x = PI / 2.0
+	for side: float in [-1.0, 1.0]:  # deux clochettes de réveil
+		Props.ball(parts[4], 0.1, _dial_center() + Vector3(side * 0.25, DIAL_RADIUS + 0.03, -0.02), gold, Vector3(1, 0.75, 0.8)).rotation.z = -side * 0.5
+	Props.rod(parts[4], _dial_center() + Vector3(0, DIAL_RADIUS, 0), _dial_center() + Vector3(0, DIAL_RADIUS + 0.12, 0), 0.014, gold)
+	_needle(parts[5], Props.plain(Color(0.18, 0.12, 0.12), 0.4), gold)
 
 
 # --- Morceaux communs --------------------------------------------------------------------

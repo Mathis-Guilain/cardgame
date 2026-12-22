@@ -129,6 +129,7 @@ def make_sfx():
         "attack_up": (mix((tone(75, 0.32, 3, end=190, wave_shape="saw"), 0, 0.7), (wood(262), 0.24, 0.6)), 0.5),
         "summon": (mix((tone(98, 0.3, 4, end=233, wave_shape="soft"), 0, 0.8), (wood(196), 0.24, 0.9), (crumple(0.15), 0.2, 0.3)), 0.55),
         "freeze": (mix(*[(tone(f, 0.35, 11), 0.05 * i, 0.5) for i, f in enumerate([523, 659, 784, 587])]), 0.35),
+        "echo": (mix(*[(tone(440, 0.7, 6, wave_shape="soft"), 0.16 * i, 0.8 * 0.5 ** i) for i in range(4)], *[(tone(663, 0.5, 9), 0.16 * i, 0.3 * 0.5 ** i) for i in range(4)]), 0.3),
         "frost": (mix(*[(tone(f, 0.3, 12), 0.07 * i, 0.4) for i, f in enumerate([392, 494, 440, 587])], (noise(0.45, 900, 2800, 5, attack=0.2), 0, 0.35)), 0.3),
         "hatch": (mix((wood(330, 0.08, 50), 0, 0.7), (wood(294, 0.08, 50), 0.16, 0.8), (crumple(0.3), 0.3, 0.9), (syllable(350, 0.16, "i", bend=0.8), 0.46, 0.7)), 0.5),
         "move": (swell(noise(0.22, 100, 700, 0)), 0.5),
@@ -166,6 +167,7 @@ def make_sfx():
         "create": (chimes([147, 196, 247, 294, 392], 0.1, 0.9, 4), 0.5),
         "pencil": (swell(noise(0.09, 500, 1500, 0)), 0.18),
         "light_off": (mix((tone(260, 0.06, 60, end=110), 0, 0.9), (noise(0.03, 200, 1200, 120), 0, 0.5)), 0.45),
+        "light_on": (mix((tone(520, 0.05, 60, end=880), 0, 0.8), (chimes([659, 988], 0.07, 0.7, 5), 0.03, 0.8)), 0.4),
         "button": (wood(220, 0.08, 50), 0.4),
     }
     for name, (samples, volume) in sfx.items():
@@ -267,6 +269,13 @@ def voices():
         "chicken_and_egg": person(118, 0.17, ["o", "eu", "a"], throat=0.95, growl=0.15, breath=0.2, mumble=1100) + [syllable(215, 0.14, "ou", throat=1.2, mumble=1000)],
         "snowman": person(56, 0.42, ["ou", "o", "ou", "eu"], throat=0.8, growl=0.35, breath=0.45, mumble=650, bend=-0.6),
         "popsicle": person(210, 0.1, ["i", "e", "i", "a"], throat=1.15, breath=0.12, mumble=1700, bend=1.6),
+        "tin_soldier": person(98, 0.13, ["a", "o", "a", "e"], throat=0.9, growl=0.3, mumble=1400, bend=-1.4),
+        "spinning_top": person(205, 0.075, ["i", "e", "ou", "i"], throat=1.15, mumble=1700, bend=2.2),
+        "toy_box": person(98, 0.13, ["a", "o"], throat=0.9, growl=0.3, mumble=1400, bend=-1.4) + person(205, 0.075, ["i", "ou"], throat=1.15, mumble=1700, bend=2.2),
+        "framed_portrait": person(88, 0.24, ["eu", "ou", "o", "eu"], throat=0.9, breath=0.3, mumble=900, bend=-0.4),
+        "mirror": [mix((syllable(p, 0.4, v, throat=0.8, breath=0.3, mumble=800, bend=b), 0, 0.8), (syllable(p * 1.5, 0.4, v, throat=1.0, breath=0.3, mumble=800, bend=-b), 0.13, 0.45)) for p, v, b in ((78, "ou", 0.4), (70, "o", -0.4), (84, "eu", 0.3))],
+        "gnome": person(170, 0.17, ["e", "a", "ou", "e"], throat=1.05, breath=0.18, growl=0.12, mumble=1300, bend=-0.5),
+        "rag_doll": person(215, 0.17, ["ou", "a", "ou", "e"], throat=1.15, breath=0.25, mumble=1300, bend=0.6),
         "car": [engine(34, 0.55), engine(42, 0.4), engine(29, 0.7)],
     }
 

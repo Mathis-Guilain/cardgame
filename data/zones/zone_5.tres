@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="ZoneData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/zone_data.gd" id="1_zone"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_plan.gd" id="2_plan"]
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="3_card"]
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="4_item"]
+[ext_resource type="Texture2D" path="res://art/icons/finger.svg" id="5_finger"]
+[ext_resource type="Resource" path="res://data/enemies/zone5_soldier.tres" id="zone5_soldier"]
+[ext_resource type="Resource" path="res://data/enemies/zone5_top.tres" id="zone5_top"]
+[ext_resource type="Resource" path="res://data/enemies/zone5_portrait.tres" id="zone5_portrait"]
+[ext_resource type="Resource" path="res://data/enemies/zone5_toy_box.tres" id="zone5_toy_box"]
+[ext_resource type="Resource" path="res://data/enemies/zone5_portrait_again.tres" id="zone5_portrait_again"]
+[ext_resource type="Resource" path="res://data/enemies/zone5_mirror.tres" id="zone5_mirror"]
+[ext_resource type="Resource" path="res://data/enemies/zone5_gnome.tres" id="zone5_gnome"]
+[ext_resource type="Resource" path="res://data/cards/orphan_sock.tres" id="orphan_sock"]
+[ext_resource type="Resource" path="res://data/cards/hungry_moth.tres" id="hungry_moth"]
+[ext_resource type="Resource" path="res://data/cards/old_trunk.tres" id="old_trunk"]
+[ext_resource type="Resource" path="res://data/cards/broken_cuckoo.tres" id="broken_cuckoo"]
+[ext_resource type="Resource" path="res://data/cards/domino_box.tres" id="domino_box"]
+[ext_resource type="Resource" path="res://data/cards/one_eyed_teddy.tres" id="one_eyed_teddy"]
+[ext_resource type="Resource" path="res://data/cards/golden_trash.tres" id="golden_trash"]
+[ext_resource type="Resource" path="res://data/cards/rag_doll.tres" id="rag_doll"]
+[ext_resource type="Resource" path="res://data/cards/tin_soldier.tres" id="tin_soldier"]
+[ext_resource type="Resource" path="res://data/cards/spinning_top.tres" id="spinning_top"]
+[ext_resource type="Resource" path="res://data/cards/framed_portrait.tres" id="framed_portrait"]
+[ext_resource type="Resource" path="res://data/cards/garden_gnome.tres" id="garden_gnome"]
+[ext_resource type="Resource" path="res://data/items/scissors.tres" id="scissors"]
+[ext_resource type="Resource" path="res://data/items/trash_bag.tres" id="trash_bag"]
+[ext_resource type="Resource" path="res://data/items/big_candy.tres" id="big_candy"]
+[ext_resource type="Resource" path="res://data/dialogues/doll_meeting.tres" id="doll_meeting"]
+[ext_resource type="Resource" path="res://data/dialogues/doll_return.tres" id="doll_return"]
+[ext_resource type="Resource" path="res://data/dialogues/gnome_betrayal.tres" id="gnome_betrayal"]
+[ext_resource type="Resource" path="res://data/dialogues/gnome_farewell_won.tres" id="gnome_farewell_won"]
+[ext_resource type="Resource" path="res://data/dialogues/gnome_farewell_lost.tres" id="gnome_farewell_lost"]
+
+[resource]
+script = ExtResource("1_zone")
+display_name = "Le grenier"
+currency_name = "doigts"
+currency_icon = ExtResource("5_finger")
+encounters = Array[ExtResource("2_plan")]([ExtResource("zone5_soldier"), ExtResource("zone5_top"), ExtResource("zone5_portrait"), ExtResource("zone5_toy_box"), ExtResource("zone5_portrait_again")])
+boss = ExtResource("zone5_mirror")
+merchant_cards = Array[ExtResource("3_card")]([ExtResource("orphan_sock"), ExtResource("hungry_moth"), ExtResource("old_trunk"), ExtResource("broken_cuckoo"), ExtResource("domino_box"), ExtResource("one_eyed_teddy")])
+items = Array[ExtResource("4_item")]([ExtResource("scissors"), ExtResource("trash_bag"), ExtResource("big_candy")])
+shop_line = "Une araignée tricote derrière le comptoir : « Des doigts ? Parfait, je manque de mains pour tricoter. »"
+golden_trash_card = ExtResource("golden_trash")
+defeat_resets_zone = true
+ally_notice = "La poupée de chiffon rejoint ton deck."
+ally_card = ExtResource("rag_doll")
+ally_dialogue = ExtResource("doll_meeting")
+ally_return_dialogue = ExtResource("doll_return")
+boss_choice_cards = Array[ExtResource("3_card")]([ExtResource("tin_soldier"), ExtResource("spinning_top"), ExtResource("framed_portrait")])
+echo_lanes = 1
+traitor_card = ExtResource("garden_gnome")
+traitor_plan = ExtResource("zone5_gnome")
+traitor_dialogue = ExtResource("gnome_betrayal")
+traitor_won_dialogue = ExtResource("gnome_farewell_won")
+traitor_lost_dialogue = ExtResource("gnome_farewell_lost")
+darkness = 0.8
+place = &"attic"
+intro_text = "L'échelle grince, mais seulement derrière toi.
+
+Tout ce que quelqu'un a aimé est rangé ici, sous des draps.
+La poussière est partout. Sauf là où quelque chose a bougé."

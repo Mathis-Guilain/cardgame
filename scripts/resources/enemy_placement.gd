@@ -21,3 +21,7 @@ extends Resource
 ## Vrai : une des cartes que le joueur n'a pas gardées après le mini-boss précédent, en
 ## version corrompue. `card` ne sert que si on n'en a pas retenu (partie commencée ici).
 @export var left_behind: bool = false
+
+## La carte arrive sous l'apparence de celle-ci, puis se transforme (trahison de la Naine
+## de jardin, zone 5). Null = elle arrive telle quelle.
+@export var disguise: CardData

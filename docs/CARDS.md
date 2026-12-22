@@ -1,6 +1,6 @@
 # Liste des cartes (v1)
 
-Source : liste préparée avec Claude sur claude.ai, ajoutée au projet à l'étape 6. Les cartes de boutique et de coffre des zones 1 à 4 sont dans `GAME_DESIGN.md`, « Zone 1 / 2 / 3 / 4 : détails ». En cas de différence, `GAME_DESIGN.md` fait foi.
+Source : liste préparée avec Claude sur claude.ai, ajoutée au projet à l'étape 6. Les cartes de boutique et de coffre des zones 1 à 5 sont dans `GAME_DESIGN.md`, « Zone 1 / 2 / 3 / 4 / 5 : détails ». En cas de différence, `GAME_DESIGN.md` fait foi.
 
 Format stats : attaque/PV. « ? » = jamais fixé avec Mathis, à définir ou équilibrer (ne pas inventer sans demander).
 Les mini-boss de zone (voiture, plante géante, bonhomme de neige, grand miroir, tourne-disque géant) sont du **décor, pas des cartes**.
@@ -32,7 +32,7 @@ Cartes d'invocation (boutique et coffres des zones 1 et 2 ; cartes inventées pa
 | 2 | Sergent Boulon (peluche) | 1/3, coût 1 | Chef de bande | Pas de prénom à taper (Mathis, étape 6). Se sacrifie en zone 6. |
 | 3 | Naine de jardin | 2/3, coût 1 | Attaque double | Trahit à l'entrée de la zone 5 si elle est encore dans le deck. Libérée, jamais récupérée. |
 | 4 | Esquimau trouillard | 1/4, coût 1 | Givrant | Une glace à l'eau qui a peur de fondre et s'excuse tout le temps. |
-| 5 | Poupée de chiffon | ? | Rapiécée | |
+| 5 | Poupée de chiffon | 2/3, coût 1 | Rapiécée | Rêveuse et oublieuse. L'hermine est presque gentille avec elle. |
 | 6 | Boîte à musique (avec sa ballerine) | 1/3 | Berceuse | |
 
 ## 3. Ennemis par zone (transformés en cartes)
@@ -48,9 +48,9 @@ Cartes d'invocation (boutique et coffres des zones 1 et 2 ; cartes inventées pa
 | 4 | Poulet congelé | 3/4, coût 2 | Lent |
 | 4 | Homard | 2/4, coût 1 | Crabe |
 | 4 | Œuf (devient un Poussin 3/2) | 0/3, coût 0 | Éclosion |
-| 5 | Soldat de plomb | 3/3 | Lent |
-| 5 | Toupie | 2/2 | Tourbillon |
-| 5 | Portrait encadré | 1/3 | Infirmier |
+| 5 | Soldat de plomb | 4/4, coût 2 | Lent |
+| 5 | Toupie | 2/3, coût 1 | Tourbillon |
+| 5 | Portrait encadré | 1/5, coût 1 | Infirmier |
 | 6 | Cheval à bascule | 3/3 | Crabe |
 | 6 | Livre d'images | 1/4 | Planqué |
 | 6 | Lanterne magique | 2/2 | Fouineur |
@@ -67,7 +67,7 @@ Le « voisin » et le « mécano » de la zone 2 sont de vraies personnes transf
 |---|---|---|
 | Vieux monsieur | Zone 1 (mini-boss) puis zone 7 (boss final) | Boss en zone 7 : fait tourner les règles des zones toutes les 3 tours. Pas encore de deck défini. |
 | Enfant | Zone 7, sortie par le vieux monsieur après sa défaite | PV à définir. Si le joueur l'attaque : enfant libéré. Si le joueur cesse d'attaquer ~3 tours : le vieux monsieur devient une carte et rejoint l'enfant. |
-| Naine de jardin corrompue | Zone 5, combat bonus de trahison | Stats à définir. |
+| Naine de jardin corrompue (« Naine fanée ») | Zone 5, combat bonus de trahison | 4/6, coût 1, Attaque double. |
 | Cartes des zones précédentes corrompues | Zones 3 à 7 | Dosage ~60 % / 25 % / ≤10 %. Zone 7 : égal entre toutes. |
 
 ## 6. Sigils utilisés par ces cartes

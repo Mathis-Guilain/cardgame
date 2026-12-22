@@ -197,7 +197,7 @@ func test_zone_1_events_shop_and_lights() -> void:
 	var table := open_table()
 	var cards: Array[CardData] = table.STARTER_DECK.cards.duplicate()
 	table._new_run(table.ZONE_1, cards, 30)
-	check_eq(table._lamps.count(), 5, "5 lumières sur la table")
+	check_eq(table._lamps.count(), 5, "5 lumières dans le décor")
 	force_end(table, true)
 	check(table._paths.visible, "choix d'événement après la victoire")
 	var forced_shop: Array[int] = [ZoneRun.EventType.SHOP]  # tirage au hasard : on l'impose
@@ -374,7 +374,8 @@ func test_deck_and_bell_replace_the_buttons() -> void:
 	check(not table._deck_glow.visible and table._bell_glow.visible, "puis la cloche brille")
 	table._on_deck_clicked(false)
 	check_eq(table.combat.player_cards.hand.size(), hand + 2, "on ne pioche pas deux fois")
-	check(not table._pile_display.visible, "et le deck ne s'ouvre pas par erreur")
+	check(table._pile_display.visible, "plus rien à piocher : le clic montre le deck")
+	table._pile_display.close()
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_RIGHT
 	click.pressed = true
@@ -388,6 +389,32 @@ func test_deck_and_bell_replace_the_buttons() -> void:
 	check(not table._bell.visible, "pas de cloche pendant un événement")
 	table._on_deck_clicked(false)
 	check(table._pile_display.visible, "hors combat, un simple clic montre le deck")
+	table.queue_free()
+
+
+## Mathis (7e partie) : regarder son deck ne doit plus se confondre avec piocher.
+func test_deck_button_shows_the_deck_without_drawing() -> void:
+	var table := open_table()
+	check(table._deck_button.visible, "le bouton « Voir mon deck » est là dès le début du tour")
+	var hand: int = table.combat.player_cards.hand.size()
+	table._deck_button.pressed.emit()
+	check(table._pile_display.visible, "le bouton ouvre le deck")
+	check_eq(table.combat.player_cards.hand.size(), hand, "sans piocher")
+	check_eq(table.combat.phase, Combat.Phase.DRAW, "on peut encore piocher ensuite")
+	var key := InputEventKey.new()
+	key.keycode = KEY_D
+	key.pressed = true
+	table._input(key)
+	check(not table._pile_display.visible, "la touche D referme")
+	table._input(key)
+	check(table._pile_display.visible, "et rouvre")
+	table._pile_display.close()
+	table._look(true)
+	table._deck_button.pressed.emit()
+	check(table._pile_display.visible and not table._looking, "quand on regarde en face, on revient d'abord à la table")
+	table._pile_display.close()
+	force_end(table, true)
+	check(table._deck_button.visible, "le bouton reste entre les combats")
 	table.queue_free()
 
 
@@ -1438,7 +1465,9 @@ func test_every_opponent_has_a_figure() -> void:
 	var table := open_table()
 	var zone: ZoneData = table.ZONE_1
 	while zone != null:
-		for plan: EnemyPlan in zone.encounters + [zone.boss]:
+		for plan: EnemyPlan in zone.encounters + [zone.boss, zone.traitor_plan]:
+			if plan == null:
+				continue
 			table._figure.arrive(plan.look)
 			check(table._figure.visible, "%s a un visage" % plan.opponent_name)
 		zone = zone.next_zone
@@ -1542,3 +1571,92 @@ func test_egg_hatches_on_the_table() -> void:
 	check_eq(board.get_card(P, 3).data.id, &"chick", "le Poussin est là")
 	check_nodes_match(table, "après l'éclosion")
 	table.queue_free()
+
+
+# --- Zone 5 -----------------------------------------------------------------------
+
+func open_attic(with_gnome: bool = false) -> Node3D:
+	var table := open_table()
+	table._opening = false
+	var cards: Array[CardData] = table.STARTER_DECK.cards.duplicate()
+	if with_gnome:
+		cards.append(load("res://data/cards/garden_gnome.tres") as CardData)
+	table._new_run(load("res://data/zones/zone_5.tres") as ZoneData, cards, 9)
+	return table
+
+
+func test_attic_shows_the_echo() -> void:
+	var table := open_attic()
+	check_eq(table._room._place, &"attic", "on est dans le grenier")
+	check(table._candies.fingers and not table._candies.teeth, "la monnaie : des doigts")
+	for turn: int in 2:
+		var shown: int = 0
+		for lane: int in Board.LANE_COUNT:
+			check_eq(table._echoes[lane].visible, table.combat.is_echoing(lane), "les ondes sont sur le bon couloir")
+			shown += int(table._echoes[lane].visible)
+		check_eq(shown, 1, "un couloir par tour")
+		check(table._hint().contains("résonne"), "le conseil l'explique")
+		table._on_draw_pressed()
+		table._on_end_turn_pressed()
+	table.run.encounter_index = table.run.zone.encounters.size()
+	table._new_combat()
+	check_eq(table._echoes.filter(func(echo: Node3D) -> bool: return echo.visible).size(), 2, "le miroir : deux couloirs")
+	table._new_run(table.ZONE_1)
+	for echo: Node3D in table._echoes:
+		check(not echo.visible, "pas d'écho ailleurs")
+	table.queue_free()
+
+
+func test_gnome_betrayal_is_played_from_start_to_end() -> void:
+	for won: bool in [true, false]:
+		var table := open_attic(true)
+		check_eq(table.run.stage, ZoneRun.Stage.BETRAYAL, "en entrant, la Naine parle")
+		check(table._dialogue.visible and not table._figure.visible, "personne en face pour l'instant")
+		check(not table._bell.visible, "pas de combat pendant la scène")
+		while table._dialogue.visible:
+			table._dialogue.advance()
+		check(table.run.on_betrayal and table.combat.phase == Combat.Phase.DRAW, "puis elle se bat")
+		check_eq(table._figure.look, &"gnome", "elle est assise en face")
+		check_eq(table._opponent_label.text, "La Naine de jardin", "ce n'est pas un combat de la zone")
+		force_end(table, won)
+		check_eq(table.run.stage, ZoneRun.Stage.FAREWELL, "gagné ou perdu : les adieux")
+		while table._dialogue.visible:
+			table._dialogue.advance()
+		check_eq(table.run.stage, ZoneRun.Stage.COMBAT, "la zone commence")
+		check(not table.run.on_betrayal and table.run.encounter_index == 0, "au combat 1")
+		check_eq(table._figure.look, &"tin_soldier", "contre le soldat de plomb")
+		check_eq(table.run.money, 9, "l'argent n'a pas changé")
+		check(table._nodes.values().all(func(node: Card3D) -> bool: return node.visible), "toutes les cartes sont là")
+		table.queue_free()
+
+
+func test_betrayal_and_farewell_can_be_resumed() -> void:
+	SaveGame.erase(TEST_SAVE)
+	var table := open_saving_table()
+	table._opening = false
+	var cards: Array[CardData] = table.STARTER_DECK.cards.duplicate()
+	cards.append(load("res://data/cards/garden_gnome.tres") as CardData)
+	table._new_run(load("res://data/zones/zone_5.tres") as ZoneData, cards, 9)
+	table._autosave()
+	table.queue_free()
+	var again := open_saving_table()
+	check(again.load_saved_game(), "reprise pendant la trahison")
+	check(again.run.stage == ZoneRun.Stage.BETRAYAL and again._dialogue.visible, "la Naine reparle")
+	check(not again._figure.visible, "et personne n'est encore en face")
+	while again._dialogue.visible:
+		again._dialogue.advance()
+	check(again.run.on_betrayal, "le combat commence")
+	again.queue_free()
+	var fighting := open_saving_table()
+	check(fighting.load_saved_game() and fighting.run.on_betrayal, "reprise pendant son combat")
+	check_eq(fighting._figure.look, &"gnome", "contre elle")
+	force_end(fighting, false)
+	fighting.queue_free()
+	var last := open_saving_table()
+	check(last.load_saved_game() and last.run.stage == ZoneRun.Stage.FAREWELL, "reprise pendant les adieux")
+	while last._dialogue.visible:
+		last._dialogue.advance()
+	check(last.run.stage == ZoneRun.Stage.COMBAT and not last.run.on_betrayal, "la zone commence")
+	check_eq(last.run.money, 9, "l'argent est intact")
+	last.queue_free()
+	SaveGame.erase(TEST_SAVE)

@@ -85,6 +85,8 @@ static func to_dict(run: ZoneRun, flags: Dictionary) -> Dictionary:
 		"item_offer": run.item_offer.resource_path if run.item_offer != null else "",
 		"chest_item_taken": run.chest_item_taken,
 		"left_behind": _cards_to_list(run.left_behind),
+		"on_betrayal": run.on_betrayal,
+		"betrayal_won": run.betrayal_won,
 	}
 
 
@@ -129,6 +131,8 @@ static func from_dict(data: Dictionary) -> ZoneRun:
 	run.item_offer = null if offered.is_empty() else offered[0]
 	run.chest_item_taken = bool(data.get("chest_item_taken", false))
 	run.left_behind = _cards_from_list(data.get("left_behind", []))
+	run.on_betrayal = bool(data.get("on_betrayal", false))
+	run.betrayal_won = bool(data.get("betrayal_won", false))
 	return run
 
 

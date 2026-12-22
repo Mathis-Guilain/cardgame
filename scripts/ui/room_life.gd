@@ -25,6 +25,7 @@ func _init(place: StringName) -> void:
 		&"stand": _stand()
 		&"greenhouse": _greenhouse()
 		&"cold_room": _cold_room()
+		&"attic": _attic()
 		_: _garage()
 
 
@@ -528,6 +529,121 @@ func _penguin() -> Node3D:
 	Props.ball(bird, 0.065, Vector3(0, 1.22, -0.01), white)
 	Props.ink(bird, INK)
 	return bird
+
+
+# --- Grenier -------------------------------------------------------------------------
+
+func _attic() -> void:
+	_floating(Color(1.0, 0.86, 0.62), 70)
+	_breathing_sheet(Vector3(5.75, FLOOR_Y, -1.9))
+	_music_box_dancer(Vector3(-5.5, FLOOR_Y, -1.7))
+	# L'araignée de la boutique descend au bout de son fil, tricote un peu, et remonte.
+	var spider: Node3D = _knitting_spider()
+	var thread: Node3D = _node(Vector3.ZERO, spider)
+	Props.rod(thread, Vector3.ZERO, Vector3(0, 6.0, 0), 0.008, Props.plain(Color(0.9, 0.9, 0.95)))
+	spider.scale = Vector3.ONE * 0.8
+	var needles: Array[Node3D] = [spider.get_child(0), spider.get_child(1)]
+	_visit(spider, 14.0, 9.0, func(at: float) -> void:
+		var low: float = clampf(minf(at, 1.0 - at) * 5.0, 0.0, 1.0)
+		spider.position = Vector3(2.55, lerpf(5.2, 1.5, smoothstep(0.0, 1.0, low)), -4.3)
+		spider.rotation.z = 0.06 * sin(_time * 1.7)
+		for i: int in 2:
+			needles[i].rotation.z = (0.5 + 0.22 * sin(_time * 9.0 + i * PI)) * (1.0 if i == 0 else -1.0))
+	# Une pelote rouge traverse le plancher. Elle n'est pas poussée, elle fuit.
+	var wool: Node3D = _node(Vector3.ZERO)
+	Props.ball(wool, 0.2, Vector3.ZERO, Props.plain(Color(0.78, 0.22, 0.26)))
+	for i: int in 5:
+		Props.ring(wool, 0.185, 0.21, Vector3.ZERO, Props.plain(Color(0.9, 0.36, 0.38))).rotation = Vector3(i * 0.7, 0, i * 1.1)
+	Props.ink(wool, INK)
+	_visit(wool, 7.0, 10.0, func(at: float) -> void:
+		wool.position = Vector3(lerpf(-7.0, 7.0, at), FLOOR_Y + 0.2 + 0.1 * absf(sin(at * 25.0)), -3.7 + 0.25 * sin(at * 5.0))
+		wool.rotation.z = -at * 40.0)
+	# Une ombre passe derrière la lucarne.
+	var shade: Node3D = _node(Vector3.ZERO)
+	var dark: Material = Props.plain(Color(0.03, 0.03, 0.06))
+	Props.ball(shade, 0.2, Vector3(0, 0.05, 0), dark, Vector3(1, 1.15, 0.05))
+	Props.ball(shade, 0.32, Vector3(0, -0.42, 0), dark, Vector3(1, 1, 0.05))
+	Props.box(shade, Vector3(0.56, 0.035, 0.02), Vector3(0, 0.2, 0), dark)
+	Props.box(shade, Vector3(0.3, 0.22, 0.02), Vector3(0, 0.3, 0), dark)
+	_visit(shade, 5.0, 16.0, func(at: float) -> void:
+		shade.position = Vector3(3.75, lerpf(1.5, 1.98, clampf(minf(at, 1.0 - at) * 3.0, 0.0, 1.0)), Room.WALL_Z + 0.2)
+		shade.scale = Vector3.ONE * 0.62)
+
+
+## Un drap qui respire, avec deux trous. On ne sait pas s'il y a un meuble dessous.
+func _breathing_sheet(at: Vector3) -> void:
+	var node: Node3D = _node(at)
+	node.rotation.y = -0.7
+	var cloth: Material = Props.speckle(Attic.SHEET, Attic.SHEET.darkened(0.12), 1.4, 12.0)
+	Props.ball(node, 0.5, Vector3(0, 1.0, 0), cloth, Vector3(1.0, 1.1, 0.9))
+	Props.tube(node, 0.46, 0.72, 1.0, Vector3(0, 0.5, 0), cloth, 18)
+	for i: int in 8:
+		var angle: float = TAU * i / 8.0
+		Props.ball(node, 0.2, Vector3(cos(angle) * 0.62, 0.06, sin(angle) * 0.62), cloth, Vector3(1, 0.5, 1))
+	for x: float in [-0.17, 0.17]:
+		Props.ball(node, 0.08, Vector3(x, 1.1, 0.42), Props.plain(Color(0.05, 0.03, 0.05)), Vector3(0.9, 1.3, 0.4))
+	Props.ink(node, INK)
+	_always.append(func(time: float) -> void:
+		var breath: float = sin(time * 1.3)
+		node.scale = Vector3(1.0 + 0.025 * breath, 1.0 + 0.045 * breath, 1.0 + 0.025 * breath))
+
+
+## Une boîte à musique ouverte : la danseuse tourne, et s'arrête parfois pour écouter.
+func _music_box_dancer(at: Vector3) -> void:
+	var node: Node3D = _node(at)
+	node.rotation.y = 0.6
+	Props.box(node, Vector3(1.0, 0.75, 0.7), Vector3(0, 0.38, 0), Props.wood(Color(0.42, 0.28, 0.2), 0.3))  # une caisse
+	Props.box(node, Vector3(0.72, 0.28, 0.5), Vector3(0, 0.9, 0), Props.plain(Color(0.45, 0.62, 0.68), 0.35))
+	var lid: Node3D = _node(Vector3(0, 1.04, -0.25), node)
+	lid.rotation.x = -1.9
+	Props.box(lid, Vector3(0.72, 0.05, 0.5), Vector3(0, 0, 0.25), Props.plain(Color(0.45, 0.62, 0.68), 0.35))
+	Props.box(lid, Vector3(0.6, 0.02, 0.4), Vector3(0, -0.03, 0.25), Props.plain(Color(0.8, 0.86, 0.95), 0.05, 0.4))
+	var dancer: Node3D = _node(Vector3(0, 1.05, 0.02), node)
+	var pink: Material = Props.plain(Color(0.95, 0.68, 0.75))
+	var skin: Material = Props.plain(Color(0.98, 0.86, 0.76))
+	Props.rod(dancer, Vector3.ZERO, Vector3(0, 0.2, 0), 0.014, skin)
+	Props.tube(dancer, 0.03, 0.17, 0.07, Vector3(0, 0.23, 0), pink, 14)
+	Props.tube(dancer, 0.045, 0.03, 0.14, Vector3(0, 0.32, 0), pink, 10)
+	Props.ball(dancer, 0.055, Vector3(0, 0.45, 0), skin)
+	Props.ball(dancer, 0.035, Vector3(0, 0.51, -0.02), Props.plain(Color(0.3, 0.18, 0.14)))
+	for side: float in [-1.0, 1.0]:
+		Props.rod(dancer, Vector3(side * 0.04, 0.37, 0), Vector3(side * 0.1, 0.5, 0), 0.01, skin)
+		Props.rod(dancer, Vector3(side * 0.1, 0.5, 0), Vector3(side * 0.02, 0.58, 0), 0.01, skin)
+	Props.ink(node, INK * 0.8)
+	_always.append(func(time: float) -> void:
+		var turn: float = fmod(time, 11.0)
+		if turn < 8.5:
+			dancer.rotation.y = turn * 2.4
+		dancer.position.y = 1.05 + 0.012 * absf(sin(time * 5.0)) * float(turn < 8.5))
+
+
+## L'araignée : huit pattes, des lunettes, deux aiguilles et une chaussette en cours.
+func _knitting_spider() -> Node3D:
+	var spider: Node3D = _node(Vector3.ZERO)
+	var fur: Material = Props.plain(Color(0.33, 0.24, 0.4))
+	var steel: Material = Props.plain(Color(0.85, 0.87, 0.92), 0.25, 0.6)
+	for side: float in [-1.0, 1.0]:  # les aiguilles d'abord : le passage les fait bouger
+		var needle: Node3D = _node(Vector3(-side * 0.16, -0.16, 0.36), spider)
+		Props.rod(needle, Vector3(0, -0.24, 0), Vector3(0, 0.26, 0), 0.014, steel)
+		Props.ball(needle, 0.03, Vector3(0, 0.27, 0), Props.plain(Color(0.85, 0.25, 0.25)))
+	Props.ball(spider, 0.34, Vector3(0, 0.2, -0.18), fur, Vector3(1.0, 1.05, 1.0))
+	Props.ball(spider, 0.21, Vector3(0, -0.02, 0.14), fur)
+	for i: int in 3:
+		Props.box(spider, Vector3(0.05, 0.05, 0.02), Vector3(0, 0.38 - 0.13 * i, 0.14 - 0.02 * i), Props.plain(Color(0.9, 0.75, 0.4))).rotation.z = PI / 4.0
+	for x: float in [-0.085, 0.085]:
+		Props.ball(spider, 0.07, Vector3(x, 0.03, 0.31), Props.plain(Color(0.98, 0.96, 0.9)))
+		Props.ball(spider, 0.03, Vector3(x * 0.85, 0.01, 0.37), Props.plain(Color.BLACK))
+		Props.ring(spider, 0.066, 0.086, Vector3(x, 0.03, 0.36), Props.plain(Color(0.85, 0.65, 0.3), 0.3, 0.5)).rotation.x = PI / 2.0
+	for side: float in [-1.0, 1.0]:
+		for i: int in 4:
+			var knee := Vector3(side * (0.5 + 0.05 * i), 0.36 - 0.17 * i, 0.06 - 0.09 * i)
+			Props.rod(spider, Vector3(side * 0.15, 0.02, 0.08 - 0.06 * i), knee, 0.024, fur)
+			Props.rod(spider, knee, Vector3(side * 0.2, -0.16, 0.34) if i == 0 else knee + Vector3(side * 0.12, -0.42, 0.03), 0.017, fur)
+	Props.box(spider, Vector3(0.22, 0.3, 0.05), Vector3(0, -0.42, 0.36), Props.plain(Color(0.82, 0.3, 0.32)))
+	Props.box(spider, Vector3(0.22, 0.06, 0.055), Vector3(0, -0.36, 0.36), Props.plain(Color(0.95, 0.88, 0.7)))
+	Props.ball(spider, 0.12, Vector3(0.05, -0.6, 0.38), Props.plain(Color(0.82, 0.3, 0.32)), Vector3(1.3, 0.8, 0.5))
+	Props.ink(spider, INK)
+	return spider
 
 
 # --- Bêtes et particules -----------------------------------------------------------

@@ -225,7 +225,7 @@ func _build_signpost() -> void:
 
 
 ## Au stand : quelques petits sapins. Au garage : des cartons. Dans la serre : des pots.
-## Dans la chambre froide : des blocs de glace.
+## Dans la chambre froide : des blocs de glace. Au grenier : des piles de livres.
 func _build_scenery(place: StringName) -> void:
 	for spot: Vector3 in [Vector3(0.0, 0.34, 0.0), Vector3(-0.28, 0.24, -0.35), Vector3(0.3, 0.28, -0.3), Vector3(-0.62, 0.26, 1.75), Vector3(0.66, 0.3, 1.8)]:
 		var tall: float = spot.y  # y sert de taille
@@ -255,6 +255,12 @@ func _build_scenery(place: StringName) -> void:
 			ice.rotation = Vector3(0.08, spot.x * 2.0, 0.1)
 			Props.ball(node, tall * 0.5, Vector3(0, tall * 0.76, 0), Props.plain(ColdRoom.SNOW), Vector3(1.05, 0.35, 1.05))
 			Props.ball(node, tall * 0.7, Vector3(tall * 0.2, 0, tall * 0.2), Props.plain(ColdRoom.SNOW), Vector3(1.2, 0.3, 1.0))
+			Props.ink(node, 0.008)
+		elif place == &"attic":
+			for i: int in 3:  # des livres, une valise en haut
+				var book: MeshInstance3D = Props.box(node, Vector3(tall * (0.95 - 0.1 * i), tall * 0.22, tall * 0.7), Vector3(0, tall * (0.12 + 0.23 * i), 0), Props.plain([Color(0.55, 0.24, 0.26), Color(0.28, 0.42, 0.5), Color(0.72, 0.52, 0.28)][(i + int(spot.x > 0.0)) % 3]))
+				book.rotation.y = 0.5 * sin(i * 2.1 + spot.x * 5.0)
+			Props.ball(node, tall * 0.13, Vector3(0, tall * 0.85, 0), Props.plain(Color(0.78, 0.24, 0.28)))
 			Props.ink(node, 0.008)
 		else:
 			_add_box(node, Vector3(tall, tall * 0.75, tall), Vector3(0, tall * 0.375, 0), Color(0.55, 0.4, 0.24))

@@ -144,7 +144,8 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 - **5 combats puis un mini-boss** (Mathis, après test : 7 combats, c'était trop long).
 - Entre deux combats : **choix entre 2 événements** (coffre, boutique, autel, amélioration). Au moins **un autel et une amélioration garantis avant le boss**.
 - Ce choix se fait **sur la table, sans texte ni menu** et sans bouger la caméra (Mathis, 2e partie) : un chemin de pierres se sépare en deux, avec au bout l'objet de chaque événement en miniature (stand, coffre, autel, établi). L'objet choisi grandit et prend sa place. Petits sapins en zone 1, cartons du garage ensuite.
-- Indicateur de progression : **une lumière par combat, soit 5** (pas de plan de la zone). Les lumières font partie du décor (Mathis, 6e partie) : ampoules de fête foraine au stand, voyants au garage, champignons lumineux dans la serre, glaçons dans la chambre froide.
+- Indicateur de progression : **une lumière par combat, soit 5** (pas de plan de la zone). Elles sont **au mur derrière l'adversaire, une version différente par zone** (Mathis, 7e partie ; avant : sur la table) : lampions pendus sous le toit au stand, phares de voiture au garage, fleurs qui s'ouvrent sur une liane dans la serre, thermomètre qui remonte dans la chambre froide, maison de poupées dont les fenêtres s'allument au grenier. Après une victoire, la caméra lève les yeux et la lumière s'allume ; après une défaite, elles s'éteignent une par une.
+- **Voir son deck** (Mathis, 7e partie : on ne pouvait pas l'ouvrir, le clic piochait) : bouton « Voir mon deck » ou touche **D**, à tout moment du combat ; clic droit sur le deck aussi. Un clic gauche pioche si c'est le moment, sinon ouvre le deck.
 - **Un allié par zone**, libéré après le combat 4, unique.
 - **Une seule spécificité de gameplay par zone**, jamais cumulée.
 - Adversaires normaux : cartes de la zone + cartes **corrompues** des zones précédentes.
@@ -281,7 +282,7 @@ Le chat, le voisin et le mécano sont les **ennemis** de la zone : ils ne sont *
 **Adversaires des combats** : ils jouent le chat, le voisin, le mécano, et des **versions corrompues des cartes de la zone 1** (+1 ATK, +1 PV, comme les cartes étranges), Mathis.
 Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le voisin », « Le mécano », « Le voisin et son chat », « Le mécano furieux », puis « La voiture ». Les cartes corrompues arrivent **déjà transformées** (elles ne mutent pas sous les yeux du joueur, contrairement aux copies du vieux monsieur).
 
-**Passages d'une zone à l'autre** (Mathis, 6e partie) : animés. La caméra quitte la table, la porte du garage bascule et on entre ; du garage à la serre, on passe par une porte vitrée cachée sous une bâche ; de la serre à la chambre froide, par une lourde porte givrée cachée sous des lianes. Un clic accélère.
+**Passages d'une zone à l'autre** (Mathis, 6e partie) : animés. La caméra quitte la table, la porte du garage bascule et on entre ; du garage à la serre, on passe par une porte vitrée cachée sous une bâche ; de la serre à la chambre froide, par une lourde porte givrée cachée sous des lianes ; de la chambre froide au grenier, par une trappe au plafond et son échelle. Un clic accélère.
 
 **Difficulté** (Mathis, 2e partie : « un peu trop facile ») : chaque adversaire de la zone commence avec 2 ou 3 cartes, et ses renforts arrivent un tour plus tôt qu'avant.
 
@@ -304,7 +305,7 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 | Carte | Attaque/PV | Coût | Sigil | Où |
 |---|---|---|---|---|
-| Naine de jardin | 2/3 | 1 | Attaque double | alliée (trahira en zone 5, pas encore codé) |
+| Naine de jardin | 2/3 | 1 | Attaque double | alliée (trahit en zone 5) |
 | Hérisson | 1/4 | 1 | Rancunier | ennemi |
 | Oiseau | 2/2 | 1 | Fantôme | ennemi |
 | Taupe | 3/2 | 2 | Planqué | ennemie |
@@ -352,6 +353,37 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Dialogues** de l'Esquimau (brouillons de Claude) : `popsicle_meeting.tres` et `popsicle_return.tres`. Il a peur de fondre et s'excuse tout le temps ; l'hermine le trouve pathétique.
 
+### Zone 5 : détails (Mathis)
+
+**Structure** : comme les zones 2 à 4 : **5 combats** avec le choix de 2 événements entre chacun, la **Poupée de chiffon** libérée après le combat 4, puis le grand miroir. Après lui, le joueur garde **une carte sur 3** (soldat de plomb, toupie, portrait encadré).
+
+**Écho** : au début du tour du joueur, **un couloir tiré au hasard résonne** (annoncé). Les cartes de ce couloir, **des deux camps**, attaquent **2 fois** ce tour-ci. Avec Attaque double, tout est répété. Une carte gelée ou lente qui n'attaque pas n'a pas d'écho.
+
+**Le grand miroir (boss)** : écho doublé, **2 couloirs** par tour. Il est du décor, pas une carte.
+
+**Trahison de la Naine de jardin** : à l'entrée du grenier, seulement si elle est dans le deck. Elle quitte le deck et devient l'adversaire d'un **combat court** avec sa carte corrompue (« Naine fanée », 4/6, Attaque double). **Gagné ou perdu, elle est libérée** et la zone commence : ni argent ni carte perdus. Vue une seule fois, jamais récupérée. Précisions de Claude, à confirmer : pas d'argent gagné, pas d'écho pendant ce combat, et les objets utilisés sont rendus.
+
+| Carte | Attaque/PV | Coût | Sigil | Où |
+|---|---|---|---|---|
+| Poupée de chiffon | 2/3 | 1 | Rapiécée | alliée |
+| Soldat de plomb | 4/4 | 2 | Lent | ennemi |
+| Toupie | 2/3 | 1 | Tourbillon | ennemi |
+| Portrait encadré | 1/5 | 1 | Infirmier | ennemi |
+| Chaussette orpheline | 1/2 | 0 | Fils à papa | boutique, 3 doigts |
+| Mite affamée | 2/1 | 0 | Fantôme | boutique, 4 doigts |
+| Vieille malle | 0/7 | 1 | Bouclier humain | boutique, 4 doigts |
+| Coucou détraqué | 3/2 | 1 | Fouineur | boutique, 5 doigts |
+| Boîte de dominos | 2/3 | 1 | Chef de bande | boutique, 5 doigts |
+| Nounours borgne | 2/4 | 1 | Rapiécée | boutique, 6 doigts |
+
+**Boutique** : tenue par **une araignée tricoteuse** (« Des doigts ? Parfait, je manque de mains pour tricoter. »). La monnaie devient les **doigts**, le montant est gardé.
+
+**Adversaires** (brouillon de Claude, à équilibrer après test) : « Le soldat de plomb », « La toupie », « Le portrait », « Le soldat et la toupie », « Le portrait, encore ».
+
+**Easter eggs** (montrés, jamais commentés ; forme choisie par Claude) : au mur, une **photo** du garage avec quelqu'un en chapeau et quelqu'un de plus petit qui lui tient la main ; dans le grand miroir, le **reflet** à la place du joueur est celui de quelqu'un de tout petit.
+
+**Dialogues** (brouillons de Claude) : `doll_meeting`, `doll_return`, `gnome_betrayal`, `gnome_farewell_won`, `gnome_farewell_lost`. La Poupée est rêveuse et oublieuse ; l'hermine est presque gentille avec elle.
+
 **Difficulté** (Mathis, 6e partie : trop simple, surtout après la Naine) : les adversaires de la zone jouent leurs cartes plus tôt, et souvent davantage de cartes.
 
 **Entre deux zones**, les objets du joueur sont gardés (c'était un bug).
@@ -379,17 +411,17 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Dessins des cartes étranges** (Mathis, 4e partie) : chaque carte a une version qui fait peur (yeux creux, sourire trop large, mains qui sortent du bord), qui luit un peu dans le noir.
 
-**Balance** (Mathis) : elle ne bouge pas à chaque coup ; elle est mise à jour à la fin de l'attaque du joueur et à la fin du tour de l'adversaire, avec une animation marquée (le fléau oscille, le chiffre grossit, l'écart du tour s'affiche). Les règles ne changent pas : la vérification de victoire se fait toujours à ces deux moments. Après test (Mathis) : la caméra **zoome sur la balance** pendant qu'elle bouge, puis revient ; chaque camp a son plateau (ennemi au fond, joueur devant, sans étiquette) et y reçoit **un bonbon par point marqué** ; on ne retire jamais de bonbon quand l'autre camp marque, et le fléau penche selon l'écart. Les bonbons ont une **vraie physique** (Mathis) : ils tombent, s'entassent, et ceux qui débordent **roulent sur la table** (affichage seulement). Après chaque combat, les plateaux **basculent et se vident**. Le chiffre est remplacé par un **cadran à aiguille** au sommet de la balance : l'aiguille part du centre et s'approche d'une **zone rouge** à chaque bout (±7). **Une balance par zone** (Mathis, 6e partie) : manège au stand, compteur de voiture et roue au garage, fleur et branches dans la serre, glace et couvercles de conserve dans la chambre froide.
+**Balance** (Mathis) : elle ne bouge pas à chaque coup ; elle est mise à jour à la fin de l'attaque du joueur et à la fin du tour de l'adversaire, avec une animation marquée (le fléau oscille, le chiffre grossit, l'écart du tour s'affiche). Les règles ne changent pas : la vérification de victoire se fait toujours à ces deux moments. Après test (Mathis) : la caméra **zoome sur la balance** pendant qu'elle bouge, puis revient ; chaque camp a son plateau (ennemi au fond, joueur devant, sans étiquette) et y reçoit **un bonbon par point marqué** ; on ne retire jamais de bonbon quand l'autre camp marque, et le fléau penche selon l'écart. Les bonbons ont une **vraie physique** (Mathis) : ils tombent, s'entassent, et ceux qui débordent **roulent sur la table** (affichage seulement). Après chaque combat, les plateaux **basculent et se vident**. Le chiffre est remplacé par un **cadran à aiguille** au sommet de la balance : l'aiguille part du centre et s'approche d'une **zone rouge** à chaque bout (±7). **Une balance par zone** (Mathis, 6e partie) : manège au stand, compteur de voiture et roue au garage, fleur et branches dans la serre, glace et couvercles de conserve dans la chambre froide, livres, bobines et soucoupes au grenier.
 
 **Rythme** (Mathis) : jeu ralenti pour mettre en valeur les animations et aider à comprendre ; **aucun message** de tour, de victoire ou de défaite (Mathis, 3e partie) : une **flèche** sur la table se tourne vers celui qui joue (dorée : le joueur, rouge : l'adversaire), les cartes qui attaquent s'illuminent, une victoire envoie des confettis et une lumière chaude, une défaite éteint à moitié la lampe, qui devient rouge.
 
-**Table et décor** (Mathis, 3e partie ; style de Claude) : zone 1 dehors au crépuscule devant le garage, zone 2 dans le garage, zone 3 dans une serre la nuit, zone 4 dans une chambre froide. L'argent est dans une **bourse** sur la table. Entre deux combats, les couloirs disparaissent et la pièce s'assombrit : seul le chemin est éclairé. Un coup d'**au moins 5 dégâts** fait trembler la table, avec une onde de choc et un son lourd. Une carte soulevée n'a plus d'ombre. Les bonus d'attaque d'une voisine s'affichent dès qu'ils changent.
+**Table et décor** (Mathis, 3e partie ; style de Claude) : zone 1 dehors au crépuscule devant le garage, zone 2 dans le garage, zone 3 dans une serre la nuit, zone 4 dans une chambre froide, zone 5 dans un grenier. L'argent est dans une **bourse** sur la table. Entre deux combats, les couloirs disparaissent et la pièce s'assombrit : seul le chemin est éclairé. Un coup d'**au moins 5 dégâts** fait trembler la table, avec une onde de choc et un son lourd. Une carte soulevée n'a plus d'ombre. Les bonus d'attaque d'une voisine s'affichent dès qu'ils changent.
 
 **Dessins des cartes** (Claude, à la demande de Mathis) : `tools/make_art.py` dessine toutes les cartes (`art/cards/`) et leurs cadres (`art/frames/`). Chaque image peut être remplacée.
 
 **Sons** (Mathis, 2e partie) : un bruitage par action, en combat et hors combat, et des **voix marmonnées** qui suivent le texte, avec un ton par personnage (sons graves plutôt qu'aigus, Mathis, 3e partie ; hermine rapide, Sergent bourru, vieux monsieur lent et très grave…). Le narrateur n'a pas de voix. Volume réglable dans le menu. Les sons sont provisoires : fabriqués par `tools/make_sounds.py`, chaque fichier `.wav` de `audio/` peut être remplacé.
 
-**Musique** (Mathis, 5e et 6e parties) : **une musique par décor**, et une pour les boss. Stand : valse de fête foraine toute douce ; garage : contrebasse et balais, un peu louche ; serre : marimba et nappes, humide et étrange ; chambre froide : boîte à musique lente, ronron de moteur et dents qui claquent ; boss : gros tambours et cuivres graves. Une couche de malaise s'ajoute quand l'histoire s'assombrit (nuit, zones suivantes, boss). Toutes ont le même tempo et la même grille d'accords : en combat, **chaque carte du joueur en jeu ajoute son instrument** ; il s'arrête quand elle quitte le plateau. L'instrument est dans la carte (`instrument`) ; une carte créée par le joueur en reçoit un d'après son nom. Volume réglable à part. Fabriquée par `tools/make_music.py` et `tools/pack_music.gd` ; chaque piste de `audio/music/` peut être remplacée.
+**Musique** (Mathis, 5e et 6e parties) : **une musique par décor**, et une pour les boss. Stand : valse de fête foraine toute douce ; garage : contrebasse et balais, un peu louche ; serre : marimba et nappes, humide et étrange ; chambre froide : boîte à musique lente, ronron de moteur et dents qui claquent ; grenier : boîte à musique avec écho, tic-tac et plancher qui craque ; boss : gros tambours et cuivres graves. Une couche de malaise s'ajoute quand l'histoire s'assombrit (nuit, zones suivantes, boss). Toutes ont le même tempo et la même grille d'accords : en combat, **chaque carte du joueur en jeu ajoute son instrument** ; il s'arrête quand elle quitte le plateau. L'instrument est dans la carte (`instrument`) ; une carte créée par le joueur en reçoit un d'après son nom. Volume réglable à part. Fabriquée par `tools/make_music.py` et `tools/pack_music.gd` ; chaque piste de `audio/music/` peut être remplacée.
 
 **Annonces** (Mathis, 6e partie) : pas de fenêtre. Tout s'affiche **en bas de l'écran, comme un dialogue** (« L'hermine rejoint ton deck. »).
 
@@ -428,6 +460,6 @@ Les easter eggs (nom au pied de la plante, photo du garage, reflet dans le miroi
 - Taux exact de perte d'argent et seuil de cartes.
 - ~~Changement de monnaie entre zones~~ : on garde le montant (Mathis).
 - Nom de l'enfant, nom du jeu, noms des personnages secondaires.
-- Détails des combats bonus (naine corrompue, apparition du vieux monsieur, PV de la carte de l'enfant, deck du boss final).
+- Détails des combats bonus (apparition du vieux monsieur, PV de la carte de l'enfant, deck du boss final).
 - Scènes d'histoire à écrire, équilibrage, dialogues.
 - ~~Définitions précises de plusieurs sigils~~ : toutes définies (étape 1.6). Restent à confirmer : les choix marqués « provisoire » en section 4.

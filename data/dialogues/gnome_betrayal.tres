@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/dialogue_data.gd" id="1_dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("2_line")
+speaker = ""
+text = "En haut de l'échelle, la Naine de jardin passe devant. Elle ne marche jamais devant."
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2_line")
+speaker = "Naine de jardin"
+text = "On y est. Merci de m'avoir portée jusqu'ici. Toute seule, je n'atteignais pas l'échelle."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Et pourquoi voulais-tu tellement monter ?"
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2_line")
+speaker = "Naine de jardin"
+text = "Le monsieur me l'a demandé. Il a dit : amène-les en haut, et tu auras un vrai jardin."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Je l'avais dit. Depuis la serre, je l'avais dit. Et j'aurais aimé me tromper, pour une fois."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2_line")
+speaker = "Naine de jardin"
+text = "Tu as pris soin de moi. Personne ne fait ça. Alors je vais faire vite, c'est promis."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2_line")
+speaker = ""
+text = "La Naine de jardin quitte ton deck. Elle pose sa fleur en plastique. Elle garde le sécateur."
+
+[resource]
+script = ExtResource("1_dialogue")
+lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6")])

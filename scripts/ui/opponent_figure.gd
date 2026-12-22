@@ -23,6 +23,8 @@ const PEOPLE: Dictionary = {
 	&"neighbor": { "size": 1.02, "skin": Color(0.97, 0.74, 0.6), "shirt": Color(0.42, 0.56, 0.72), "stripe": Color(0.35, 0.47, 0.64), "hair": Color(0.42, 0.29, 0.2), "iris": Color(0.3, 0.4, 0.5), "eye": 0.09, "lid": 0.4, "mood": 0.2 },
 	&"mechanic": { "size": 1.05, "skin": Color(0.87, 0.66, 0.5), "shirt": Color(0.92, 0.88, 0.78), "stripe": null, "hair": Color(0.15, 0.11, 0.1), "iris": Color(0.35, 0.24, 0.16), "eye": 0.088, "lid": 0.36, "mood": -0.3 },
 	&"furious_mechanic": { "size": 1.12, "skin": Color(0.93, 0.38, 0.28), "shirt": Color(0.92, 0.88, 0.78), "stripe": null, "hair": Color(0.15, 0.11, 0.1), "iris": Color(0.6, 0.1, 0.06), "eye": 0.11, "lid": 0.0, "mood": -1.0 },
+	&"tin_soldier": { "size": 1.0, "skin": Color(0.95, 0.78, 0.64), "shirt": Color(0.76, 0.2, 0.17), "stripe": null, "hair": Color(0.2, 0.13, 0.1), "iris": Color(0.25, 0.4, 0.55), "eye": 0.1, "lid": 0.0, "mood": -0.4 },
+	&"gnome": { "size": 0.8, "skin": Color(0.96, 0.78, 0.63), "shirt": Color(0.26, 0.43, 0.63), "stripe": null, "hair": Color(0.9, 0.6, 0.22), "iris": Color(0.35, 0.5, 0.3), "eye": 0.115, "lid": 0.0, "mood": 1.0 },
 }
 
 var instant: bool = false
@@ -94,6 +96,21 @@ func arrive(new_look: StringName) -> void:
 		_jaw = jaw
 	elif look == &"snowman":
 		_build_snowman()
+	elif look == &"spinning_top":
+		_build_top(_body)
+	elif look == &"framed_portrait":
+		_build_portrait()
+	elif look == &"toy_box":
+		_build_person(&"tin_soldier")
+		var top := Node3D.new()
+		top.scale = Vector3.ONE * 0.5
+		top.position = Vector3(1.02, 0.02, 0.4)
+		_body.add_child(top)
+		var chin: Node3D = _jaw
+		_build_top(top)
+		_jaw = chin
+	elif look == &"mirror":
+		_build_mirror()
 	Props.ink(_body, INK)
 	visible = _body.get_child_count() > 0
 	if instant or not visible:
@@ -141,6 +158,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	_talk_left = maxf(_talk_left - delta, 0.0)
 	_body.scale.y = 1.0 + 0.007 * sin(_time * 1.9)
+	_body.rotation.z = 0.07 * sin(_time * 2.7) if look == &"spinning_top" else 0.0  # elle ne sait pas rester droite
 	var blink: bool = fmod(_time, 3.7) < 0.13
 	for lid: MeshInstance3D in _lids:
 		lid.visible = blink
@@ -177,6 +195,8 @@ func _build_person(who: StringName) -> void:
 		&"old_man": _dress_old_man(head, size, hair)
 		&"neighbor": _dress_neighbor(head, size, hair)
 		&"mechanic", &"furious_mechanic": _dress_mechanic(head, size, hair, who == &"furious_mechanic")
+		&"tin_soldier": _dress_soldier(head, size, hair)
+		&"gnome": _dress_gnome(head, size, hair)
 
 
 ## Le buste, tourné comme un vase, avec des rayures si `stripe` est une couleur.
@@ -821,6 +841,207 @@ func _build_snowman() -> void:
 	_cylinder(_body, head + Vector3(0.15, 0.7, -0.02), 0.28, 0.44, coal).rotation.z = -0.16
 	_cylinder(_body, head + Vector3(0.115, 0.55, -0.02), 0.29, 0.1, scarf).rotation.z = -0.16
 	_ball(_body, head + Vector3(0.19, 0.93, -0.02), Vector3(0.24, 0.06, 0.24), snow)
+
+
+# --- Les objets du grenier -----------------------------------------------------------
+
+## Un grand shako, des épaulettes, une moustache de cire, et de la peinture qui s'écaille.
+func _dress_soldier(head: Vector3, size: float, hair: Color) -> void:
+	var gold := Color(0.93, 0.72, 0.28)
+	var black := Color(0.13, 0.12, 0.16)
+	_cylinder(_body, head + Vector3(0, 0.58, -0.02), 0.36, 0.62, black)
+	_ball(_body, head + Vector3(0, 0.89, -0.02), Vector3(0.36, 0.08, 0.36), black)
+	_cylinder(_body, head + Vector3(0, 0.3, -0.02), 0.385, 0.1, gold)
+	_ball(_body, head + Vector3(0, 0.27, 0.3), Vector3(0.3, 0.03, 0.2), black)
+	_ball(_body, head + Vector3(0, 0.6, 0.34), Vector3(0.11, 0.13, 0.03), gold)
+	for i: int in 3:  # le plumet
+		_ball(_body, head + Vector3(0.02 * i, 1.0 + 0.11 * i, 0.05), Vector3(0.09 - 0.015 * i, 0.12, 0.09 - 0.015 * i), Color(0.85, 0.24, 0.2) if i < 2 else CREAM)
+	for side: float in [-1.0, 1.0]:
+		var whisker: MeshInstance3D = _ball(_body, head + Vector3(side * 0.12, -0.13, 0.4), Vector3(0.14, 0.045, 0.05), hair)
+		whisker.rotation.z = side * 0.28
+		_ball(_body, head + Vector3(side * 0.25, -0.07, 0.36), Vector3.ONE * 0.04, hair)
+		_cylinder(_body, Vector3(side * 0.47, 1.06, -0.02) * size, 0.17, 0.06, gold)
+		for i: int in 5:
+			var angle: float = PI * i / 4.0
+			_limb(_body, Vector3(side * 0.47 + 0.15 * cos(angle), 1.04, 0.13 * sin(angle)) * size, Vector3(side * 0.47 + 0.17 * cos(angle), 0.92, 0.15 * sin(angle)) * size, 0.022, gold)
+		_limb(_body, Vector3(side * 0.36, 1.0, 0.24) * size, Vector3(-side * 0.32, 0.36, 0.32) * size, 0.05, CREAM)  # les baudriers croisés
+		_limb(_body, head + Vector3(side * 0.33, 0.26, 0.2), head + Vector3(side * 0.16, -0.36, 0.3), 0.014, gold)
+	_ball(_body, Vector3(0, 0.68, 0.36) * size, Vector3(0.1, 0.1, 0.03), gold)
+	_brows(head, hair, 0.55, 0.028)
+	for spot: Vector3 in [Vector3(0.28, 0.5, 0.31), Vector3(-0.3, 0.85, 0.26), Vector3(0.2, 0.22, 0.33)]:  # le plomb dessous
+		_flat(_ball(_body, spot * size, Vector3(0.05, 0.035, 0.015), Color(0.55, 0.6, 0.64)))
+	# Le fusil, posé contre son épaule.
+	_limb(_body, Vector3(0.74, 0.1, 0.62), Vector3(0.8, 1.05, 0.3), 0.045, Color(0.5, 0.31, 0.18))
+	_limb(_body, Vector3(0.8, 1.05, 0.3), Vector3(0.84, 1.75, 0.08), 0.026, STEEL)
+
+
+## Un bonnet pointu, des couettes, un sourire peint qui ne bouge pas. Et le sécateur.
+func _dress_gnome(head: Vector3, size: float, hair: Color) -> void:
+	var red := Color(0.78, 0.22, 0.18)
+	var hat: MeshInstance3D = _cone(_body, head + Vector3(0.06, 0.72, -0.05), 0.43, 1.0, red)
+	hat.rotation.z = -0.12
+	_ring(_body, head + Vector3(0, 0.25, -0.02), 0.33, 0.46, red.darkened(0.22))
+	for side: float in [-1.0, 1.0]:
+		for i: int in 4:  # les nattes
+			_ball(_body, head + Vector3(side * (0.4 + 0.02 * i), -0.08 - 0.14 * i, 0.04 + 0.03 * i), Vector3.ONE * (0.11 - 0.012 * i), hair.darkened(0.08 * (i % 2)))
+		_ball(_body, head + Vector3(side * 0.47, -0.6, 0.14), Vector3.ONE * 0.05, Color(0.95, 0.85, 0.4))
+		_ball(_body, head + Vector3(side * 0.18, 0.25, 0.3), Vector3(0.2, 0.09, 0.1), hair)
+		_flat(_ball(_body, head + Vector3(side * 0.27, -0.11, 0.33), Vector3(0.085, 0.07, 0.02), Color(0.93, 0.45, 0.42)))
+	_flat(_ball(_body, head + Vector3(0, -0.24, 0.35), Vector3(0.19, 0.065, 0.03), CREAM))
+	for i: int in 5:
+		_flat(_box(_body, head + Vector3(-0.12 + 0.06 * i, -0.24, 0.38), Vector3(0.008, 0.09, 0.008), DARK))
+	var cracks: Array[Vector3] = [Vector3(-0.3, 0.12, 0.27), Vector3(-0.24, 0.02, 0.34), Vector3(-0.29, -0.05, 0.31), Vector3(-0.22, -0.16, 0.35)]
+	for i: int in 3:  # une fêlure dans la peinture
+		_flat(_limb(_body, head + cracks[i], head + cracks[i + 1], 0.009, DARK))
+	_brows(head, hair, -0.35, 0.02)
+	_box(_body, Vector3(0, 0.4 * size, 0.33), Vector3(0.62, 0.09, 0.06), Color(0.3, 0.18, 0.12))
+	_box(_body, Vector3(0, 0.4 * size, 0.365), Vector3(0.15, 0.13, 0.03), Color(0.93, 0.76, 0.3))
+	# Le sécateur, ouvert, dans la main droite ; la fleur en plastique est couchée à côté.
+	for side: float in [-1.0, 1.0]:
+		_limb(_body, Vector3(0.56, 0.12, 0.86), Vector3(0.56 + side * 0.09, 0.02, 1.08), 0.026, Color(0.8, 0.25, 0.2))
+		var blade: MeshInstance3D = _ball(_body, Vector3(0.56 - side * 0.09, 0.36, 0.78), Vector3(0.045, 0.24, 0.02), STEEL)
+		blade.rotation.z = side * 0.35
+	_limb(_body, Vector3(-0.15, 0.04, 0.95), Vector3(-0.62, 0.05, 1.05), 0.015, Color(0.3, 0.55, 0.25))
+	for i: int in 5:
+		var angle: float = TAU * i / 5.0
+		_ball(_body, Vector3(-0.7 + 0.075 * cos(angle), 0.06, 1.07 + 0.075 * sin(angle)), Vector3(0.05, 0.02, 0.05), CREAM)
+	_ball(_body, Vector3(-0.7, 0.08, 1.07), Vector3(0.045, 0.025, 0.045), Color(0.95, 0.78, 0.3))
+
+
+## La toupie : en équilibre sur sa pointe, l'œil qui tourne un peu.
+func _build_top(parent: Node3D) -> void:
+	var red := Color(0.85, 0.28, 0.24)
+	var yellow := Color(0.97, 0.78, 0.27)
+	var blue := Color(0.29, 0.52, 0.77)
+	var at := Vector3(0, 0.02, 0.05)
+	var bands: Array = [[[Vector2(0.03, 0.0), Vector2(0.16, 0.26)], STEEL], [[Vector2(0.16, 0.26), Vector2(0.44, 0.58)], red], [[Vector2(0.44, 0.58), Vector2(0.64, 0.84)], blue],
+		[[Vector2(0.64, 0.84), Vector2(0.75, 1.1), Vector2(0.74, 1.3)], yellow], [[Vector2(0.74, 1.3), Vector2(0.62, 1.5), Vector2(0.4, 1.64)], red], [[Vector2(0.4, 1.64), Vector2(0.16, 1.72), Vector2(0.07, 1.74)], blue]]
+	for band: Array in bands:
+		var profile: Array[Vector2] = []
+		profile.assign(band[0])
+		_lathe(parent, at, profile, 1.0, band[1])
+	for spot: Vector2 in [Vector2(0.65, 0.84), Vector2(0.75, 1.3)]:
+		_ring(parent, at + Vector3(0, spot.y, 0), spot.x - 0.035, spot.x + 0.02, CREAM)
+	_limb(parent, at + Vector3(0, 1.72, 0), at + Vector3(0, 2.02, 0), 0.055, yellow)
+	_ball(parent, at + Vector3(0, 2.06, 0), Vector3.ONE * 0.1, red)
+	var face := Vector3(0, 1.15, 0.7)
+	_eyes(parent, face, 0.23, 0.155, Color(0.35, 0.6, 0.4), yellow, 0.0)
+	_animal_brows(parent, face + Vector3(0, 0.26, -0.03), 0.22, DARK, -0.35)
+	_jaw = Node3D.new()
+	parent.add_child(_jaw)
+	_flat(_ball(_jaw, face + Vector3(0, -0.24, 0.02), Vector3(0.12, 0.07, 0.03), Color(0.45, 0.12, 0.14)))
+	_flat(_ball(_jaw, face + Vector3(0, -0.28, 0.035), Vector3(0.07, 0.03, 0.02), Color(0.95, 0.5, 0.5)))
+	for i: int in 3:  # le mouvement, dessiné autour de la pointe
+		_flat(_ring(parent, at + Vector3(0, 0.03 + 0.09 * i, 0), 0.3 + 0.11 * i, 0.315 + 0.11 * i, Color(1.0, 0.97, 0.88)))
+
+
+## Un ancêtre dans son cadre doré. Ses mains dépassent de la toile.
+func _build_portrait() -> void:
+	var gold := Color(0.85, 0.65, 0.26)
+	var skin := Color(0.93, 0.78, 0.65)
+	var silver := Color(0.86, 0.84, 0.8)
+	var suit := Color(0.17, 0.17, 0.24)
+	var middle := Vector3(0, 0.98, -0.12)
+	_box(_body, middle + Vector3(0, 0, -0.06), Vector3(1.5, 1.96, 0.06), Color(0.3, 0.42, 0.35))
+	for side: float in [-1.0, 1.0]:
+		_box(_body, middle + Vector3(side * 0.8, 0, 0), Vector3(0.2, 2.2, 0.18), gold)
+		_box(_body, middle + Vector3(0, side * 1.02, 0), Vector3(1.8, 0.2, 0.18), gold)
+		_box(_body, middle + Vector3(side * 0.7, 0, 0.06), Vector3(0.05, 1.9, 0.1), gold.darkened(0.3))
+		_box(_body, middle + Vector3(0, side * 0.92, 0.06), Vector3(1.44, 0.05, 0.1), gold.darkened(0.3))
+		for up: float in [-1.0, 1.0]:  # les moulures des coins
+			var corner := middle + Vector3(side * 0.82, up * 1.04, 0.1)
+			_ball(_body, corner, Vector3(0.17, 0.17, 0.08), gold.lightened(0.12))
+			_ball(_body, corner + Vector3(-side * 0.2, 0, 0), Vector3(0.1, 0.09, 0.06), gold)
+			_ball(_body, corner + Vector3(0, -up * 0.2, 0), Vector3(0.09, 0.1, 0.06), gold)
+	_ball(_body, middle + Vector3(0, 1.17, 0.05), Vector3(0.24, 0.13, 0.08), gold.lightened(0.12))
+	_ball(_body, middle + Vector3(0, -0.72, 0.02), Vector3(0.62, 0.52, 0.1), suit)
+	var collar: MeshInstance3D = _cone(_body, middle + Vector3(0, -0.42, 0.1), 0.2, 0.34, CREAM)
+	collar.rotation.x = PI
+	collar.scale.z = 0.25
+	for side: float in [-1.0, 1.0]:
+		_ball(_body, middle + Vector3(side * 0.09, -0.36, 0.15), Vector3(0.09, 0.06, 0.04), Color(0.55, 0.16, 0.22))
+	var head := middle + Vector3(0, 0.2, 0.02)
+	_ball(_body, head + Vector3(0, 0.12, -0.02), Vector3(0.42, 0.46, 0.09), silver)
+	_ball(_body, head, Vector3(0.35, 0.44, 0.13), skin)
+	for side: float in [-1.0, 1.0]:
+		_ball(_body, head + Vector3(side * 0.34, -0.12, 0.03), Vector3(0.1, 0.22, 0.09), silver)  # des favoris
+	_eyes(_body, head + Vector3(0, 0.07, 0.1), 0.145, 0.095, Color(0.35, 0.45, 0.4), skin, 0.4)
+	_animal_brows(_body, head + Vector3(0, 0.24, 0.13), 0.15, silver, 0.3)
+	_ball(_body, head + Vector3(0, -0.05, 0.15), Vector3(0.055, 0.1, 0.07), skin.darkened(0.06))
+	for side: float in [-1.0, 1.0]:
+		var whisker: MeshInstance3D = _ball(_body, head + Vector3(side * 0.1, -0.17, 0.15), Vector3(0.12, 0.045, 0.04), silver)
+		whisker.rotation.z = -side * 0.3
+	_beak_mouth(_body, head + Vector3(0, -0.27, 0.13), 0.07, -1.0, Color(0.45, 0.16, 0.16))
+	_ring(_body, head + Vector3(0.145, 0.07, 0.2), 0.1, 0.125, gold).rotation.x = PI / 2.0  # le monocle
+	for side: float in [-1.0, 1.0]:  # il a passé les bras par-dessus le cadre
+		_limb(_body, middle + Vector3(side * 0.5, -0.6, 0.1), Vector3(side * 0.62, 0.3, 0.5), 0.12, suit)
+		_limb(_body, Vector3(side * 0.62, 0.3, 0.5), Vector3(side * 0.48, 0.1, 0.8), 0.1, suit)
+		_ball(_body, Vector3(side * 0.47, 0.1, 0.8), Vector3(0.12, 0.08, 0.06), CREAM)
+		_ball(_body, Vector3(side * 0.45, 0.08, 0.89), Vector3(0.1, 0.065, 0.1), skin)
+		for i: int in 4:
+			_limb(_body, Vector3(side * 0.45 + (i - 1.5) * 0.05, 0.07, 0.94), Vector3(side * 0.45 + (i - 1.5) * 0.058, 0.04, 1.07 - 0.02 * absf(i - 1.5)), 0.026, skin)
+	_box(_body, Vector3(0, 0.0, 0.02), Vector3(0.5, 0.12, 0.04), gold.lightened(0.2))
+
+
+## Le grand miroir : trop haut pour la pièce. Il regarde, et ce qu'on voit dedans n'est pas
+## tout à fait ce qu'il y a devant.
+func _build_mirror() -> void:
+	var gold := Color(0.72, 0.54, 0.24)
+	var glass := Color(0.5, 0.6, 0.72)
+	var middle := Vector3(0, 1.28, -0.35)
+	_ball(_body, middle, Vector3(1.02, 1.36, 0.07), glass)
+	for i: int in 3:  # la profondeur : plus on regarde, plus c'est sombre
+		_flat(_ball(_body, middle + Vector3(0, -0.04 * i, 0.03 + 0.012 * i), Vector3(0.88 - 0.2 * i, 1.2 - 0.24 * i, 0.055), glass.darkened(0.25 + 0.2 * i)))
+	for size: Array in [[0.98, 0.17, gold, 0.0], [0.9, 0.05, gold.darkened(0.35), 0.06]]:
+		var rim: MeshInstance3D = _ring(_body, middle + Vector3(0, 0, size[3]), size[0], size[0] + size[1], size[2])
+		rim.rotation.x = PI / 2.0
+		rim.scale = Vector3(1.0, 1.0, 1.32)
+	for i: int in 18:  # des volutes de bois doré tout autour
+		var angle: float = TAU * i / 18.0
+		var at := middle + Vector3(cos(angle) * 1.12, sin(angle) * 1.49, 0.02)
+		_ball(_body, at, Vector3.ONE * (0.1 + 0.035 * (i % 2)), gold.lightened(0.08 * (i % 3)))
+	for side: float in [-1.0, 1.0]:  # un fronton comme deux cornes
+		var before := middle + Vector3(side * 0.12, 1.5, 0)
+		for i: int in 5:
+			var at := middle + Vector3(side * (0.22 + 0.13 * i), 1.6 + 0.2 * sin(i * 0.75), 0)
+			_limb(_body, before, at, 0.075 - 0.01 * i, gold)
+			before = at
+	_ball(_body, middle + Vector3(0, 1.62, 0.05), Vector3(0.14, 0.18, 0.09), Color(0.5, 0.12, 0.16))
+	# Le reflet : une table, et quelqu'un de tout petit assis à ta place.
+	var back: float = 0.12
+	var shade := Color(0.07, 0.08, 0.13)
+	_flat(_box(_body, middle + Vector3(0, -0.66, back), Vector3(1.0, 0.06, 0.01), shade.lightened(0.12)))
+	_flat(_ball(_body, middle + Vector3(0, -0.5, back - 0.01), Vector3(0.15, 0.2, 0.01), shade))
+	_flat(_ball(_body, middle + Vector3(0, -0.24, back), Vector3(0.115, 0.12, 0.01), shade))
+	for side: float in [-1.0, 1.0]:
+		_flat(_limb(_body, middle + Vector3(side * 0.12, -0.45, back), middle + Vector3(side * 0.22, -0.63, back), 0.022, shade))
+	# Son visage à lui : deux yeux qui brillent dans le verre, une fêlure en guise de bouche.
+	for side: float in [-1.0, 1.0]:
+		var eye: MeshInstance3D = _flat(_ball(_body, middle + Vector3(side * 0.34, 0.36, 0.1), Vector3(0.16, 0.2, 0.03), Color(0.93, 0.96, 1.0)))
+		var glow := eye.mesh.surface_get_material(0) as StandardMaterial3D
+		glow.emission_enabled = true
+		glow.emission = Color(0.75, 0.88, 1.0)
+		glow.emission_energy_multiplier = 0.7
+		_flat(_ball(_body, middle + Vector3(side * 0.31, 0.32, 0.13), Vector3(0.06, 0.085, 0.015), DARK))
+		var lid: MeshInstance3D = _flat(_ball(_body, middle + Vector3(side * 0.34, 0.36, 0.115), Vector3(0.18, 0.22, 0.035), glass.darkened(0.3)))
+		lid.visible = false
+		_lids.append(lid)
+	_jaw = Node3D.new()
+	_body.add_child(_jaw)
+	var last := middle + Vector3(-0.44, 0.02, 0.12)
+	for i: int in 8:
+		var next := middle + Vector3(-0.33 + 0.11 * i, 0.02 - 0.09 * sin(PI * (i + 1) / 9.0) + (0.05 if i % 2 == 0 else -0.04), 0.12)
+		_flat(_limb(_jaw, last, next, 0.016, Color(0.95, 0.98, 1.0)))
+		last = next
+	for crack: Array in [[Vector3(0.44, 0.02, 0.12), Vector3(0.62, 0.3, 0.09)], [Vector3(0.62, 0.3, 0.09), Vector3(0.6, 0.62, 0.08)], [Vector3(0.62, 0.3, 0.09), Vector3(0.82, 0.36, 0.06)], [Vector3(-0.44, 0.02, 0.12), Vector3(-0.7, -0.2, 0.08)]]:
+		_flat(_limb(_body, middle + crack[0], middle + crack[1], 0.009, Color(0.95, 0.98, 1.0)))
+	for side: float in [-1.0, 1.0]:  # deux pattes de lion sur la table
+		_limb(_body, Vector3(side * 0.95, 0.75, -0.3), Vector3(side * 1.05, 0.25, 0.3), 0.1, gold)
+		_limb(_body, Vector3(side * 1.05, 0.25, 0.3), Vector3(side * 0.85, 0.12, 0.7), 0.09, gold)
+		_ball(_body, Vector3(side * 0.83, 0.1, 0.76), Vector3(0.17, 0.1, 0.15), gold.lightened(0.08))
+		for i: int in 3:
+			_ball(_body, Vector3(side * 0.83 + (i - 1) * 0.1, 0.07, 0.88), Vector3(0.05, 0.06, 0.08), gold.lightened(0.08))
+			_cone(_body, Vector3(side * 0.83 + (i - 1) * 0.1, 0.05, 0.98), 0.025, 0.08, DARK).rotation.x = PI / 2.0
 
 
 func _animal_brows(parent: Node3D, center: Vector3, gap: float, color: Color, tilt: float) -> void:

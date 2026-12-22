@@ -38,6 +38,8 @@ signal card_called(side: int, lane: int, caller: CardInstance, newcomer: CardIns
 signal struck_back(side: int, lane: int, card: CardInstance, attacker: CardInstance, amount: int)
 ## La carte a poussé (terre fertile) : elle a gagné `amount` PV.
 signal card_grown(side: int, lane: int, card: CardInstance, amount: int)
+## Écho : la carte attaque une deuxième fois.
+signal attack_echoed(side: int, lane: int, card: CardInstance)
 signal card_frozen(side: int, lane: int, card: CardInstance)
 signal card_died(side: int, lane: int, card: CardInstance)
 ## Une carte vient d'être créée pendant le combat (juste après son `card_placed`).
@@ -49,6 +51,9 @@ signal direct_damage(side: int, lane: int, amount: int)
 
 ## Couloir que vise l'attaque en cours (Incontrôlable, Bouclier humain… : pas toujours
 ## celui d'en face). À lire pendant `card_attacked` et `direct_damage`.
+## Couloirs qui résonnent ce tour-ci (zone 5, « Écho ») : des deux côtés, leurs cartes
+## attaquent deux fois.
+var echoes: Array[int] = []
 var target_lane: int = -1
 
 const LANE_COUNT: int = 4
@@ -275,8 +280,13 @@ func resolve_attacks(side: int) -> void:
 			continue
 		if attack_of(side, lane) <= 0 or not card.can_attack():
 			continue
+		var echoing: bool = echoes.has(lane)
 		_attack_from(side, lane, card)
 		lane = lane_of(side, card)
+		if echoing and lane != -1 and attack_of(side, lane) > 0:
+			attack_echoed.emit(side, lane, card)
+			_attack_from(side, lane, card)
+			lane = lane_of(side, card)
 		if lane == -1:
 			continue  # morte pendant son attaque (Rancunier)
 		for sigil: Sigil in card.sigils:

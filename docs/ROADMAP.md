@@ -120,6 +120,13 @@ Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur dé
 - [x] Décor, porte givrée, balance, lumières, musique et voix de la zone.
 - [ ] Après test de Mathis : régler la difficulté de la zone 4, réécrire les dialogues.
 
+## Étape 6 nonies — 7e partie et zone 5, le grenier
+
+- [x] Avancée dans le décor derrière l'adversaire, une version par zone. Bouton et touche D pour voir le deck.
+- [x] Écho, trahison de la Naine, 3 ennemis, 6 cartes de boutique, Poupée de chiffon, grand miroir.
+- [x] Décor, trappe et échelle, balance, musique et voix du grenier.
+- [ ] Après test de Mathis : régler la difficulté de la zone 5, réécrire les dialogues.
+
 ## Conseils
 
 - Si Claude Code te demande de choisir, réponds avec ce que dit GAME_DESIGN.md ; en cas de doute, demande-moi à moi (ou à lui de te poser la question).
