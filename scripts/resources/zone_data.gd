@@ -41,10 +41,15 @@ extends Resource
 ## Carte ajoutée au deck après la victoire contre le mini-boss (zone 1 : l'hermine).
 @export var reward_card: CardData
 
+## Annonce quand elle rejoint le deck (« L'hermine rejoint ton deck. »).
+@export var reward_notice: String = ""
+
 ## Allié de la zone (zone 2 : Sergent Boulon) : il rejoint le deck après le combat
 ## numéro `ally_after`. Null = pas d'allié.
 @export var ally_card: CardData
 @export_range(1, 9) var ally_after: int = 4
+
+@export var ally_notice: String = ""
 
 ## Sa scène de rencontre, et celle où il revient après une défaite. Brouillons, à réécrire.
 @export var ally_dialogue: DialogueData
@@ -78,6 +83,9 @@ extends Resource
 
 ## La musique de la zone, de 0 (drôle) à 1 (très sombre). Un boss l'assombrit encore.
 @export_range(0.0, 1.0) var darkness: float = 0.0
+
+## Musique de la zone (Music.THEMES). Vide = celle du décor (`place`).
+@export var music: StringName = &""
 
 ## La pièce où se passe la zone (voir Room) : vide = le stand ou le garage.
 @export var place: StringName = &""

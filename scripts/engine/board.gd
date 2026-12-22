@@ -27,6 +27,13 @@ signal attack_redirected(side: int, from_lane: int, shield_lane: int)
 signal card_healed(side: int, lane: int, card: CardInstance, amount: int)
 signal attack_raised(side: int, lane: int, card: CardInstance, amount: int)
 signal card_damaged(side: int, lane: int, card: CardInstance, amount: int)
+## Une carte vient de se cacher (Planqué, `hidden` vrai) ou de se montrer (faux).
+signal hidden_changed(side: int, lane: int, card: CardInstance, hidden: bool)
+## Un soin part de la carte de `from_lane` vers celle de `to_lane` (juste avant card_healed).
+signal heal_sent(side: int, from_lane: int, to_lane: int)
+## La carte `caller` appelle une petite carte à l'aide (Pleurnichard). Le combat la donne
+## à son camp : dans la main du joueur, ou au prochain tour de pose de l'adversaire.
+signal card_called(side: int, lane: int, caller: CardInstance, newcomer: CardInstance)
 ## La carte vient de renvoyer un coup à son attaquant (Rancunier), juste avant les dégâts.
 signal struck_back(side: int, lane: int, card: CardInstance, attacker: CardInstance, amount: int)
 ## La carte a poussé (terre fertile) : elle a gagné `amount` PV.
@@ -171,12 +178,14 @@ func move_card(side: int, from_lane: int, to_lane: int) -> bool:
 
 
 ## Soigne la carte du couloir `lane` (sans dépasser ses PV maximum).
-func heal_card(side: int, lane: int, amount: int) -> void:
+func heal_card(side: int, lane: int, amount: int, from_lane: int = -1) -> void:
 	var card: CardInstance = get_card(side, lane)
 	if card == null:
 		return
 	var healed: int = card.heal(amount)
 	if healed > 0:
+		if from_lane != -1:
+			heal_sent.emit(side, from_lane, lane)
 		card_healed.emit(side, lane, card, healed)
 
 
@@ -187,6 +196,28 @@ func raise_attack(side: int, lane: int, amount: int) -> void:
 		return
 	card.attack += amount
 	attack_raised.emit(side, lane, card, amount)
+
+
+## Cache la carte (Planqué), ou la montre.
+func set_hidden(side: int, lane: int, card: CardInstance, hidden: bool) -> void:
+	if card.hidden == hidden:
+		return
+	card.hidden = hidden
+	hidden_changed.emit(side, lane, card, hidden)
+
+
+## Pleurnichard : une petite carte vient aider ce camp. Elle disparaît après sa mort.
+func call_card(side: int, lane: int, caller: CardInstance, data: CardData) -> void:
+	var newcomer := CardInstance.new(data)
+	newcomer.is_token = true
+	card_called.emit(side, lane, caller, newcomer)
+
+
+## Un nouveau tour commence pour `side` : prévient ses cartes, de gauche à droite.
+func start_turn(side: int) -> void:
+	for card: CardInstance in cards_of(side):
+		for sigil: Sigil in card.sigils:
+			sigil.on_turn_start(self, card, side, lane_of(side, card))
 
 
 ## Toutes les cartes posées par ce camp, de gauche à droite.

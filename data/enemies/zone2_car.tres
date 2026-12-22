@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/enemy_plan.gd" id="1_plan"]
 [ext_resource type="Script" path="res://scripts/resources/enemy_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://data/cards/big_brother.tres" id="3_big_brother"]
 [ext_resource type="Resource" path="res://data/cards/furious_mechanic.tres" id="3_furious_mechanic"]
 [ext_resource type="Resource" path="res://data/cards/mechanic.tres" id="3_mechanic"]
 [ext_resource type="Resource" path="res://data/cards/neighbor.tres" id="3_neighbor"]
@@ -52,20 +53,33 @@ card = ExtResource("3_mechanic")
 
 [sub_resource type="Resource" id="placement_7"]
 script = ExtResource("2_placement")
-turn = 7
+turn = 6
 lane = 0
-card = ExtResource("3_furious_mechanic")
+card = ExtResource("3_big_brother")
+corrupted = true
 
 [sub_resource type="Resource" id="placement_8"]
+script = ExtResource("2_placement")
+turn = 7
+lane = 1
+card = ExtResource("3_furious_mechanic")
+
+[sub_resource type="Resource" id="placement_9"]
 script = ExtResource("2_placement")
 turn = 8
 lane = 3
 card = ExtResource("3_mechanic")
 
+[sub_resource type="Resource" id="placement_10"]
+script = ExtResource("2_placement")
+turn = 9
+lane = 2
+card = ExtResource("3_furious_mechanic")
+
 [resource]
 script = ExtResource("1_plan")
 opponent_name = "La voiture"
 look = &"car"
-falling_obstacle = ExtResource("4_toolbox")
 opening_lines = Array[String](["« … Vroum. »"])
-placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8")])
+falling_obstacle = ExtResource("4_toolbox")
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9"), SubResource("placement_10")])

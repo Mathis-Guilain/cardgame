@@ -39,6 +39,46 @@ static func spikes(parent: Node3D, from: Vector3, to: Vector3, wait: float, flig
 		fly.tween_callback(spike.queue_free)
 
 
+## Soin : des petites croix vertes s'envolent de `from` et se posent sur `to`.
+static func healing(parent: Node3D, from: Vector3, to: Vector3, wait: float, flight: float) -> void:
+	var look: StandardMaterial3D = Props.glowing(Color(0.4, 1.0, 0.5), 1.4)
+	for i: int in 6:
+		var cross := Node3D.new()
+		cross.position = from + Vector3(0, 0.15, 0)
+		cross.rotation.x = -0.9  # face à la caméra
+		cross.scale = Vector3.ONE * 0.01
+		parent.add_child(cross)
+		Props.box(cross, Vector3(0.13, 0.045, 0.03), Vector3.ZERO, look)
+		Props.box(cross, Vector3(0.045, 0.13, 0.03), Vector3.ZERO, look)
+		var start: Vector3 = from + Vector3(0.16 * cos(i * 1.05), 0.45 + 0.05 * (i % 2), 0.16 * sin(i * 1.05))
+		var goal: Vector3 = to + Vector3(0.18 * cos(i * 2.2), 0.08, 0.22 * sin(i * 2.2))
+		var fly: Tween = cross.create_tween()
+		fly.tween_property(cross, "scale", Vector3.ONE, wait).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		fly.parallel().tween_property(cross, "position", start, wait).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		fly.tween_method(func(at: float) -> void:
+			cross.position = start.lerp(goal, at) + Vector3(0, 0.4 * sin(PI * at), 0)
+			cross.rotation.z = at * TAU * 0.5, 0.0, 1.0, flight + 0.04 * i).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		fly.tween_property(cross, "scale", Vector3.ONE * 0.01, 0.15)
+		fly.tween_callback(cross.queue_free)
+
+
+## Pleurnichard : deux jets de larmes de dessin animé.
+static func tears(parent: Node3D, at: Vector3) -> void:
+	var look: StandardMaterial3D = Props.glowing(Color(0.45, 0.78, 1.0), 0.5)
+	for i: int in 14:
+		var side: float = -1.0 if i % 2 == 0 else 1.0
+		var start: Vector3 = at + Vector3(side * 0.08, 0.08, -0.1)
+		var reach := Vector3(side * (0.35 + 0.025 * i), 0, 0.12 * sin(i * 1.9))
+		var drop: MeshInstance3D = Props.ball(parent, 0.034, start, look, Vector3(0.8, 1.3, 0.8))
+		drop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		drop.visible = false
+		var fly: Tween = drop.create_tween()
+		fly.tween_interval(0.035 * i)
+		fly.tween_callback(drop.show)
+		fly.tween_method(func(way: float) -> void: drop.position = start + reach * way + Vector3(0, 0.45 * sin(PI * way) - 0.05 * way, 0), 0.0, 1.0, 0.45)
+		fly.tween_callback(drop.queue_free)
+
+
 ## Pluie de confettis après une victoire.
 static func confetti(parent: Node3D) -> void:
 	for x: float in [-2.2, 0.0, 2.2]:

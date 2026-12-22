@@ -6,4 +6,4 @@
 script = ExtResource("1_script")
 id = &"spiteful"
 display_name = "Rancunier"
-description = "Renvoie à l'attaquant tous les dégâts reçus."
+description = "S'il survit, renvoie à l'attaquant tous les dégâts reçus."

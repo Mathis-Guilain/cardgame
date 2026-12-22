@@ -71,5 +71,5 @@ Le « voisin » et le « mécano » de la zone 2 sont de vraies personnes transf
 | Cartes des zones précédentes corrompues | Zones 3 à 7 | Dosage ~60 % / 25 % / ≤10 %. Zone 7 : égal entre toutes. |
 
 ## 6. Sigils utilisés par ces cartes
-Bouclier humain, Maladroit, Invocateur, Parrain, Fêtard, Crabe, Planqué, Infirmier, Chef de bande, Givrant, Rapiécée, Berceuse, Lent, Tourbillon, Fouineur, Incontrôlable, Bagarreur, Susceptible, Attaque double, Fils à papa, Rancunier, Fantôme, Radin.
+Bouclier humain, Maladroit, Invocateur, Parrain, Fêtard, Crabe, Planqué, Infirmier, Chef de bande, Givrant, Rapiécée, Berceuse, Lent, Tourbillon, Fouineur, Incontrôlable, Bagarreur, Susceptible, Attaque double, Pleurnichard, Fils à papa, Rancunier, Fantôme, Radin.
 Définitions dans `GAME_DESIGN.md` section 4.

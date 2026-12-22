@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://data/cards/hedgehog.tres" id="3_hedgehog"]
 [ext_resource type="Resource" path="res://data/cards/mechanic.tres" id="3_mechanic"]
 [ext_resource type="Resource" path="res://data/cards/mole.tres" id="3_mole"]
+[ext_resource type="Resource" path="res://data/cards/neighbor.tres" id="3_neighbor"]
 [ext_resource type="Resource" path="res://data/cards/neighbors_cat.tres" id="3_neighbors_cat"]
 
 [sub_resource type="Resource" id="placement_0"]
@@ -29,41 +30,54 @@ card = ExtResource("3_bird")
 
 [sub_resource type="Resource" id="placement_3"]
 script = ExtResource("2_placement")
-turn = 2
+turn = 1
 lane = 1
-card = ExtResource("3_mole")
+card = ExtResource("3_neighbor")
+left_behind = true
 
 [sub_resource type="Resource" id="placement_4"]
 script = ExtResource("2_placement")
-turn = 3
+turn = 2
 lane = 2
 card = ExtResource("3_mechanic")
 left_behind = true
 
 [sub_resource type="Resource" id="placement_5"]
 script = ExtResource("2_placement")
-turn = 4
+turn = 2
 lane = 3
 card = ExtResource("3_mole")
 
 [sub_resource type="Resource" id="placement_6"]
 script = ExtResource("2_placement")
-turn = 5
+turn = 3
 lane = 0
 card = ExtResource("3_neighbors_cat")
 left_behind = true
 
 [sub_resource type="Resource" id="placement_7"]
 script = ExtResource("2_placement")
-turn = 6
+turn = 4
 lane = 1
 card = ExtResource("3_grumpy_grandpa")
 corrupted = true
 
 [sub_resource type="Resource" id="placement_8"]
 script = ExtResource("2_placement")
-turn = 7
+turn = 5
 lane = 2
+card = ExtResource("3_mole")
+
+[sub_resource type="Resource" id="placement_9"]
+script = ExtResource("2_placement")
+turn = 6
+lane = 3
+card = ExtResource("3_bird")
+
+[sub_resource type="Resource" id="placement_10"]
+script = ExtResource("2_placement")
+turn = 7
+lane = 0
 card = ExtResource("3_mole")
 
 [resource]
@@ -71,4 +85,4 @@ script = ExtResource("1_plan")
 opponent_name = "La taupe, encore"
 look = &"mole"
 opening_lines = Array[String](["« J'ai creusé jusqu'ici exprès. Tu pourrais faire semblant d'être surpris. »"])
-placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8")])
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9"), SubResource("placement_10")])

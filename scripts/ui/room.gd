@@ -10,6 +10,8 @@ enum Mood { NORMAL, STRANGE, WON, LOST }
 
 const FLOOR_Y: float = -1.9
 const WALL_Z: float = -6.4
+## Dans le garage : place de la porte vitrée, au mur de droite.
+const EXIT_Z: float = -2.6
 
 ## [énergie de la lampe, sa couleur, lumière ambiante]
 const MOODS: Dictionary = {
@@ -36,10 +38,15 @@ var _swaying: Array[Node3D] = []
 ## Lumières du décor et leur énergie normale : { lumière : énergie }.
 var _lights: Dictionary = {}
 var _flicker: OmniLight3D
+## La porte vers la zone suivante (null : pas encore de suite) et ce qui la cache.
+var _exit_door: Node3D
+var _exit_cover: Node3D
 var _day: float = 1.0
 var _sun: DirectionalLight3D
 var _sky: ShaderMaterial
 var _flies: CPUParticles3D
+## Ce qui bouge autour de la table (chat, canard, goutte d'eau…).
+var life: RoomLife
 var _energy: float = 5.2
 var _ambient: float = 0.8
 var _tween: Tween
@@ -96,6 +103,8 @@ func build(place: StringName) -> void:
 	_lights.clear()
 	_flicker = null
 	_flies = null
+	_exit_door = null
+	_exit_cover = null
 	if _decor != null:
 		_decor.queue_free()
 	_decor = Node3D.new()
@@ -104,9 +113,74 @@ func build(place: StringName) -> void:
 		&"stand": _build_stand()
 		&"greenhouse": _build_greenhouse()
 		_: _build_garage()
+	life = RoomLife.new(place)
+	_decor.add_child(life)
 	for node: Node in _decor.find_children("*", "Light3D", true, false):
 		_lights[node] = (node as Light3D).light_energy
 	_apply()
+
+
+# --- Porte vers la zone suivante -------------------------------------------------
+
+## Où passe la caméra pour sortir : [devant la porte, de l'autre côté].
+func exit_views() -> Array[Transform3D]:
+	if _outdoor:
+		return [_view(Vector3(0, 1.3, 1.6), Vector3(0, -0.2, WALL_Z)), _view(Vector3(0, -0.45, WALL_Z + 0.5), Vector3(0, -0.5, WALL_Z - 3.0))]
+	return [_view(Vector3(2.4, 1.7, 0.6), Vector3(7.4, -0.5, EXIT_Z)), _view(Vector3(6.9, -0.35, EXIT_Z), Vector3(9.0, -0.4, EXIT_Z))]
+
+
+func _view(eye: Vector3, goal: Vector3) -> Transform3D:
+	return Transform3D(Basis(), eye).looking_at(goal, Vector3.UP)
+
+
+## La porte s'ouvre en `duration` secondes : celle du garage bascule ; dans le garage, la
+## bâche tombe et la porte vitrée pivote.
+func open_exit(duration: float) -> void:
+	if _exit_door == null:
+		return
+	if _exit_cover == null:
+		var tilt: Tween = create_tween()
+		for angle: float in [-6.0, -4.0]:  # elle grince d'abord
+			tilt.tween_property(_exit_door, "rotation:x", deg_to_rad(angle), duration * 0.12)
+		tilt.tween_property(_exit_door, "rotation:x", deg_to_rad(-86.0), duration * 0.76).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		return
+	var fall: Tween = create_tween().set_parallel(true)
+	fall.tween_property(_exit_cover, "position:y", FLOOR_Y - 1.45, duration * 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	fall.tween_property(_exit_cover, "rotation:x", 0.25, duration * 0.4)
+	fall.tween_property(_exit_door, "rotation:y", deg_to_rad(-100.0), duration * 0.55).set_delay(duration * 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## Dans le garage, au mur de droite : une porte vitrée qui luit en vert, sous une bâche.
+func _greenhouse_door() -> void:
+	var frame := Node3D.new()
+	frame.position = Vector3(7.42, FLOOR_Y, EXIT_Z)
+	frame.rotation.y = -PI / 2.0  # face à la table
+	_decor.add_child(frame)
+	var iron: Material = Props.plain(Color(0.55, 0.62, 0.54), 0.6, 0.2)
+	Props.box(frame, Vector3(1.9, 2.9, 0.02), Vector3(0, 1.45, 0.0), Props.glowing(Color(0.1, 0.3, 0.2), 0.8))
+	for i: int in 5:  # des feuilles, de l'autre côté
+		var leaf: MeshInstance3D = Props.ball(frame, 0.5, Vector3(-0.8 + 0.4 * i, 0.6 + 0.5 * (i % 2), 0.02), Props.plain(Color(0.03, 0.12, 0.07)), Vector3(0.35, 1.5, 0.03))
+		leaf.rotation.z = 0.5 * sin(i * 2.0)
+	for x: float in [-1.05, 1.05]:
+		Props.box(frame, Vector3(0.16, 3.1, 0.2), Vector3(x, 1.55, 0.05), iron)
+	Props.box(frame, Vector3(2.26, 0.16, 0.2), Vector3(0, 3.02, 0.05), iron)
+	_exit_door = Node3D.new()
+	_exit_door.position = Vector3(-0.96, 0, 0.1)
+	frame.add_child(_exit_door)
+	for x: float in [0.04, 0.96, 1.88]:
+		Props.box(_exit_door, Vector3(0.08, 2.86, 0.07), Vector3(x, 1.45, 0), iron)
+	for y: float in [0.06, 1.0, 1.95, 2.84]:
+		Props.box(_exit_door, Vector3(1.9, 0.08, 0.07), Vector3(0.96, y, 0), iron)
+	Props.ball(_exit_door, 0.07, Vector3(1.72, 1.3, 0.1), Props.plain(Color(0.8, 0.6, 0.25), 0.3, 0.6))
+	Props.ink(frame, 0.012)
+	_exit_cover = Node3D.new()
+	_exit_cover.position = Vector3(0, 0, 0.3)
+	frame.add_child(_exit_cover)
+	var cloth: Material = Props.speckle(Color(0.3, 0.4, 0.5), Color(0.24, 0.32, 0.42), 2.0, 20.0)
+	for i: int in 9:  # les plis de la bâche
+		Props.tube(_exit_cover, 0.15, 0.19, 2.75 + 0.1 * (i % 3), Vector3(-1.12 + 0.28 * i, 1.6 - 0.05 * (i % 3), 0.02 * (i % 2)), cloth, 10)
+	Props.ink(_exit_cover, 0.012)
+	Props.light(_decor, Vector3(6.6, 0.2, EXIT_Z), Color(0.4, 1.0, 0.6), 0.9, 3.2)
 
 
 # --- Lumière -------------------------------------------------------------------
@@ -146,6 +220,8 @@ func _go_to(duration: float) -> void:
 
 func _apply() -> void:
 	var sunny: float = _day if _outdoor else 0.0
+	if life != null:
+		life.day = _day
 	lamp.light_energy = _energy * lerpf(1.0, 0.42, sunny)
 	environment.ambient_light_energy = _ambient
 	var level: float = clampf(_ambient / 0.8, 0.0, 1.3)
@@ -346,14 +422,22 @@ func _build_facade() -> void:
 	_decor.add_child(wall)
 	Props.box(wall, Vector3(8.4, 4.6, 0.3), Vector3(0, 2.3, 0), siding)
 	var door: Material = Props.wood(Color(0.62, 0.3, 0.22), 0.62, false, true)
-	Props.box(wall, Vector3(4.6, 3.1, 0.12), Vector3(0, 1.62, 0.17), door)
+	# Derrière la porte : le noir du garage, et une lueur au fond.
+	Props.box(wall, Vector3(4.5, 3.1, 0.02), Vector3(0, 1.62, 0.16), Props.plain(Color(0.015, 0.012, 0.02)))
+	Props.box(wall, Vector3(1.5, 2.0, 0.02), Vector3(0, 1.1, 0.165), Props.glowing(Color(0.16, 0.08, 0.03), 0.6))
+	# La porte bascule autour de son bord du haut.
+	var hinge := Node3D.new()
+	hinge.position = Vector3(0, 3.17, 0.24)
+	wall.add_child(hinge)
+	_exit_door = hinge
+	Props.box(hinge, Vector3(4.6, 3.1, 0.1), Vector3(0, -1.55, 0), door)
 	for x: float in [-2.42, 2.42]:
 		Props.box(wall, Vector3(0.24, 3.4, 0.24), Vector3(x, 1.7, 0.18), trim)
 	Props.box(wall, Vector3(5.1, 0.26, 0.26), Vector3(0, 3.35, 0.18), trim)
 	for x: float in [-1.5, -0.5, 0.5, 1.5]:
-		Props.box(wall, Vector3(0.72, 0.34, 0.04), Vector3(x, 2.75, 0.24), Props.glowing(Color(1.0, 0.62, 0.22), 1.3))
-	Props.box(wall, Vector3(4.5, 0.07, 0.05), Vector3(0, 0.05, 0.24), Props.glowing(Color(1.0, 0.7, 0.3), 3.0))
-	Props.rod(wall, Vector3(-0.35, 0.75, 0.28), Vector3(0.35, 0.75, 0.28), 0.035, Props.plain(Color(0.7, 0.68, 0.62), 0.35, 0.8))
+		Props.box(hinge, Vector3(0.72, 0.34, 0.04), Vector3(x, -0.42, 0.05), Props.glowing(Color(1.0, 0.62, 0.22), 1.3))
+	Props.box(wall, Vector3(4.5, 0.07, 0.05), Vector3(0, 0.05, 0.3), Props.glowing(Color(1.0, 0.7, 0.3), 3.0))
+	Props.rod(hinge, Vector3(-0.35, -2.42, 0.09), Vector3(0.35, -2.42, 0.09), 0.035, Props.plain(Color(0.7, 0.68, 0.62), 0.35, 0.8))
 	# Le toit pointu.
 	var gable := PrismMesh.new()
 	gable.size = Vector3(9.4, 2.2, 0.36)
@@ -491,6 +575,7 @@ func _build_garage() -> void:
 	_beams()
 	_workbench_things()
 	_garage_details()
+	_greenhouse_door()
 	_ladder(Vector3(3.55, FLOOR_Y, WALL_Z + 0.75))
 	# Un tube de néon fatigué, et un peu de lune par la lucarne.
 	Props.box(_decor, Vector3(2.4, 0.08, 0.14), Vector3(0, 2.75, WALL_Z + 0.9), Props.glowing(Color(0.75, 0.95, 1.0), 2.4))

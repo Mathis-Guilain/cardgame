@@ -27,6 +27,7 @@
 [ext_resource type="Resource" path="res://data/items/scissors.tres" id="scissors"]
 [ext_resource type="Resource" path="res://data/items/trash_bag.tres" id="trash_bag"]
 [ext_resource type="Resource" path="res://data/items/big_candy.tres" id="big_candy"]
+[ext_resource type="Resource" path="res://data/cards/chatty_mushroom.tres" id="31_chatty_mushroom"]
 
 [resource]
 script = ExtResource("1_zone")
@@ -35,11 +36,12 @@ currency_name = "dents"
 currency_icon = ExtResource("5_tooth")
 encounters = Array[ExtResource("2_plan")]([ExtResource("zone3_hedgehog"), ExtResource("zone3_bird"), ExtResource("zone3_mole"), ExtResource("zone3_hedgehog_and_bird"), ExtResource("zone3_moles")])
 boss = ExtResource("zone3_giant_plant")
-merchant_cards = Array[ExtResource("3_card")]([ExtResource("leaky_can"), ExtResource("hasty_snail"), ExtResource("scarecrow"), ExtResource("secateur"), ExtResource("carnivorous_plant"), ExtResource("grumpy_pumpkin")])
+merchant_cards = Array[ExtResource("3_card")]([ExtResource("leaky_can"), ExtResource("hasty_snail"), ExtResource("scarecrow"), ExtResource("secateur"), ExtResource("carnivorous_plant"), ExtResource("grumpy_pumpkin"), ExtResource("31_chatty_mushroom")])
 items = Array[ExtResource("4_item")]([ExtResource("scissors"), ExtResource("trash_bag"), ExtResource("big_candy")])
 shop_line = "Une grenouille dépasse d'un arrosoir : « Crôa. Tout est frais, sauf moi. »"
 golden_trash_card = ExtResource("golden_trash")
 defeat_resets_zone = true
+ally_notice = "La naine de jardin rejoint ton deck."
 ally_card = ExtResource("garden_gnome")
 ally_dialogue = ExtResource("meeting")
 ally_return_dialogue = ExtResource("return")

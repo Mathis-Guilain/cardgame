@@ -115,22 +115,21 @@ func test_whole_zone_through_table_with_a_purchase() -> void:
 	force_end(table, true)
 	var dialogue: DialoguePanel = table._dialogue
 	check(dialogue.visible, "l'hermine prend la parole")
-	check(not table._zone_done_panel.visible, "le panneau de fin attend la fin du dialogue")
 	check(table._guest_node != null, "la carte de l'hermine est sur la table")
 	var speakers: Array[String] = []
+	var lines: Array[String] = []
 	var guard: int = 0
 	while dialogue.visible and guard < 50:
 		speakers.append(dialogue._speaker_label.text if dialogue._speaker_label.visible else "")
+		lines.append(dialogue._text_label.text)
 		dialogue.advance()
 		guard += 1
 	check(speakers.has("Hermine"), "c'est bien l'hermine qui parle")
-	check(table._zone_done_panel.visible, "zone terminée")
-	check(table._next_zone_button.visible, "on peut entrer dans le garage")
-	check(not table._restart_button.visible, "pas de bouton qui efface la partie à côté")
+	check_eq(lines[-1], "L'hermine rejoint ton deck.", "l'annonce est écrite dans la boîte de dialogue")
+	check_eq(table.run.zone.resource_path, "res://data/zones/zone_2.tres", "puis on entre dans le garage")
 	check(table.run.deck.has(load("res://data/cards/ermine.tres") as CardData), "l'hermine est dans le deck")
 	table._new_run()
 	check_eq(table.run.encounter_index, 0, "Recommencer : retour au premier combat")
-	check(not table._zone_done_panel.visible, "le panneau de fin disparaît")
 	table.queue_free()
 
 
@@ -172,7 +171,6 @@ func test_first_strange_card_darkens_the_room() -> void:
 		force_end(table, true)
 		table._demo_skip_event()
 	check(table.run.is_boss_fight(), "combat contre le vieux monsieur")
-	var light_before: float = table._lamp.light_energy
 	var turns: int = 0
 	# Le joueur ne pose rien : le combat dure assez longtemps (résultat qui ne dépend pas du hasard).
 	while not table._strange_seen and table.combat.phase != Combat.Phase.ENDED and turns < 4:
@@ -180,7 +178,7 @@ func test_first_strange_card_darkens_the_room() -> void:
 		table._on_end_turn_pressed()
 		turns += 1
 	check(table._strange_seen, "la première carte étrange est arrivée")
-	check(table._lamp.light_energy < light_before, "la lumière a baissé")
+	check_eq(table._room.day, 0.0, "la nuit est tombée")
 	check(table.journal.text().contains("Celle-là"), "la réplique sombre est dans le journal")
 	var found: bool = false
 	for card: CardInstance in table.combat.board.cards_of(E):
@@ -199,11 +197,7 @@ func test_zone_1_events_shop_and_lights() -> void:
 	var table := open_table()
 	var cards: Array[CardData] = table.STARTER_DECK.cards.duplicate()
 	table._new_run(table.ZONE_1, cards, 30)
-	var lit: Array[int] = []
-	for bulb: MeshInstance3D in table._lights:
-		if bulb.visible:
-			lit.append(1)
-	check_eq(lit.size(), 5, "5 lumières sur la table")
+	check_eq(table._lamps.count(), 5, "5 lumières sur la table")
 	force_end(table, true)
 	check(table._paths.visible, "choix d'événement après la victoire")
 	var forced_shop: Array[int] = [ZoneRun.EventType.SHOP]  # tirage au hasard : on l'impose
@@ -220,8 +214,7 @@ func test_zone_1_events_shop_and_lights() -> void:
 	check_eq(table.run.deck.size(), size_before - 1, "retrait d'une carte")
 	shop.buy_golden()
 	check(table.run.deck.has(load("res://data/cards/golden_trash.tres") as CardData), "Ordure dorée achetée")
-	var first_light := table._lights[0].mesh.surface_get_material(0) as StandardMaterial3D
-	check(first_light.emission_energy_multiplier > 0.0, "la première lumière est allumée")
+	check(table._lamps.is_lit(0) and not table._lamps.is_lit(1), "la première lumière est allumée")
 	table._leave_button.press()
 	check(not shop.is_open, "la boutique se ferme")
 	check_eq(table.run.encounter_index, 1, "combat suivant")
@@ -454,7 +447,8 @@ func test_two_talking_cards_stay_on_screen() -> void:
 	var speakers: Array[String] = []
 	while table._dialogue.visible:
 		table._dialogue.advance()
-		if not table._dialogue.visible:
+		if table._dialogue.dialogue.lines[0].text.ends_with("rejoint ton deck."):
+			table._dialogue.advance()  # la scène est finie : il reste l'annonce
 			break
 		check(table._talkers.size() == 2 and table._talkers.all(func(node: Card3D) -> bool: return node.is_raised()), "les deux cartes sont à l'écran")
 		var speaker: String = table._dialogue.dialogue.lines[table._dialogue.index].speaker
@@ -510,7 +504,8 @@ func test_sergeant_scene_and_boss_choice_on_the_table() -> void:
 	var before: int = table.run.deck.size()
 	table._on_boss_card_clicked(table._chest_cards[2])
 	check_eq(table.run.deck.size(), before + 1, "la carte choisie rejoint le deck")
-	check(table._chest_cards.is_empty() and table._zone_done_panel.visible, "puis la fin de zone")
+	check(table._chest_cards.is_empty(), "les autres sont parties")
+	check_eq(table.run.zone.resource_path, "res://data/zones/zone_3.tres", "puis on entre dans la serre")
 	table.queue_free()
 
 
@@ -915,7 +910,7 @@ func test_ermine_explains_only_the_first_defeat() -> void:
 	force_end(table, false)
 	check(not table._dialogue.visible, "deuxième défaite : pas de nouvelle explication")
 	check(panel.is_open, "la création s'ouvre directement")
-	check(not table._zone_done_panel.visible, "pas de fin de zone par erreur")
+	check(table.run.stage != ZoneRun.Stage.ZONE_DONE, "pas de fin de zone par erreur")
 	table.queue_free()
 
 
@@ -1068,15 +1063,13 @@ func test_entering_zone_2_keeps_deck_and_money() -> void:
 		force_end(table, true)
 		table._demo_skip_event()
 	force_end(table, true)
-	while table._dialogue.visible:
-		table._dialogue.advance()
 	var cards: Array[CardData] = table.run.deck.duplicate()
 	var money: int = table.run.money
-	table._on_next_zone_pressed()
+	while table._dialogue.visible:
+		table._dialogue.advance()
 	check_eq(table.run.zone.resource_path, "res://data/zones/zone_2.tres", "on est dans la zone 2")
 	check_eq(table.run.deck, cards, "même deck, hermine comprise")
 	check_eq(table.run.money, money, "même argent")
-	check(not table._zone_done_panel.visible, "le panneau de fin disparaît")
 	check_eq(table.combat.phase, Combat.Phase.DRAW, "le premier combat commence")
 	check_nodes_match(table, "zone 2")
 	table.queue_free()
@@ -1359,6 +1352,25 @@ func test_music_follows_the_cards_in_play() -> void:
 	table.queue_free()
 
 
+func test_each_zone_and_the_bosses_have_their_own_music() -> void:
+	var table := open_table()
+	var music: Music = table._music
+	var heard: Array[StringName] = []
+	var zone: ZoneData = table.ZONE_1
+	while zone != null:
+		table._new_run(zone)
+		heard.append(music.theme)
+		check(Music.THEMES.has(music.theme), "%s a sa musique" % zone.display_name)
+		check_eq(music.wanted_volume(music.theme), 1.0, "on l'entend")
+		table.run.encounter_index = zone.encounters.size()
+		table._new_combat()
+		check_eq(music.theme, &"boss", "le boss a la sienne")
+		check_eq(music.wanted_volume(heard[-1]), 0.0, "et celle de la zone s'efface")
+		zone = zone.next_zone
+	check(heard.size() == 3 and heard[0] != heard[1] and heard[1] != heard[2], "une musique par zone")
+	table.queue_free()
+
+
 func test_music_gets_darker() -> void:
 	var table := open_table()
 	table._opening = false
@@ -1428,5 +1440,53 @@ func test_every_opponent_has_a_figure() -> void:
 		for plan: EnemyPlan in zone.encounters + [zone.boss]:
 			table._figure.arrive(plan.look)
 			check(table._figure.visible, "%s a un visage" % plan.opponent_name)
+		zone = zone.next_zone
+	table.queue_free()
+
+
+# --- 6e partie ------------------------------------------------------------------
+
+func test_hidden_card_shows_itself_at_the_right_time() -> void:
+	var table := open_table()
+	table._on_draw_pressed()
+	var board: Board = table.combat.board
+	for lane: int in Board.LANE_COUNT:
+		board.remove_card(E, lane)
+	var thief := CardInstance.new(load("res://data/cards/thief.tres") as CardData)
+	board.place_card(P, 0, thief)
+	table._run_queue()
+	var node: Card3D = table._nodes[thief]
+	check(node.is_hiding(), "posée : elle est sous son carton")
+	table._on_end_turn_pressed()
+	check(not thief.hidden, "au tour suivant, la règle la montre")
+	check(not node.is_hiding(), "et le carton est parti")
+	table.queue_free()
+
+
+func test_crybaby_goblin_lands_in_hand() -> void:
+	var table := open_table()
+	table._on_draw_pressed()
+	var board: Board = table.combat.board
+	for lane: int in Board.LANE_COUNT:
+		board.remove_card(E, lane)
+	board.place_card(P, 0, CardInstance.new(load("res://data/cards/chatty_mushroom.tres") as CardData))
+	board.place_card(E, 0, CardInstance.new(load("res://data/cards/goblin.tres") as CardData))
+	table._run_queue()
+	var before: int = table.combat.player_cards.hand.size()
+	table._on_end_turn_pressed()
+	check_eq(table.combat.player_cards.hand.size(), before + 1, "un Gobelin arrive dans la main")
+	check_nodes_match(table, "après les pleurs")
+	table.queue_free()
+
+
+func test_every_zone_has_a_living_room() -> void:
+	var table := open_table()
+	var zone: ZoneData = table.ZONE_1
+	while zone != null:
+		table._new_run(zone)
+		check(table._room.life != null and table._room.life.visitor_count() > 0, "%s : il s'y passe des choses" % zone.display_name)
+		table._room.life.call_everyone()
+		table._room.life._process(0.5)
+		check_eq(table._lamps.count(), zone.encounters.size(), "%s : une lumière par combat" % zone.display_name)
 		zone = zone.next_zone
 	table.queue_free()

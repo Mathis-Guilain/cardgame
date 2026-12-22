@@ -41,27 +41,33 @@ card = ExtResource("3_hedgehog")
 
 [sub_resource type="Resource" id="placement_5"]
 script = ExtResource("2_placement")
-turn = 5
+turn = 4
 lane = 0
 card = ExtResource("3_mechanic")
 left_behind = true
 
 [sub_resource type="Resource" id="placement_6"]
 script = ExtResource("2_placement")
-turn = 6
+turn = 5
 lane = 1
 card = ExtResource("3_bird")
 
 [sub_resource type="Resource" id="placement_7"]
 script = ExtResource("2_placement")
-turn = 7
+turn = 6
 lane = 3
 card = ExtResource("3_big_brother")
 corrupted = true
+
+[sub_resource type="Resource" id="placement_8"]
+script = ExtResource("2_placement")
+turn = 7
+lane = 2
+card = ExtResource("3_bird")
 
 [resource]
 script = ExtResource("1_plan")
 opponent_name = "Le hérisson et l'oiseau"
 look = &"hedgehog_and_bird"
 opening_lines = Array[String](["« Lui, il pique. Lui, il plane. On a fait un planning. »"])
-placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7")])
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8")])

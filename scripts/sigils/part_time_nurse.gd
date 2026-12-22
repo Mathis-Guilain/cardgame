@@ -23,4 +23,4 @@ func on_activate(board: Board, _card: CardInstance, side: int, lane: int) -> voi
 			best_missing = missing
 			best_lane = neighbour_lane
 	if best_lane != -1:
-		board.heal_card(side, best_lane, HEAL_AMOUNT)
+		board.heal_card(side, best_lane, HEAL_AMOUNT, lane)

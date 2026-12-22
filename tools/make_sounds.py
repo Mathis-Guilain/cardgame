@@ -103,6 +103,16 @@ def wood(freq, seconds=0.18, decay=26):
     return mix((tone(freq, seconds, decay, end=freq * 0.8), 0, 1), (tone(freq * 2.6, seconds * 0.5, decay * 2), 0, 0.25), (noise(0.03, 150, 1400, 110), 0, 0.5))
 
 
+def creak(seconds):
+    """Une vieille porte : une suite de petits coups de bois de plus en plus rapprochés."""
+    parts, at = [], 0.0
+    while at < seconds:
+        t = at / seconds
+        parts.append((wood(150 + 130 * math.sin(t * 5.0) + random.uniform(-12, 12), 0.05, 45), at, 0.35 + 0.4 * math.sin(math.pi * t)))
+        at += 0.045 - 0.022 * math.sin(math.pi * t)
+    return mix(*parts)
+
+
 def make_sfx():
     thud = lambda f, s=0.2: tone(f, s, 16, end=f * 0.45)
     creak = lambda s: mix(*[(tone(random.uniform(95, 130) + 45 * i / 12, 0.035, 50, wave_shape="saw"), s * (i / 12) ** 0.8, 0.5) for i in range(12)])
@@ -131,6 +141,9 @@ def make_sfx():
         "coins": (mix(*[(wood(random.choice([220, 247, 277]), 0.1, 40), 0.055 * i, 0.6) for i in range(5)]), 0.45),
         "shadow": (swell(mix((tone(62, 0.9, 0, end=82, wave_shape="soft"), 0, 1), (noise(0.9, 60, 300, 0), 0, 0.8))), 0.55),
         "fall": (tone(420, 0.75, 0.4, end=110, attack=0.15), 0.35),
+        "door": (mix((creak(1.5), 0, 0.8), (noise(1.5, 50, 380, 0), 0.25, 0.5), (thud(70, 0.4), 1.7, 1.0)), 0.6),
+        "reveal": (mix((tone(280, 0.12, 9, end=760), 0, 0.8), (noise(0.12, 900, 5000, 26), 0.02, 0.4), (wood(420, 0.12, 30), 0.1, 0.5)), 0.5),
+        "cry": (mix((syllable(330, 0.34, "eu", bend=0.5), 0, 1), (syllable(300, 0.42, "a", bend=-0.6), 0.3, 1)), 0.5),
         "crash": (mix((thud(75, 0.45), 0, 1.2), (noise(0.25, 60, 1800, 16), 0, 0.9), *[(wood(random.uniform(180, 380), 0.2, 22), 0.08 + 0.09 * i + random.uniform(0, 0.03), 0.45) for i in range(5)]), 0.9),
         "become_card": (mix((tone(110, 0.14, 12, end=294, wave_shape="soft"), 0, 0.8), (noise(0.05, 300, 1800, 70), 0.1, 0.6)), 0.55),
         "win": (chimes([196, 247, 294, 392], 0.14, 0.9, 4), 0.6),

@@ -30,6 +30,11 @@ func summoned_attack_bonus() -> int:
 	return 0
 
 
+## Un nouveau tour du joueur commence (appelé seulement pour les cartes du joueur).
+func on_turn_start(_board: Board, _card: CardInstance, _side: int, _lane: int) -> void:
+	pass
+
+
 ## La phase d'attaque du camp de la carte commence (avant toute action).
 func on_attack_phase_start(_board: Board, _card: CardInstance, _side: int, _lane: int) -> void:
 	pass

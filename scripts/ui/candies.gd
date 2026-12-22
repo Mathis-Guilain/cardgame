@@ -7,6 +7,7 @@ extends Node3D
 ## Couche de collision réservée aux bonbons : ils ignorent les cartes et la souris.
 const LAYER: int = 2
 const RADIUS: float = 0.042
+const DUSTY: Array[Color] = [Color(0.78, 0.46, 0.18), Color(0.9, 0.7, 0.26), Color(0.42, 0.2, 0.14), Color(0.72, 0.24, 0.18), Color(0.35, 0.52, 0.5)]
 const COLORS: Array[Color] = [Color(1.0, 0.45, 0.65), Color(0.45, 0.8, 1.0), Color(1.0, 0.85, 0.3), Color(0.55, 0.95, 0.5), Color(0.85, 0.55, 1.0)]
 ## Au-delà, on n'ajoute plus de bonbons (pour ne pas ralentir le jeu).
 const MAX_SHOWN: int = 90
@@ -19,6 +20,8 @@ const PAN_DEPTH: float = 0.45
 var pans: Array[Node3D] = []
 ## Zones 3 et 4 : la monnaie est faite de dents (GAME_DESIGN.md, « Monnaie »).
 var teeth: bool = false
+## Décor de la zone : les bonbons du garage ont traîné (caramels, réglisse, papier doré).
+var place: StringName = &"stand"
 ## Points déjà montrés en bonbons : [ennemi, joueur].
 var shown_points: Array[int] = [0, 0]
 
@@ -107,13 +110,21 @@ func clear() -> void:
 
 
 ## Rend `node` solide pour les bonbons : une boîte invisible de taille `size`.
-static func add_box(body: CollisionObject3D, size: Vector3, at: Vector3) -> void:
+static func add_box(body: CollisionObject3D, size: Vector3, at: Vector3, yaw: float = 0.0) -> void:
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size
 	shape.shape = box
 	shape.position = at
+	shape.rotation.y = yaw
 	body.add_child(shape)
+
+
+## Pareil, en forme de disque : trois boîtes tournées (les cylindres laissent passer les
+## petits objets).
+static func add_disc(body: CollisionObject3D, radius: float, height: float, at: Vector3) -> void:
+	for i: int in 3:
+		add_box(body, Vector3(radius * 1.45, height, radius * 1.45), at, i * PI / 6.0)
 
 
 ## Réglages communs à la table, à la balance et aux plateaux.
@@ -135,9 +146,6 @@ func _add_tooth(body: RigidBody3D, index: int) -> void:
 
 ## Un bonbon emballé : une boule colorée et deux papillotes.
 func _make_candy(index: int) -> RigidBody3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = COLORS[index % COLORS.size()]
-	material.roughness = 0.35
 	var candy := RigidBody3D.new()
 	setup_solid(candy)
 	candy.mass = 0.05
@@ -158,22 +166,28 @@ func _make_candy(index: int) -> RigidBody3D:
 	if teeth:
 		_add_tooth(candy, index)
 		return candy
-	var ball := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = RADIUS
-	sphere.height = RADIUS * 2.0
-	sphere.material = material
-	ball.mesh = sphere
-	candy.add_child(ball)
-	for side_sign: float in [-1.0, 1.0]:
-		var wrap := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 0.03
-		cone.height = 0.05
-		cone.material = material
-		wrap.mesh = cone
-		wrap.rotation_degrees.z = -90.0 * side_sign
-		wrap.position = Vector3(0.055 * side_sign, 0, 0)
-		candy.add_child(wrap)
+	_add_sweet(candy, index)
 	return candy
+
+
+## Trois sortes de bonbons, tous de la même taille : papillote rayée, spirale, berlingot.
+func _add_sweet(body: RigidBody3D, index: int) -> void:
+	var palette: Array[Color] = DUSTY if place == &"garage" else COLORS
+	var color: Color = palette[index % palette.size()]
+	var shiny: Material = Props.plain(color, 0.22, 0.25 if place == &"garage" else 0.0)
+	var cream: Material = Props.plain(Color(1.0, 0.96, 0.88), 0.3)
+	match index % 3:
+		0:
+			Props.ball(body, RADIUS, Vector3.ZERO, shiny)
+			Props.ring(body, RADIUS * 0.78, RADIUS * 1.06, Vector3.ZERO, cream).rotation.z = PI / 2.0
+			for side: float in [-1.0, 1.0]:
+				var fan: MeshInstance3D = Props.tube(body, 0.036, 0.006, 0.04, Vector3(0.056 * side, 0, 0), shiny, 7)
+				fan.rotation.z = -PI / 2.0 * side
+		1:
+			Props.tube(body, RADIUS * 1.12, RADIUS * 1.12, 0.032, Vector3.ZERO, shiny, 20)
+			for i: int in 3:  # la spirale, sur les deux faces
+				Props.ring(body, 0.008 + 0.013 * i, 0.014 + 0.013 * i, Vector3(0.003 * (i % 2), 0, 0), cream).scale = Vector3(1, 6.0, 1)
+		2:
+			Props.ball(body, RADIUS, Vector3.ZERO, shiny, Vector3(1.35, 0.95, 0.95))
+			for i: int in 3:
+				Props.ring(body, RADIUS * 0.72, RADIUS * 1.02, Vector3(-0.03 + 0.03 * i, 0, 0), cream).rotation = Vector3(0, 0, PI / 2.0 + 0.25)

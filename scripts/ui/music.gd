@@ -1,9 +1,10 @@
 class_name Music
 extends Node
-## La musique du jeu : une longue boucle dont le volume de chaque piste change en douceur.
+## La musique du jeu : des boucles jouées ensemble, dont le volume change en douceur.
 ##
-## - `base` joue toujours ; `goofy` (la mélodie) laisse peu à peu la place à `dark` quand
-##   `darkness` monte (nuit, zones suivantes, boss) ;
+## - `theme` : chaque décor a sa musique (accompagnement + mélodie), et les boss la leur ;
+##   changer de thème fait un fondu, toujours en mesure ;
+## - `dark` s'ajoute quand `darkness` monte (nuit, zones suivantes, boss) ;
 ## - en combat, chaque carte posée du côté du joueur ajoute son instrument
 ##   (CardData.instrument), qui s'arrête quand elle s'en va.
 ##
@@ -13,7 +14,9 @@ extends Node
 const PATH: String = "res://audio/music/%s.%s"
 const INSTRUMENTS: Array[StringName] = [&"pan", &"chime", &"pizzicato", &"bassoon", &"harp", &"kazoo",
 	&"cans", &"flute", &"march", &"music_box", &"tuba", &"anvil", &"rubber", &"theremin", &"marimba"]
-const LONG_TRACKS: Array[StringName] = [&"base", &"goofy", &"dark"]
+const THEMES: Array[StringName] = [&"stand", &"garage", &"greenhouse", &"boss"]
+const LONG_TRACKS: Array[StringName] = [&"stand", &"stand_tune", &"garage", &"garage_tune",
+	&"greenhouse", &"greenhouse_tune", &"boss", &"boss_tune", &"dark"]
 const BUS: StringName = &"Music"
 const DEFAULT_VOLUME: float = 0.6
 ## Temps pour qu'une piste apparaisse ou disparaisse, en secondes.
@@ -22,6 +25,8 @@ const SILENCE: float = -60.0
 
 ## 0 = tout va bien, 1 = plus rien ne va.
 var darkness: float = 0.0
+## La musique du moment (une de THEMES).
+var theme: StringName = &"stand"
 
 static var _current: Music
 ## La musique reprend où elle en était quand on passe du menu à la table.
@@ -90,13 +95,14 @@ static func instrument_of(card: CardData) -> StringName:
 
 ## Volume voulu pour une piste, de 0 à 1 (un peu plus si deux cartes jouent pareil).
 func wanted_volume(track: StringName) -> float:
-	match track:
-		&"base":
-			return lerpf(1.0, 0.7, darkness)
-		&"goofy":
-			return pow(1.0 - darkness, 1.3)
-		&"dark":
-			return darkness
+	if track == &"dark":
+		return darkness * 0.75
+	if track == theme:
+		return 1.0
+	if track == StringName(theme + "_tune"):
+		return 1.0 if theme == &"boss" else lerpf(1.0, 0.55, darkness)  # la mélodie s'efface
+	if LONG_TRACKS.has(track):
+		return 0.0
 	var count: int = _playing.get(track, 0)
 	return 0.0 if count == 0 else minf(0.75 + 0.15 * (count - 1), 1.0)
 

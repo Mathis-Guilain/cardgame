@@ -109,14 +109,14 @@ func test_spiteful_returns_all_damage_to_attacker() -> void:
 	check_eq(attacker.health, 1, "l'attaquant en reçoit 3 en retour")
 
 
-func test_spiteful_returns_damage_even_when_it_dies() -> void:
+func test_spiteful_returns_nothing_when_it_dies() -> void:
 	var board := Board.new()
 	board.place_card(P, 0, make_card(0, 1, ["spiteful"]))
 	var attacker := make_card(3, 3)
 	board.place_card(E, 0, attacker)
 	board.resolve_attacks(E)
 	check(board.is_lane_free(P, 0), "le Rancunier meurt")
-	check(board.is_lane_free(E, 0), "l'attaquant meurt aussi des 3 dégâts renvoyés")
+	check_eq(attacker.health, 3, "mort du coup, il ne renvoie rien (Mathis, 6e partie)")
 
 
 func test_two_spiteful_cards_do_not_loop() -> void:

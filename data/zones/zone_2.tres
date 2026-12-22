@@ -44,6 +44,7 @@ golden_trash_card = ExtResource("5_golden_trash")
 darkness = 0.4
 next_zone = ExtResource("30_zone_3")
 defeat_resets_zone = true
+ally_notice = "Sergent Boulon rejoint ton deck."
 ally_card = ExtResource("6_sergeant")
 ally_dialogue = ExtResource("6_meeting")
 ally_return_dialogue = ExtResource("6_return")

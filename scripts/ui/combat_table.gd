@@ -20,8 +20,6 @@ const FIRST_DEFEAT_DIALOGUE: DialogueData = preload("res://data/dialogues/ermine
 ## L'hermine propose le raccourci (à partir de la 3e défaite dans la zone). Brouillon.
 const SHORTCUT_DIALOGUE: DialogueData = preload("res://data/dialogues/ermine_shortcut.tres")
 ## Zone de test (structure des zones 2 à 6, étape 5), en attendant la zone 2.
-const LIGHT_ON := Color(1.0, 0.8, 0.35)
-const LIGHT_OFF := Color(0.12, 0.1, 0.09)
 
 const P: int = Board.Side.PLAYER
 const E: int = Board.Side.ENEMY
@@ -50,11 +48,11 @@ const ITEMS_SPACING: float = 0.52
 const BIG_HIT: int = 5
 ## Hauteur du fléau.
 const SCALE_HEIGHT: float = 1.1
+const SCALE_HALF: float = 0.7
 ## Zoom sur la balance quand elle bouge : où se place la caméra, et où elle regarde.
 const SCALE_ZOOM_EYE := Vector3(-0.85, 2.1, 2.35)
 const SCALE_ZOOM_TARGET := Vector3(-2.35, 0.75, 0.15)
 ## L'aiguille du cadran tourne plus que le fléau, pour bien se lire.
-const NEEDLE_MAX_ANGLE: float = 70.0
 const SCALE_MAX_ANGLE: float = 22.0
 
 const JOURNAL_LINES: int = 6
@@ -78,6 +76,8 @@ const BENCH_POS := Vector3(0, 0, -0.55)
 ## Comptoir de la boutique (même place que l'établi) et poubelle à sa droite.
 ## Le décor des deux chemins est derrière la table, la caméra y va.
 ## L'adversaire est assis au bout de la table ; la caméra s'approche quand il parle.
+## Ce qu'on voit en entrant dans une zone, avant de s'asseoir à la table.
+static var ARRIVAL_VIEW := Transform3D(Basis(), Vector3(0, 2.3, 5.4)).looking_at(Vector3(0, 0.3, -4.0), Vector3.UP)
 const FIGURE_POS := Vector3(0, 0, -3.1)
 ## Places des cartes qui discutent, devant la caméra : celle qui parle est plus haute et plus près.
 const TALK_POS := Vector3(0, 0.29, -2.15)
@@ -176,6 +176,8 @@ var _candies: Candies
 ## Valeur actuellement montrée par la balance (elle ne bouge qu'en fin de tour).
 var _shown_balance: int = 0
 var _pile_labels: Dictionary = {}
+## Pile sous la souris (« deck », « trash », « discard » ou rien).
+var _hovered_pile: String = ""
 
 var _hint_label: Label
 ## Paroles du vendeur et résultat des achats, en bas de l'écran.
@@ -211,17 +213,18 @@ var _piles: Dictionary = {}
 ## Fenêtre qui liste les cartes du deck ou de la défausse (clic sur la pile).
 ## Cartes du deck ou de la défausse étalées sur un tapis (clic sur la pile).
 var _pile_display: PileDisplay
-var _zone_done_panel: PanelContainer
-var _next_zone_button: Button
-var _restart_button: Button
+## Vrai pendant la marche d'une zone à la suivante.
+var _walking: bool = false
+var _walk: Tween
 ## Écran noir avec un texte, entre deux zones.
 var _transition: ColorRect
-var _transition_label: Label
-var _zone_done_label: Label
 ## Le chemin qui se sépare en deux, pour choisir le prochain événement.
 var _paths: PathChoice
 var _shop: ShopChoice
-var _lights: Array[MeshInstance3D] = []
+var _lamps: ProgressLamps
+var _dial: Node3D
+## Décor que porte la balance en ce moment.
+var _scale_place: StringName = &""
 var _chest: Node3D
 var _chest_lid: Node3D
 ## Ouverture du coffre : arrêtée si le joueur choisit avant la fin.
@@ -644,7 +647,6 @@ func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int =
 	run.starter_cards = STARTER_DECK.cards.duplicate()
 	run.money = money
 	run.left_behind = left_behind.duplicate()
-	_zone_done_panel.visible = false
 	_close_paths()
 	_close_shop()
 	_close_forge()
@@ -773,6 +775,8 @@ func _new_combat() -> void:
 	_arrow.instant = instant
 	_room.build(run.zone.place_name())
 	_room.day = 0.0 if _night_fallen else 1.0
+	_dress_scale(run.zone.place_name())
+	_candies.place = run.zone.place_name()
 	_candies.teeth = run.zone.currency_name == "dents"
 	_room.set_focus(0.0, 0.5)
 	_arrow.point_to(P)
@@ -797,8 +801,8 @@ func _play_opening() -> void:
 	_busy = true
 	_opening = true
 	_refresh_hud()
-	# Pendant l'écran noir entre deux zones, il attend.
-	_speak(line, 1.0 if _transition.visible else 0.35)
+	# Quand on arrive dans une nouvelle zone, on la regarde d'abord un instant.
+	_speak(line, 1.7 if _walking else 0.35)
 	await _speech_tween.finished
 	_opening = false
 	_busy = false
@@ -934,6 +938,10 @@ func _on_ally_welcomed() -> void:
 	_guest_node = null
 	journal.add("%s rejoint ton deck." % run.zone.ally_card.display_name)
 	run.welcome_ally()
+	_announce([run.zone.ally_notice] as Array[String] if run.zone.ally_notice != "" else [] as Array[String], _after_ally)
+
+
+func _after_ally() -> void:
 	if run.stage == ZoneRun.Stage.EVENT_CHOICE:
 		_open_paths(0.5)
 		_refresh_hud()
@@ -1077,40 +1085,69 @@ func _on_outro_finished() -> void:
 
 
 func _show_zone_done() -> void:
-	var lines: Array[String] = ["%s : terminée !" % run.zone.display_name]
-	if run.zone.reward_card != null:
-		lines.append("%s rejoint ton deck." % run.zone.reward_card.display_name)
-	var has_next: bool = run.zone.next_zone != null
-	_next_zone_button.text = "Pousser la porte vitrée" if has_next and run.zone.next_zone.place == &"greenhouse" else "Entrer dans le garage"
-	if not has_next:
-		lines.append("La suite n'existe pas encore : elle arrive bientôt !")
-	_next_zone_button.visible = has_next
-	_restart_button.visible = not has_next
-	_zone_done_label.text = "\n".join(lines)
-	_zone_done_panel.visible = true
+	var texts: Array[String] = []
+	if run.zone.reward_card != null and run.zone.reward_notice != "":
+		texts.append(run.zone.reward_notice)
+	if run.zone.next_zone == null:
+		texts.append("Au fond, il y a une autre porte. Il fait froid derrière.")
+		texts.append("Elle n'est pas encore construite : la suite arrive bientôt !")
+	_announce(texts, _leave_zone)
+
+
+## Écrit des annonces dans la boîte de dialogue, puis appelle `after`.
+func _announce(texts: Array[String], after: Callable) -> void:
+	if texts.is_empty():
+		after.call()
+		return
+	_after_dialogue = after
+	_dialogue.instant = instant
+	_dialogue.play(DialoguePanel.notice(texts))
 	_refresh_hud()
 
 
-## Passe à la zone suivante : écran noir et texte d'ambiance, puis premier combat.
-## (Plus tard : animation de la porte du garage qui s'ouvre.)
-func _on_next_zone_pressed() -> void:
-	if run.stage != ZoneRun.Stage.ZONE_DONE or run.zone.next_zone == null or _transition.visible:
+## La zone est finie : on marche jusqu'à la suivante. Pas encore de suite : menu principal.
+func _leave_zone() -> void:
+	if run.zone.next_zone != null:
+		_walk_to_next_zone()
+	elif not instant:
+		_pause.go_to_title()
+
+
+## La porte de la zone s'ouvre, la caméra passe dedans, et on découvre la zone suivante.
+## Le texte d'ambiance s'écrit en bas pendant ce temps. Un clic accélère.
+func _walk_to_next_zone() -> void:
+	if run.stage != ZoneRun.Stage.ZONE_DONE or run.zone.next_zone == null or _walking:
 		return
 	if instant:
 		_enter_next_zone()
 		return
-	_transition_label.text = run.zone.next_zone.intro_text
-	_transition_label.modulate.a = 0.0
+	_walking = true
+	_busy = true
+	_look(false)
+	_refresh_hud()
+	_dialogue.instant = false
+	_dialogue.caption(run.zone.next_zone.intro_text)
 	_transition.modulate.a = 0.0
 	_transition.visible = true
-	var tween: Tween = create_tween()
-	tween.tween_property(_transition, "modulate:a", 1.0, 0.8)
-	tween.tween_property(_transition_label, "modulate:a", 1.0, 0.8)
-	tween.tween_interval(4.0)
-	tween.tween_property(_transition_label, "modulate:a", 0.0, 0.6)
-	tween.tween_callback(_enter_next_zone)
-	tween.tween_property(_transition, "modulate:a", 0.0, 0.8)
-	tween.tween_callback(func() -> void: _transition.visible = false)
+	var views: Array[Transform3D] = _room.exit_views()
+	_walk = create_tween()
+	_walk.tween_property(_camera, "transform", views[0], 1.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_walk.tween_callback(func() -> void:
+		_sfx(&"door")
+		_room.open_exit(1.9))
+	_walk.tween_interval(2.1)
+	_walk.tween_property(_camera, "transform", views[1], 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_walk.parallel().tween_property(_transition, "modulate:a", 1.0, 0.7).set_delay(0.8)
+	_walk.tween_interval(0.4)
+	_walk.tween_callback(func() -> void:
+		_dialogue.hide_caption()
+		_busy = false
+		_enter_next_zone()
+		_camera.transform = ARRIVAL_VIEW)
+	_walk.tween_property(_transition, "modulate:a", 0.0, 0.9)
+	_walk.tween_callback(func() -> void:
+		_transition.visible = false
+		_walking = false)
 
 
 ## Le joueur garde son deck et son argent.
@@ -1717,12 +1754,8 @@ func _animate_defeat(lit_before: int, money_before: int) -> float:
 
 
 func _set_light(index: int, lit: bool) -> void:
-	if index < 0 or index >= _lights.size():
-		return
-	var material := _lights[index].mesh.surface_get_material(0) as StandardMaterial3D
-	material.albedo_color = LIGHT_ON if lit else LIGHT_OFF
-	material.emission = LIGHT_ON if lit else Color.BLACK
-	material.emission_energy_multiplier = 2.5 if lit else 0.0
+	_lamps.set_lit(index, lit)
+
 
 func _open_forge_scene() -> void:
 	for node: Card3D in _nodes.values():
@@ -2134,6 +2167,9 @@ func _connect_engine_signals() -> void:
 	board.struck_back.connect(_on_struck_back)
 	board.card_grown.connect(_on_card_grown)
 	board.card_frozen.connect(_on_card_frozen)
+	board.hidden_changed.connect(_on_hidden_changed)
+	board.heal_sent.connect(_on_heal_sent)
+	board.card_called.connect(_on_card_called)
 	board.balance.changed.connect(_on_balance_changed)
 	combat.combat_ended.connect(_on_combat_ended)
 	combat.step_started.connect(_on_step_started)
@@ -2585,8 +2621,8 @@ func _on_attack_raised(side: int, lane: int, card: CardInstance, _amount: int) -
 		return 0.35)
 
 
-## Rancunier : la carte rougit et ses piquants filent vers l'attaquant, qui encaisse. Même
-## morte du coup, elle se venge : les piquants partent de sa case.
+## Rancunier : la carte rougit et ses piquants filent vers l'attaquant, qui encaisse. Les
+## piquants partent de sa case.
 func _on_struck_back(side: int, lane: int, card: CardInstance, attacker: CardInstance, amount: int) -> void:
 	var other: int = Board.opponent(side)
 	var attack: int = combat.board.attack_of(other, combat.board.lane_of(other, attacker))
@@ -2633,9 +2669,62 @@ func _on_card_frozen(_side: int, _lane: int, card: CardInstance) -> void:
 		var node: Card3D = _nodes.get(card)
 		if node == null:
 			return 0.0
+		node.set_frozen(true)
 		node.shake(Color(0.55, 0.8, 1.0))
 		_sfx(&"freeze")
 		return 0.3)
+
+
+## Planqué : la carte rentre dans son carton, ou en sort d'un bond.
+func _on_hidden_changed(_side: int, _lane: int, card: CardInstance, hidden: bool) -> void:
+	_queue.append(func() -> float:
+		var node: Card3D = _nodes.get(card)
+		if node == null:
+			return 0.0
+		node.set_hiding(hidden)
+		_sfx(&"reveal")
+		return 0.3 if hidden else 0.45)
+
+
+## Un soin : la carte qui soigne se soulève, et des petites croix volent jusqu'à l'autre.
+func _on_heal_sent(side: int, from_lane: int, to_lane: int) -> void:
+	var healer: CardInstance = combat.board.get_card(side, from_lane)
+	_queue.append(func() -> float:
+		var node: Card3D = _nodes.get(healer)
+		if node == null or instant:
+			return 0.0
+		node.hop()
+		_sfx(&"summon")
+		Effects.healing(self, _slot_pos(side, from_lane), _slot_pos(side, to_lane), Tempo.of(0.18), Tempo.of(0.38))
+		return 0.5)
+
+
+## Pleurnichard : la carte fond en larmes, et une petite carte sort de derrière elle pour
+## rejoindre la main du joueur (ou l'ombre, chez l'adversaire : elle sera posée plus tard).
+func _on_card_called(side: int, lane: int, caller: CardInstance, newcomer: CardInstance) -> void:
+	var place: int = combat.player_cards.hand.find(newcomer)
+	var count: int = combat.player_cards.hand.size()
+	_queue.append(func() -> float:
+		var node: Card3D = _nodes.get(caller)
+		if node != null:
+			node.shake(Color(0.5, 0.75, 1.0))
+		_sfx(&"cry")
+		if not instant:
+			Effects.tears(self, _slot_pos(side, lane))
+		return 0.0 if instant else 0.45)
+	_queue.append(func() -> float:
+		var at: Vector3 = _slot_pos(side, lane) + Vector3(0, 0.05, 0)
+		if side == P:
+			var helper: Card3D = _node_for(newcomer, P, at)
+			helper.come_out(_hand_pos(place, count, false))
+		elif not instant:
+			var shade := Card3D.new()
+			shade.position = at
+			add_child(shade)
+			shade.show_card(newcomer, E, false, newcomer.attack)
+			shade.come_out(ENEMY_SPAWN, true)
+		_sfx(&"move")
+		return 0.6)
 
 
 ## La balance ne bouge pas à chaque coup : elle est mise à jour à la fin de
@@ -2725,6 +2814,8 @@ func _sync() -> void:
 			visible_cards.append(card)
 			var node: Card3D = _node_for(card, side, _slot_pos(side, lane))
 			node.show_card(card, side, combat.player_cards.is_trash(card), board.attack_of(side, lane))
+			node.set_hiding(card.hidden)
+			node.set_frozen(card.frozen_phases > 0)
 			_move_if_needed(node, _slot_pos(side, lane))
 			var state: int = input.lane_state(lane) if side == P else PlayInput.LaneState.NORMAL
 			var frame: Color = Card3D.COLOR_STRANGE_FRAME if card.data.is_strange else Color.TRANSPARENT
@@ -2765,8 +2856,6 @@ func _sync() -> void:
 			_empty_scale()
 		else:
 			_show_balance(board.balance.value, points)
-	(_pile_labels["deck"] as Label3D).text = "Deck\n%d" % combat.player_cards.draw_pile.size()
-	(_pile_labels["discard"] as Label3D).text = "Défausse\n%d" % combat.player_cards.discard_pile.size()
 	_refresh_hud()
 
 
@@ -2889,7 +2978,7 @@ func _beam_angle(value: int) -> float:
 
 ## L'aiguille penche vers le plateau du camp qui mène ; elle touche la zone rouge à ±7.
 func _needle_angle(value: int) -> float:
-	return deg_to_rad(clampf(value, -Balance.WIN_GAP, Balance.WIN_GAP) / Balance.WIN_GAP * NEEDLE_MAX_ANGLE)
+	return deg_to_rad(clampf(value, -Balance.WIN_GAP, Balance.WIN_GAP) / Balance.WIN_GAP * ScaleLook.NEEDLE_MAX_ANGLE)
 
 
 func _refresh_hud() -> void:
@@ -2903,6 +2992,8 @@ func _refresh_hud() -> void:
 	_arrow.visible = fighting
 	(_piles["trash"] as Node3D).visible = fighting
 	(_piles["discard"] as Node3D).visible = fighting
+	_show_pile_count("deck", combat.player_cards.draw_pile.size() if fighting and combat.phase != Combat.Phase.ENDED else run.deck.size())
+	_show_pile_count("discard", combat.player_cards.discard_pile.size())
 	_hint_label.text = "…" if _busy else _hint()
 	_subtitle_label.text = _speech
 	if _shop.is_open:
@@ -2927,6 +3018,15 @@ func _refresh_hud() -> void:
 func _hint() -> String:
 	if _dialogue.visible:
 		return "Clique sur la boîte de dialogue pour continuer."
+	match _hovered_pile:
+		"deck":
+			return "Ton deck : clic gauche pour piocher, clic droit pour voir les cartes." if input.can_draw() and _bell.visible else "Ton deck : clique pour voir les cartes."
+		"discard":
+			if _bell.visible:
+				return "Ta défausse : clique pour voir les cartes."
+		"trash":
+			if _bell.visible:
+				return "Les Ordures : il y en a toujours une à piocher avec ta carte."
 	if _paths.visible:
 		return ""
 	if run.stage == ZoneRun.Stage.CHEST and not _chest_cards.is_empty():
@@ -2941,8 +3041,6 @@ func _hint() -> String:
 		return ""
 	if run.stage == ZoneRun.Stage.BOSS_CHOICE:
 		return "Une seule de ces cartes vient avec toi : clique-la."
-	if _zone_done_panel.visible:
-		return "Zone terminée !"
 	if run.stage == ZoneRun.Stage.CARD_CREATION:
 		return "La maison reprend ce qu'elle t'a prêté…"
 	if run.stage == ZoneRun.Stage.SHORTCUT_OFFER:
@@ -2975,6 +3073,8 @@ func _refresh_music() -> void:
 	if run.stage == ZoneRun.Stage.COMBAT and run.is_boss_fight():
 		dark += 0.25
 	_music.darkness = minf(dark, 1.0)
+	var boss: bool = run.stage == ZoneRun.Stage.COMBAT and run.is_boss_fight()
+	_music.theme = &"boss" if boss else (run.zone.music if run.zone.music != &"" else run.zone.place_name())
 	var playing: Array[CardData] = []
 	if run.stage == ZoneRun.Stage.COMBAT and combat.phase != Combat.Phase.ENDED:
 		for card: CardInstance in combat.board.cards_of(P):
@@ -2995,30 +3095,12 @@ func _set_room_light(dark: bool) -> void:
 	_room.set_mood(Room.Mood.STRANGE if dark else Room.Mood.NORMAL)
 
 
-## Lumières au fond de la table : une par combat de la zone, allumée quand il est gagné.
+## L'avancée dans la zone : une lumière par combat, allumée quand il est gagné.
 func _refresh_lights() -> void:
-	var count: int = run.zone.encounters.size()
-	while _lights.size() < count:
-		var material := StandardMaterial3D.new()
-		material.emission_enabled = true
-		var sphere := SphereMesh.new()
-		sphere.radius = 0.09
-		sphere.height = 0.18
-		sphere.material = material
-		var bulb := MeshInstance3D.new()
-		bulb.mesh = sphere
-		add_child(bulb)
-		_lights.append(bulb)
+	_lamps.build(run.zone.place_name(), run.zone.encounters.size())
 	var won: int = run.combats_won()
-	for i: int in _lights.size():
-		var bulb: MeshInstance3D = _lights[i]
-		bulb.visible = i < count
-		bulb.position = Vector3((i - (count - 1) / 2.0) * 0.45, 0.09, LIGHTS_Z)
-		var material := bulb.mesh.surface_get_material(0) as StandardMaterial3D
-		var lit: bool = i < won
-		material.albedo_color = LIGHT_ON if lit else LIGHT_OFF
-		material.emission = LIGHT_ON if lit else Color.BLACK
-		material.emission_energy_multiplier = 2.5 if lit else 0.0
+	for i: int in _lamps.count():
+		_lamps.set_lit(i, i < won)
 
 
 ## Le panneau du journal est petit : on n'affiche que les dernières lignes.
@@ -3065,10 +3147,10 @@ func _build_world() -> void:
 		_player_slots.append(_make_slot(P, lane))
 		_enemy_slots.append(_make_slot(E, lane))
 
-	_make_pile("deck", DECK_POS, &"player")
-	_make_pile("trash", TRASH_POS, &"trash")
-	(_pile_labels["trash"] as Label3D).text = "Ordures\n∞"
-	_make_pile("discard", DISCARD_POS, &"player")
+	_make_pile("deck", DECK_POS, &"pile")
+	_make_pile("trash", TRASH_POS, &"pile_trash")
+	(_pile_labels["trash"] as Label3D).text = "∞"
+	_make_pile("discard", DISCARD_POS, &"pile_discard")
 	_build_bell()
 	_leave_button = TableButton.new("Partir", Vector2(0.66, 0.34), Color(0.3, 0.5, 0.28))
 	_leave_button.position = BELL_POS
@@ -3077,6 +3159,9 @@ func _build_world() -> void:
 	add_child(_leave_button)
 	_deck_glow = _make_glow(self, DECK_POS + Vector3(0, 0.004, 0), Vector2(Card3D.WIDTH + 0.22, Card3D.LENGTH + 0.22), false)
 	_build_scale()
+	_lamps = ProgressLamps.new()
+	_lamps.position = Vector3(0, 0, LIGHTS_Z)
+	add_child(_lamps)
 	_build_chest()
 	_build_altar()
 	_build_bench()
@@ -3196,32 +3281,17 @@ func _make_pile(key: String, at: Vector3, look: StringName) -> void:
 	pile.position = at
 	add_child(pile)
 	_piles[key] = pile
+	# Le nombre de cartes, inscrit dans la porte entrouverte dessinée au dos.
 	var label := Label3D.new()
-	label.position = Vector3(0, 0.127, -0.02)
+	label.position = Vector3(0, 0.122, 0.092)
 	label.rotation_degrees = Vector3(-90, 0, 0)
-	label.pixel_size = 0.004
+	label.pixel_size = 0.002
 	label.font = Style.title_font()
-	label.font_size = 36
-	label.line_spacing = -14.0
-	label.modulate = Color(1.0, 0.95, 0.82)
-	label.outline_size = 14
-	label.outline_modulate = Color(0.08, 0.05, 0.05)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.font_size = 118
+	label.modulate = Color(1.0, 0.86, 0.5)
+	label.outline_size = 0
 	pile.add_child(label)
 	_pile_labels[key] = label
-	if key == "trash":
-		return
-	# Défausse : un clic montre ses cartes. Deck : clic gauche pour piocher, droit pour voir.
-	var hint := Label3D.new()
-	hint.text = "(clic droit : voir)" if key == "deck" else "(clic : voir)"
-	hint.position = Vector3(0, 0.127, 0.37)
-	hint.rotation_degrees = Vector3(-90, 0, 0)
-	hint.pixel_size = 0.004
-	hint.font_size = 18
-	hint.modulate = Color(1.0, 0.95, 0.82)
-	hint.outline_size = 8
-	hint.outline_modulate = Color(0.08, 0.05, 0.05)
-	pile.add_child(hint)
 	var area := Area3D.new()
 	var shape := CollisionShape3D.new()
 	var box_shape := BoxShape3D.new()
@@ -3235,9 +3305,24 @@ func _make_pile(key: String, at: Vector3, look: StringName) -> void:
 			return
 		if key == "deck":
 			_on_deck_clicked(click.button_index == MOUSE_BUTTON_RIGHT)
-		else:
+		elif key == "discard":
 			open_pile(key))
+	area.mouse_entered.connect(_on_pile_hovered.bind(key))
+	area.mouse_exited.connect(_on_pile_hovered.bind(""))
 	add_child(area)
+
+
+## La souris passe sur une pile : le conseil en haut de l'écran dit ce que c'est.
+func _on_pile_hovered(key: String) -> void:
+	_hovered_pile = key
+	if input != null:
+		_hint_label.text = "…" if _busy else _hint()
+
+
+## Le nombre écrit sur la pile, et une pile plus ou moins épaisse.
+func _show_pile_count(key: String, count: int) -> void:
+	(_pile_labels[key] as Label3D).text = str(count)
+	(_piles[key] as Node3D).scale.y = clampf(0.16 + count * 0.07, 0.16, 1.6)
 
 
 const BELL_KNOB_Y: float = 0.27
@@ -3319,99 +3404,62 @@ func open_pile(key: String) -> void:
 		return
 	if in_combat:
 		cards = combat.player_cards.draw_pile.duplicate()
-		_pile_display.show_pile("Ton deck : cartes encore à piocher (ordre caché)", cards, DECK_POS)
+		_pile_display.show_pile("Ton deck", cards, DECK_POS, "Les cartes qu'il te reste à piocher (dans le désordre)")
 		return
 	for data: CardData in run.deck:
 		cards.append(CardInstance.new(data))
 	_pile_display.show_pile("Ton deck", cards, DECK_POS)
 
 
-## Balance : un poteau, un fléau qui penche, deux plateaux (Ennemi à gauche, Toi à droite).
 ## Balance : un poteau, un fléau orienté vers les deux camps (plateau de l'ennemi
-## au fond, plateau du joueur devant) et, en haut, un cadran à aiguille.
+## au fond, plateau du joueur devant) et, en haut, un cadran à aiguille. Ici, la mécanique ;
+## ce qu'on voit vient de ScaleLook et change avec la zone (_dress_scale).
 func _build_scale() -> void:
 	_scale_base = Node3D.new()
 	_scale_base.position = SCALE_POS
 	add_child(_scale_base)
-	var brass := Color(0.7, 0.6, 0.3)
-	var post := _box(Vector3(0.08, SCALE_HEIGHT, 0.08), Color(0.6, 0.5, 0.25))
-	post.position = Vector3(0, SCALE_HEIGHT / 2.0, 0)
-	_scale_base.add_child(post)
-	var foot := _box(Vector3(0.5, 0.05, 0.5), Color(0.5, 0.42, 0.2))
-	foot.position = Vector3(0, 0.025, 0)
-	_scale_base.add_child(foot)
 	_scale_beam = Node3D.new()
 	_scale_beam.position = Vector3(0, SCALE_HEIGHT, 0)
 	_scale_base.add_child(_scale_beam)
-	var beam := _box(Vector3(0.05, 0.05, 1.5), brass)
-	_scale_beam.add_child(beam)
 	for i: int in 2:
 		var pan := AnimatableBody3D.new()
 		pan.sync_to_physics = false
 		Candies.setup_solid(pan)
-		pan.position = Vector3(0, 0, -0.7 if i == 0 else 0.7)
+		pan.position = Vector3(0, 0, -SCALE_HALF if i == 0 else SCALE_HALF)
 		_scale_beam.add_child(pan)
-		var plate := _box(Vector3(0.45, 0.03, 0.45), brass)
-		plate.position = Vector3(0, -0.45, 0)
-		pan.add_child(plate)
-		var rod := _box(Vector3(0.02, 0.45, 0.02), brass.darkened(0.2))
-		rod.position = Vector3(0, -0.225, 0)
-		pan.add_child(rod)
-		# Petits rebords, et des boîtes invisibles pour retenir les bonbons. Le fond est
-		# épais vers le bas : un bonbon rapide ne passe pas au travers.
-		Candies.add_box(pan, Vector3(0.45, 0.15, 0.45), Vector3(0, -0.51, 0))
-		Candies.add_box(pan, Vector3(0.03, 0.4, 0.03), Vector3(0, -0.23, 0))
-		for edge: Vector3 in [Vector3(-0.22, 0, 0), Vector3(0.22, 0, 0), Vector3(0, 0, -0.22), Vector3(0, 0, 0.22)]:
-			var size := Vector3(0.02, 0.035, 0.45) if edge.x != 0.0 else Vector3(0.45, 0.035, 0.02)
-			var rim := _box(size, brass.lightened(0.1))
-			rim.position = edge + Vector3(0, -0.425, 0)
-			pan.add_child(rim)
-			Candies.add_box(pan, size, rim.position)
+		# Des boîtes invisibles retiennent les bonbons : un fond épais vers le bas (un bonbon
+		# rapide ne passe pas au travers) et un petit rebord tout autour.
+		Candies.add_disc(pan, ScaleLook.PAN_RADIUS, 0.15, Vector3(0, -0.51, 0))
+		for k: int in 12:
+			var turn: float = TAU * k / 12.0
+			Candies.add_box(pan, Vector3(0.14, 0.05, 0.02), Vector3(sin(turn), 0, cos(turn)) * ScaleLook.PAN_RADIUS + Vector3(0, -0.42, 0), turn)
 		_scale_pans.append(pan)
 	var solid := StaticBody3D.new()
 	Candies.setup_solid(solid)
 	Candies.add_box(solid, Vector3(8.2, 1.0, 5.6), Vector3(0, -0.5, 0.3) - SCALE_POS)  # la table
-	Candies.add_box(solid, Vector3(0.5, 0.05, 0.5), foot.position)
-	Candies.add_box(solid, Vector3(0.08, SCALE_HEIGHT, 0.08), post.position)
+	Candies.add_box(solid, Vector3(0.5, 0.08, 0.5), Vector3(0, 0.04, 0))
+	Candies.add_box(solid, Vector3(0.08, SCALE_HEIGHT, 0.08), Vector3(0, SCALE_HEIGHT / 2.0, 0))
 	_scale_base.add_child(solid)
 	_candies = Candies.new()
 	_candies.pans = _scale_pans
 	add_child(_candies)
-	_build_dial()
-
-
-## Cadran au sommet de la balance, tourné vers la caméra : une graduation par
-## point d'écart, deux zones rouges aux bouts (±7), une aiguille.
-func _build_dial() -> void:
-	var dial := Node3D.new()
-	dial.position = Vector3(0, SCALE_HEIGHT + 0.1, 0)
-	# Tourné vers la caméra ; son côté gauche est celui du joueur (devant), le droit
-	# celui de l'ennemi (au fond).
-	dial.rotation_degrees.y = 38.0
-	_scale_base.add_child(dial)
-	var plate := _box(Vector3(0.88, 0.48, 0.02), Color(0.93, 0.88, 0.75))
-	plate.position = Vector3(0, 0.2, -0.03)
-	dial.add_child(plate)
-	var radius: float = 0.36
-	for k: int in range(-Balance.WIN_GAP, Balance.WIN_GAP + 1):
-		var angle: float = deg_to_rad(float(k) / Balance.WIN_GAP * NEEDLE_MAX_ANGLE)
-		var red: bool = absi(k) >= Balance.WIN_GAP - 1
-		var tick := _box(Vector3(0.05 if red else 0.018, 0.07 if k % 7 == 0 else 0.05, 0.01), Color(0.85, 0.12, 0.1) if red else Color(0.25, 0.2, 0.15))
-		tick.position = Vector3(-sin(angle) * radius, cos(angle) * radius, 0)
-		tick.rotation.z = angle
-		dial.add_child(tick)
+	# Le cadran est tourné vers la caméra ; son côté gauche est celui du joueur (devant), le
+	# droit celui de l'ennemi (au fond).
+	_dial = Node3D.new()
+	_dial.position = Vector3(0, SCALE_HEIGHT + ScaleLook.DIAL_HEIGHT, 0)
+	_dial.rotation_degrees.y = 38.0
+	_scale_base.add_child(_dial)
 	_needle = Node3D.new()
-	_needle.position = Vector3(0, 0, 0.01)
-	dial.add_child(_needle)
-	var arrow := _box(Vector3(0.025, 0.33, 0.012), Color(0.15, 0.1, 0.1))
-	arrow.position = Vector3(0, 0.165, 0)
-	_needle.add_child(arrow)
-	var tip := _box(Vector3(0.05, 0.05, 0.012), Color(0.15, 0.1, 0.1))
-	tip.position = Vector3(0, 0.31, 0)
-	tip.rotation_degrees.z = 45.0
-	_needle.add_child(tip)
-	var hub := _box(Vector3(0.06, 0.06, 0.03), Color(0.7, 0.6, 0.3))
-	_needle.add_child(hub)
+	_needle.position = Vector3(0, 0, 0.012)
+	_dial.add_child(_needle)
+
+
+## La balance s'habille comme le décor de la zone.
+func _dress_scale(place: StringName) -> void:
+	if place == _scale_place:
+		return
+	_scale_place = place
+	ScaleLook.dress(place, _scale_base, _scale_beam, _scale_pans, _dial, _needle, SCALE_HEIGHT, SCALE_HALF)
 
 
 ## Plateau de la création : trois places marquées ATK, PV et Sigils, une flèche,
@@ -3794,29 +3842,6 @@ func _build_hud() -> void:
 	_journal_label.add_theme_font_size_override("font_size", 13)
 	_journal_panel.add_child(_journal_label)
 
-	_zone_done_panel = _panel()
-	_zone_done_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_zone_done_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_zone_done_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_zone_done_panel.visible = false
-	root.add_child(_zone_done_panel)
-	var done_box := VBoxContainer.new()
-	done_box.add_theme_constant_override("separation", 12)
-	_zone_done_panel.add_child(done_box)
-	_zone_done_label = Label.new()
-	_zone_done_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_zone_done_label.add_theme_font_size_override("font_size", 22)
-	done_box.add_child(_zone_done_label)
-	_next_zone_button = Button.new()
-	_next_zone_button.text = "Entrer dans le garage"
-	_next_zone_button.pressed.connect(_on_next_zone_pressed)
-	done_box.add_child(_next_zone_button)
-	_restart_button = Button.new()
-	_restart_button.text = "Recommencer depuis la zone 1"
-	_restart_button.pressed.connect(func() -> void: _new_run())
-	done_box.add_child(_restart_button)
-
-
 	# Écran noir entre deux zones : au-dessus de tout, il bloque aussi les clics.
 	_transition = ColorRect.new()
 	_transition.color = Color.BLACK
@@ -3824,13 +3849,10 @@ func _build_hud() -> void:
 	_transition.z_index = 200
 	_transition.visible = false
 	root.add_child(_transition)
-	_transition_label = Label.new()
-	_transition_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_transition_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_transition_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_transition_label.add_theme_font_size_override("font_size", 26)
-	_transition_label.add_theme_color_override("font_color", Card3D.TEXT_LIGHT)
-	_transition.add_child(_transition_label)
+	_transition.gui_input.connect(func(event: InputEvent) -> void:
+		var click := event as InputEventMouseButton
+		if click != null and click.pressed and _walk != null and _walk.is_valid():
+			_walk.set_speed_scale(3.0))
 
 	_upgrade_choice = UpgradeChoice.new()
 	_upgrade_choice.selection_changed.connect(_update_bench_card)
@@ -3842,9 +3864,11 @@ func _build_hud() -> void:
 	_creation_choice.selection_changed.connect(_update_forge)
 
 	_shortcut_panel = _panel()
-	_shortcut_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_shortcut_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_shortcut_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_shortcut_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_shortcut_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_shortcut_panel.offset_bottom = -24
+	_shortcut_panel.add_theme_stylebox_override("panel", DialoguePanel.box_style())
 	_shortcut_panel.visible = false
 	root.add_child(_shortcut_panel)
 	var shortcut_box := VBoxContainer.new()

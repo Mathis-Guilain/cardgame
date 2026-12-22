@@ -18,45 +18,51 @@ card = ExtResource("3_hedgehog")
 [sub_resource type="Resource" id="placement_1"]
 script = ExtResource("2_placement")
 turn = 1
-lane = 3
+lane = 2
 card = ExtResource("3_neighbor")
 left_behind = true
 
 [sub_resource type="Resource" id="placement_2"]
 script = ExtResource("2_placement")
-turn = 2
-lane = 0
+turn = 1
+lane = 3
 card = ExtResource("3_bird")
 
 [sub_resource type="Resource" id="placement_3"]
 script = ExtResource("2_placement")
 turn = 3
-lane = 2
+lane = 0
 card = ExtResource("3_hedgehog")
 
 [sub_resource type="Resource" id="placement_4"]
 script = ExtResource("2_placement")
-turn = 5
+turn = 4
 lane = 3
 card = ExtResource("3_neighbors_cat")
 left_behind = true
 
 [sub_resource type="Resource" id="placement_5"]
 script = ExtResource("2_placement")
-turn = 6
-lane = 0
-card = ExtResource("3_hedgehog")
+turn = 5
+lane = 1
+card = ExtResource("3_mole")
 
 [sub_resource type="Resource" id="placement_6"]
 script = ExtResource("2_placement")
-turn = 7
+turn = 6
 lane = 2
 card = ExtResource("3_big_brother")
 corrupted = true
 
 [sub_resource type="Resource" id="placement_7"]
 script = ExtResource("2_placement")
-turn = 9
+turn = 7
+lane = 0
+card = ExtResource("3_hedgehog")
+
+[sub_resource type="Resource" id="placement_8"]
+script = ExtResource("2_placement")
+turn = 8
 lane = 1
 card = ExtResource("3_mole")
 
@@ -65,4 +71,4 @@ script = ExtResource("1_plan")
 opponent_name = "Le hérisson"
 look = &"hedgehog"
 opening_lines = Array[String](["« Pas de câlin. On a déjà essayé. »"])
-placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7")])
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8")])

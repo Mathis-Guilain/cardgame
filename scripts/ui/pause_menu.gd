@@ -86,6 +86,10 @@ func _input(event: InputEvent) -> void:
 
 func _to_title() -> void:
 	close()
+	go_to_title()
+
+
+func go_to_title() -> void:
 	get_tree().change_scene_to_file(TITLE_SCENE)
 
 

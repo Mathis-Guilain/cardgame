@@ -27,6 +27,10 @@ const BACKS: Dictionary = {
 	&"player": preload("res://art/frames/back.svg"),
 	&"enemy": preload("res://art/frames/back_enemy.svg"),
 	&"trash": preload("res://art/frames/back_trash.svg"),
+	# Les piles : même dos, mais la porte est vide pour laisser la place au nombre de cartes.
+	&"pile": preload("res://art/frames/pile.svg"),
+	&"pile_discard": preload("res://art/frames/pile_discard.svg"),
+	&"pile_trash": preload("res://art/frames/pile_trash.svg"),
 }
 ## Tranche du carton, de la couleur du bord de chaque cadre.
 const EDGES: Dictionary = {
@@ -91,7 +95,14 @@ var _graft_label: Label3D
 ## Petit losange doré dans le coin : la carte a été améliorée ou greffée.
 var _badge: MeshInstance3D
 var _badge_material: StandardMaterial3D
-var _state_label: Label3D
+## États en cours, montrés par des objets posés sur la carte : le carton de Planqué (avec
+## deux yeux qui guettent) et la glace de Gelé.
+var _box: Node3D
+var _box_eyes: Array[MeshInstance3D] = []
+var _ice: Node3D
+var _hiding: bool = false
+var _frozen: bool = false
+var _blink: float = 0.0
 var _skulls: Node3D
 var _art: MeshInstance3D
 var _art_material: StandardMaterial3D
@@ -115,6 +126,7 @@ var _base_color: Color = Color.WHITE
 
 func _init() -> void:
 	_build()
+	set_process(false)  # seulement quand elle est planquée
 
 
 ## Remplit les textes de la carte. `attack` est l'attaque effective à afficher ;
@@ -125,7 +137,6 @@ func show_card(card_instance: CardInstance, card_side: int, is_trash: bool, atta
 	_name_label.text = card.data.display_name
 	_attack_label.text = str(attack)
 	_health_label.text = str(card.health if health < 0 else health)
-	_state_label.text = CardText.states(card)
 	_show_cost(card.data)
 	_show_art(card.data)
 	_set_text_color(TEXT_LIGHT if card.data.is_strange else TEXT_DARK)
@@ -211,6 +222,95 @@ static func make_icon(texture: Texture2D, size: float) -> Sprite3D:
 	icon.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	icon.rotation_degrees.x = -90.0
 	return icon
+
+
+# --- États : planquée, gelée ------------------------------------------------------
+
+func is_hiding() -> bool:
+	return _hiding
+
+
+func is_frozen() -> bool:
+	return _frozen
+
+
+## Planqué : un carton tombe sur le dessin, deux yeux regardent par la fente. Quand la
+## carte se montre, le carton saute en l'air et disparaît. Les chiffres restent visibles.
+func set_hiding(hiding: bool) -> void:
+	if _hiding == hiding:
+		return
+	_hiding = hiding
+	set_process(hiding)
+	if _box == null:
+		_box = _build_box()
+	var home := Vector3(0, THICKNESS, ART_Z + 0.02)
+	_box.visible = hiding and not _raised
+	if instant or not is_inside_tree():
+		_box.position = home
+		return
+	_box.visible = not _raised
+	var move: Tween = _tween().set_parallel(true)
+	if hiding:
+		_box.position = home + Vector3(0, 0.9, 0)
+		_box.scale = Vector3.ONE
+		_box.rotation = Vector3(0, 0.5, 0)
+		move.tween_property(_box, "position", home, 0.4).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		move.tween_property(_box, "rotation", Vector3.ZERO, 0.3)
+		return
+	move.tween_property(_box, "position", home + Vector3(0.25, 0.85, -0.2), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	move.tween_property(_box, "rotation", Vector3(-1.4, 1.2, 0.6), 0.4)
+	move.tween_property(_box, "scale", Vector3.ONE * 0.05, 0.16).set_delay(0.26)
+	move.chain().tween_callback(func() -> void:
+		_box.visible = _hiding and not _raised
+		_box.position = home
+		_box.rotation = Vector3.ZERO
+		_box.scale = Vector3.ONE)
+
+
+## Un petit carton posé à l'envers, avec une fente et deux yeux.
+func _build_box() -> Node3D:
+	var box := Node3D.new()
+	_visual.add_child(box)
+	var paper: Material = Props.speckle(Color(0.78, 0.58, 0.36), Color(0.7, 0.5, 0.3), 6.0, 60.0)
+	Props.box(box, Vector3(0.44, 0.2, 0.28), Vector3(0, 0.1, 0), paper)
+	Props.box(box, Vector3(0.47, 0.02, 0.31), Vector3(0, 0.012, 0), paper)
+	Props.box(box, Vector3(0.09, 0.008, 0.285), Vector3(0, 0.2, 0), Props.plain(Color(0.88, 0.74, 0.5), 0.4))  # le scotch
+	Props.box(box, Vector3(0.09, 0.07, 0.006), Vector3(0, 0.17, 0.14), Props.plain(Color(0.88, 0.74, 0.5), 0.4))
+	Props.ink(box, 0.007)
+	Props.box(box, Vector3(0.3, 0.085, 0.006), Vector3(0, 0.1, 0.141), Props.plain(Color(0.05, 0.03, 0.04)))  # la fente
+	for x: float in [-0.065, 0.065]:
+		_box_eyes.append(Props.ball(box, 0.034, Vector3(x, 0.1, 0.146), Props.glowing(Color(1.0, 0.98, 0.9), 0.35), Vector3(1.15, 1.0, 0.3)))
+		var pupil: MeshInstance3D = Props.ball(_box_eyes[-1], 0.015, Vector3(0, 0, 0.03), Props.plain(Color.BLACK, 0.3), Vector3(1, 1.2, 1.5))
+		pupil.name = "Pupil"
+	return box
+
+
+## Les yeux dans le carton regardent à gauche, à droite, et clignent.
+func _process(delta: float) -> void:
+	_blink += delta
+	for eye: MeshInstance3D in _box_eyes:
+		eye.scale.y = 0.08 if fmod(_blink, 2.7) < 0.12 else 1.0
+		(eye.get_node("Pupil") as Node3D).position.x = 0.013 * signf(sin(_blink * 1.4)) * minf(absf(sin(_blink * 1.4)) * 4.0, 1.0)
+
+
+## Gelé : un bloc de glace et des cristaux sur le dessin.
+func set_frozen(frozen: bool) -> void:
+	if _frozen == frozen:
+		return
+	_frozen = frozen
+	if _ice == null:
+		_ice = Node3D.new()
+		_visual.add_child(_ice)
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = Color(0.62, 0.86, 1.0, 0.5)
+		glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glass.roughness = 0.08
+		Props.box(_ice, Vector3(ART_SIZE.x + 0.04, 0.05, ART_SIZE.y + 0.04), Vector3(0, THICKNESS + 0.026, ART_Z), glass)
+		var frost: Material = Props.plain(Color(0.88, 0.96, 1.0), 0.2)
+		for spot: Array in [[-0.27, -0.22, 0.13, 0.4], [-0.22, -0.26, 0.09, -0.3], [0.27, 0.08, 0.14, -0.4], [0.2, 0.11, 0.08, 0.3], [-0.26, 0.09, 0.09, 0.5], [0.27, -0.24, 0.1, -0.2]]:
+			var spike: MeshInstance3D = Props.tube(_ice, 0.0, 0.035, spot[2], Vector3(spot[0], THICKNESS + spot[2] / 2.0, spot[1]), frost, 5)
+			spike.rotation.z = spot[3]
+	_ice.visible = frozen
 
 
 # --- Mise en évidence ------------------------------------------------------------
@@ -388,6 +488,8 @@ func _animate_raise(goal: float) -> void:
 
 func _set_raise(amount: float) -> void:
 	_raise_amount = amount
+	if _box != null:
+		_box.visible = _hiding and amount <= 0.0  # de près, on veut lire la carte
 	# Près de la caméra, la carte n'est plus sous la lampe : elle s'éclaire un peu seule.
 	_prepare_for_camera(amount > 0.0)
 	for material: StandardMaterial3D in [_body_material, _art_material]:
@@ -570,6 +672,33 @@ func bristle() -> void:
 	swell.tween_property(self, "scale", Vector3.ONE, Tempo.of(0.24)).set_ease(Tween.EASE_IN_OUT)
 
 
+## Petit bond sur place : la carte soigne sa voisine.
+func hop() -> void:
+	if instant:
+		return
+	var home: Vector3 = position
+	var jump: Tween = _tween()
+	jump.tween_property(self, "position", home + Vector3(0, 0.22, 0), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	jump.tween_property(self, "position", home, 0.18).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
+## La carte sort toute petite d'une autre, saute, et file vers `target` en grandissant.
+## `vanish` : elle disparaît en arrivant.
+func come_out(target: Vector3, vanish: bool = false) -> void:
+	if instant:
+		position = target
+		return
+	scale = Vector3.ONE * 0.15
+	var from: Vector3 = position
+	var move: Tween = _tween()
+	move.tween_property(self, "scale", Vector3.ONE * 0.8, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	move.parallel().tween_property(self, "position", from + Vector3(0, 0.45, 0.1), 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	move.tween_property(self, "position", target, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	move.parallel().tween_property(self, "scale", Vector3.ONE, 0.3)
+	if vanish:
+		move.tween_callback(queue_free)
+
+
 ## Tremblement quand la carte est touchée, avec un éclair de couleur.
 func shake(flash_color: Color = Color(1, 0.3, 0.3)) -> Tween:
 	if instant:
@@ -611,7 +740,6 @@ func show_disguised(original: CardData, card_side: int) -> void:
 	_name_label.text = original.display_name
 	_attack_label.text = str(original.attack)
 	_health_label.text = str(original.health)
-	_state_label.text = ""
 	_show_cost(original)
 	_show_art(original)
 	_set_text_color(TEXT_DARK)
@@ -774,9 +902,6 @@ func _build() -> void:
 	_sigil_label = _make_label(Vector3(0, top, SIGIL_Z), 33, false)
 	_sigil_label.outline_size = 2
 	_graft_label = _make_label(Vector3(0, top, SIGIL_Z + 0.062), 25, true)
-	_state_label = _make_label(Vector3(0, top + 0.001, ART_Z), 32, true)
-	_state_label.modulate = Color.WHITE
-	_state_label.outline_size = 12
 	_attack_label = _make_label(Vector3(-STAT_X, top, STAT_Z), 58, true)
 	_attack_label.width = (WIDTH / 2.0 - 0.02) / _attack_label.pixel_size
 	_health_label = _make_label(Vector3(STAT_X, top, STAT_Z), 58, true)

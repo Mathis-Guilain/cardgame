@@ -30,45 +30,45 @@ left_behind = true
 
 [sub_resource type="Resource" id="placement_3"]
 script = ExtResource("2_placement")
-turn = 2
+turn = 1
 lane = 0
 card = ExtResource("3_hedgehog")
 
 [sub_resource type="Resource" id="placement_4"]
 script = ExtResource("2_placement")
-turn = 4
+turn = 3
 lane = 2
 card = ExtResource("3_mole")
 
 [sub_resource type="Resource" id="placement_5"]
 script = ExtResource("2_placement")
-turn = 5
+turn = 4
 lane = 1
 card = ExtResource("3_mechanic")
 left_behind = true
 
 [sub_resource type="Resource" id="placement_6"]
 script = ExtResource("2_placement")
-turn = 6
+turn = 5
 lane = 3
 card = ExtResource("3_bird")
 
 [sub_resource type="Resource" id="placement_7"]
 script = ExtResource("2_placement")
-turn = 7
+turn = 6
 lane = 0
 card = ExtResource("3_mole")
 
 [sub_resource type="Resource" id="placement_8"]
 script = ExtResource("2_placement")
-turn = 8
+turn = 7
 lane = 2
 card = ExtResource("3_big_brother")
 corrupted = true
 
 [sub_resource type="Resource" id="placement_9"]
 script = ExtResource("2_placement")
-turn = 9
+turn = 8
 lane = 1
 card = ExtResource("3_mole")
 

@@ -65,6 +65,8 @@ var announced_fall: Dictionary = {}
 
 ## Cartes ennemies prévues mais pas encore posées (couloir occupé), dans l'ordre.
 var _pending_enemy: Array[EnemyPlacement] = []
+## Petites cartes appelées à l'aide par l'adversaire (Pleurnichard), pas encore posées.
+var _called_enemy: Array[CardInstance] = []
 var _enemy_plan: EnemyPlan
 ## Deck du joueur pour ce combat (le vieux monsieur en copie des cartes).
 var _player_deck: DeckData
@@ -78,6 +80,7 @@ func _init(deck: DeckData, trash_card: CardData, rng: RandomNumberGenerator = nu
 	_enemy_plan = enemy_plan if enemy_plan != null else EnemyPlan.new()
 	board.card_died.connect(_on_card_died)
 	board.card_revived.connect(_on_card_revived)
+	board.card_called.connect(_on_card_called)
 
 
 ## Lance le combat : main de départ, setup de l'ennemi, début du tour 1.
@@ -178,6 +181,7 @@ func end_turn() -> bool:
 	if _check_end():
 		return true
 	turn += 1
+	board.start_turn(P)
 	board.revive_pending()
 	_grow_cards()
 	turn_started.emit(turn)
@@ -238,6 +242,19 @@ func _enemy_places_cards(for_turn: int) -> void:
 		if not board.place_card(E, placement.lane, CardInstance.new(placement.card)):
 			still_waiting.append(placement)
 	_pending_enemy = still_waiting
+	_place_called_cards()
+
+
+## Les petites cartes appelées à l'aide prennent les couloirs restés libres, au hasard.
+func _place_called_cards() -> void:
+	while not _called_enemy.is_empty():
+		var free: Array[int] = []
+		for lane: int in Board.LANE_COUNT:
+			if board.is_lane_free(E, lane):
+				free.append(lane)
+		if free.is_empty():
+			return  # elles attendent
+		board.place_card(E, free[board.rng.randi_range(0, free.size() - 1)], _called_enemy.pop_front())
 
 
 func is_fertile(side: int, lane: int) -> bool:
@@ -335,3 +352,10 @@ func _on_card_revived(side: int, _lane: int, card: CardInstance) -> void:
 func _on_card_died(side: int, _lane: int, card: CardInstance) -> void:
 	if side == P:
 		player_cards.discard(card)
+
+
+func _on_card_called(side: int, _lane: int, _caller: CardInstance, newcomer: CardInstance) -> void:
+	if side == P:
+		player_cards.hand.append(newcomer)
+	else:
+		_called_enemy.append(newcomer)

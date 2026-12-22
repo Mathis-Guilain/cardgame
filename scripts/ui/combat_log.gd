@@ -48,6 +48,8 @@ func _init(combat: Combat) -> void:
 		add("%s pousse : +%d PV" % [card.data.display_name, amount]))
 	board.struck_back.connect(func(_side: int, _lane: int, card: CardInstance, attacker: CardInstance, amount: int) -> void:
 		add("%s se venge sur %s : −%d PV" % [card.data.display_name, attacker.data.display_name, amount]))
+	board.card_called.connect(func(side: int, _lane: int, caller: CardInstance, newcomer: CardInstance) -> void:
+		add("%s pleurniche : %s arrive %s" % [caller.data.display_name, newcomer.data.display_name, "dans ta main" if side == Board.Side.PLAYER else "bientôt"]))
 	board.card_frozen.connect(func(_side: int, _lane: int, card: CardInstance) -> void:
 		add("%s est gelé(e)" % card.data.display_name))
 	board.card_moved.connect(func(_side: int, _from: int, to_lane: int, card: CardInstance) -> void:

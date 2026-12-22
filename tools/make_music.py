@@ -4,9 +4,11 @@ Usage, depuis le dossier du projet :
     python tools/make_music.py <dossier temporaire>
     godot --headless --path . --script res://tools/pack_music.gd -- <dossier temporaire>
 
-Une valse bancale en la mineur, à 100 à la noire. Toutes les pistes ont la même grille
+Des valses bancales en la mineur, à 100 à la noire. Toutes les pistes ont la même grille
 d'accords (16 mesures) et jouent en même temps, au même endroit :
-  - 3 pistes longues (80 mesures, 2 min 24) : base, goofy (la mélodie), dark (le malaise) ;
+  - pour chaque décor (stand, garage, greenhouse) et pour les boss (boss), 2 pistes longues
+    (64 mesures) : l'accompagnement (<nom>) et la mélodie (<nom>_tune) ;
+  - dark : le malaise, qui s'ajoute quand l'histoire s'assombrit ;
   - une piste de 16 mesures par instrument de carte (CardData.instrument).
 Le jeu monte ou baisse le volume de chaque piste (scripts/ui/music.gd).
 Aucune bibliothèque à installer. Chaque piste peut être remplacée : audio/music/<nom>.ogg
@@ -19,7 +21,7 @@ RATE = 22050
 BEAT = 13230  # 0,6 s
 BAR = 3 * BEAT
 GRID = 16
-SECTIONS = 5
+SECTIONS = 4
 TAU = 2 * math.pi
 
 NAMES = {"C": 0, "C#": 1, "D": 2, "Eb": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#": 8, "A": 9, "Bb": 10, "B": 11}
@@ -41,6 +43,25 @@ ANSWER = [
     "-:1 E4:.5 G#4:.5 B4:1", "D5:1.5 B4:.5 G#4:1", "A4:1 C5:1 B4:.5 A4:.5", "E4:2 -:1",
     "-:1 F4:.5 A4:.5 C5:1", "G4:1.5 E4:.5 C4:1", "D4:.5 E4:.5 F4:1 A4:1", "E4:2 -:1",
     "F4:1 D4:1 Bb3:1", "B3:.5 D4:.5 E4:1 G#4:1", "A4:.5 -:.5 A4:.5 -:.5 A3:1", "-:2 E4:.5 G#4:.5",
+]
+
+
+# Garage : une contrebasse et un type louche qui joue de la trompette bouchée.
+SHADY = [
+    "-:1 E4:.5 Eb4:.5 D4:.5 C4:.5", "A3:2 -:1", "-:1 F4:.5 E4:.5 D4:1", "C4:.5 B3:.5 A3:2",
+    "-:.5 B3:.5 D4:1 E4:1", "G#3:2 B3:1", "C4:.5 A3:.5 E3:2", "-:3",
+    "C4:1.5 A3:.5 F3:1", "G3:1 C4:1 E4:1", "D4:.5 F4:.5 A4:1.5 -:.5", "G4:.5 E4:.5 C4:1 A3:1",
+    "Bb3:1 D4:.5 F4:.5 D4:1", "E4:1.5 D4:.5 B3:1", "A3:1 -:2", "-:1.5 E3:.5 G#3:.5 B3:.5",
+]
+# Serre : de longues notes qui poussent de travers.
+DAMP = [
+    "E4:2 F4:1", "E4:3", "A4:1.5 G#4:.5 A4:1", "F4:1 E4:2", "D4:2 F4:1", "E4:2 -:1", "C4:1 E4:1 A4:1", "G#4:.5 A4:1.5 -:1",
+    "A4:2 G4:1", "E4:2 D4:1", "F4:1.5 E4:.5 D4:1", "C4:2 -:1", "D4:1 F4:1 Bb4:1", "B4:1 G#4:2", "A4:3", "-:1 E4:1 D4:1",
+]
+# Boss : des cuivres graves, toujours sur le temps.
+HEAVY = [
+    "A3:2 C4:1", "E4:2 D4:.5 C4:.5", "D4:1.5 F4:.5 D4:1", "C4:2 A3:1", "B3:1 D4:1 E4:1", "G#3:3", "A3:1 B3:1 C4:1", "E4:3",
+    "F4:1.5 E4:.5 C4:1", "G4:2 E4:1", "D4:1 F4:1 A4:1", "E4:2 C4:1", "Bb3:1 D4:1 F4:1", "E4:1.5 D4:.5 B3:1", "A3:.5 A3:.5 C4:1 E4:1", "E4:2 G#3:1",
 ]
 
 
@@ -137,6 +158,12 @@ INSTRUMENTS = {
     "tuba": lambda f, s: partials(f, s, (1, 0.7, 0.45, 0.22, 0.1), decay=1.2, attack=0.035, release=0.08),
     "bassoon": lambda f, s: partials(f, s, (0.7, 1, 0.75, 0.4, 0.3, 0.12, 0.08), decay=1.0, attack=0.025, release=0.05, vibrato=0.002),
     "kazoo": lambda f, s: [math.tanh(2.2 * v) for v in partials(f, s, (1, 0.7, 0.6, 0.5, 0.35, 0.25), attack=0.03, release=0.05, vibrato=0.008)],
+    "ocarina": lambda f, s: layer((partials(f, s, (1, 0.12, 0.05), attack=0.06, release=0.12, vibrato=0.003), 1), (hiss(s, 500, 1500, 5), 0.05)),
+    "vibes": lambda f, s: partials(f, 2.0, (1, 0.12, 0.05), decay=2.4, attack=0.006, release=0.4, ratios=(1, 4.0, 9.9), faster=1.5),
+    "nylon": lambda f, s: string(f, 1.3, 0.22, 0.994),
+    "mute": lambda f, s: [math.tanh(1.4 * v) for v in partials(f, s, (0.7, 1, 0.55, 0.3, 0.12), attack=0.045, release=0.09, vibrato=0.004)],
+    "cello": lambda f, s: partials(f, s, (1, 0.6, 0.42, 0.3, 0.2, 0.12, 0.08), decay=5, attack=0.012, release=0.05),
+    "brass": lambda f, s: [math.tanh(1.8 * v) for v in partials(f, s, (1, 0.8, 0.62, 0.4, 0.25, 0.14), decay=0.6, attack=0.05, release=0.1)],
     "theremin": lambda f, s: partials(f, s, (1, 0.18, 0.05), attack=0.16, release=0.2, vibrato=0.012),
 }
 _notes = {}
@@ -175,49 +202,151 @@ class Track:
                 beat += float(beats)
 
 
-# --- Les trois pistes longues ------------------------------------------------------
+# --- Les pistes longues ------------------------------------------------------------
 
-def base():
-    """Contrebasse pincée et petits accords : « poum tchac tchac »."""
-    t = Track(GRID * SECTIONS, 1)
+def bars():
+    """Chaque mesure : numéro, section, basse, notes de l'accord."""
     for bar in range(GRID * SECTIONS):
         root, notes = chord(bar)
-        section = bar // GRID
-        fifth = root + (7 if PROGRESSION[bar % GRID] != "E7" else 4)
-        t.play("bass", root if bar % 2 == 0 else fifth - (12 if fifth > 46 else 0), bar, 0, 1.6, 1.0)
-        if section == 3:  # section qui boite : les accords arrivent en retard
-            if bar % 2 == 0:
-                for n in notes:
-                    t.play("pizz", n, bar, 1.12, 0.4, 0.3)
-            continue
+        yield bar, bar // GRID, root, notes
+
+
+def fifth_of(root, bar):
+    fifth = root + (7 if PROGRESSION[bar % GRID] != "E7" else 4)
+    return fifth - (12 if fifth > 46 else 0)
+
+
+def stand():
+    """Le vide-garage : une valse de manège toute douce, guitare et basse rondes."""
+    t = Track(GRID * SECTIONS, 1)
+    for bar, section, root, notes in bars():
+        t.play("bass", root if bar % 2 == 0 else fifth_of(root, bar), bar, 0, 1.6, 0.9)
         for beat in (1, 2):
-            if section == 1 and beat == 2 and bar % 4 == 3:
+            if section == 2 and beat == 2 and bar % 4 == 3:
                 continue
-            for n in notes:
-                t.play("pizz" if section in (1, 4) else "reed", n, bar, beat, 0.28, 0.42 if section in (1, 4) else 0.11)
-        if section in (2, 4) and bar % 4 == 3:  # petite remontée de basse
-            for k, step in enumerate((0, 2, 4)):
-                t.play("bass", root + step, bar, 1.5 + 0.5 * k, 0.5, 0.6)
+            for k, n in enumerate(notes):
+                t.play("nylon", n, bar, beat + 0.02 * k, 1, 0.4)
+        if section in (1, 3):  # une nappe tiède en dessous
+            for n in notes[:2]:
+                t.play("pad", n, bar, 0, 3.6, 0.05)
     return t.data
 
 
-def goofy():
-    """La mélodie : accordéon, clarinette, sifflet… et une section où elle se trompe."""
+def stand_tune():
+    """La mélodie du manège, dans le grave : ocarina, clarinette, vibraphone."""
     t = Track(GRID * SECTIONS, 2)
-    t.tune(THEME, "reed", 0, 0.34)
-    t.tune(ANSWER, "clarinet", GRID, 0.5)
-    t.tune(THEME, "whistle", 2 * GRID, 0.42)
-    t.tune(ANSWER, "pizz", 2 * GRID, 0.4, short=0.6)
-    # Section 4 : il manque des bouts, et des notes glissent d'un demi-ton.
-    for bar in range(0, GRID, 2):
-        beat = 0.0
-        for k, word in enumerate(THEME[bar].split()):
-            name, beats = word.split(":")
-            if name != "-":
-                t.play("clarinet", midi(name) - 12 - (1 if (bar + k) % 5 == 4 else 0), 3 * GRID + bar, beat + 0.08 * k, float(beats) * 1.1, 0.36)
-            beat += float(beats)
-    t.tune(ANSWER, "box", 4 * GRID, 0.45, shift=12)
-    t.tune(THEME[8:], "reed", 4 * GRID + 8, 0.26)
+    t.tune(THEME, "ocarina", 0, 0.42, shift=-12)
+    t.tune(ANSWER, "clarinet", GRID, 0.34)
+    t.tune(THEME, "vibes", 2 * GRID, 0.5, shift=-12)
+    t.tune(ANSWER, "nylon", 2 * GRID, 0.4)
+    t.tune(THEME, "clarinet", 3 * GRID, 0.3, shift=-12)
+    t.tune(ANSWER, "vibes", 3 * GRID, 0.3)
+    return t.data
+
+
+def garage():
+    """Le garage : contrebasse qui marche, balais sur la caisse claire, accords de fumée."""
+    t = Track(GRID * SECTIONS, 4)
+    swish = hiss(0.34, 700, 3600, 7, 2)
+    swish = [v * min(i / 1500, 1.0) for i, v in enumerate(swish)]
+    tick = hiss(0.06, 1500, 5000, 45, 4)
+    for bar, section, root, notes in bars():
+        third = notes[0] if notes[0] < 57 else notes[0] - 12
+        steps = (root, fifth_of(root, bar), third - 12 if third - 12 > 38 else third) if bar % 2 == 0 else (root, root + 2, root + 3)
+        for beat, n in enumerate(steps):
+            if section == 2 and bar % 4 == 3 and beat:
+                continue  # elle s'arrête, comme si quelqu'un écoutait
+            t.play("bass", n, bar, beat, 1.0, 0.95 if beat == 0 else 0.7, 0.012)
+        t.put(swish, bar, 1, 0.3)
+        t.put(swish, bar, 2, 0.22)
+        t.put(tick, bar, 1.66, 0.16)
+        t.put(tick, bar, 2.66, 0.2)
+        if bar % 2 == 0 or section == 3:
+            for n in notes:
+                t.play("vibes", n - 12 if n > 60 else n, bar, 1.66 if bar % 4 == 2 else 1, 2, 0.15)
+        if section == 1 and bar % 4 == 1:  # une goutte dans un seau
+            t.put(slide(520, 900, 0.09, 24, (1, 0.2)), bar, 2.33, 0.22)
+    return t.data
+
+
+def garage_tune():
+    t = Track(GRID * SECTIONS, 5)
+    t.tune(SHADY, "mute", 0, 0.24)
+    t.tune(SHADY[8:], "bassoon", GRID + 8, 0.26, shift=-12)
+    t.tune(SHADY, "vibes", 2 * GRID, 0.42)
+    t.tune(SHADY[:8], "mute", 3 * GRID, 0.2, shift=-12)
+    t.tune(SHADY[8:], "mute", 3 * GRID + 8, 0.22)
+    return t.data
+
+
+def greenhouse():
+    """La serre : marimba qui goutte, nappes qui respirent, racines qui craquent."""
+    t = Track(GRID * SECTIONS, 6)
+    for bar, section, root, notes in bars():
+        low, mid, high = notes
+        for k, n in enumerate((low, high, mid, low, high - 12, mid)):
+            if (bar * 5 + k * 3) % 7 != 6:
+                t.play("mallet", n - 12 if section == 2 else n, bar, k * 0.5, 1, 0.5 if k % 3 == 0 else 0.34, 0.012)
+        if bar % 2 == 0:
+            for detune in (0, 0.1):
+                t.play("pad", root + 12 + detune, bar, 0, 6.2, 0.13)
+            t.play("pad", mid - 0.06, bar, 0.5, 5.6, 0.06)
+        t.play("bass", root, bar, 0, 2.6, 0.5 if bar % 2 == 0 else 0.25)
+        if bar % 4 == 2:  # des gouttes
+            for k in range(3):
+                t.put(slide(430 + 140 * ((bar + k) % 3), 760 + 160 * ((bar + k) % 3), 0.08, 26, (1, 0.15)), bar, 0.4 + 0.8 * k, 0.17)
+        if section in (1, 3) and bar % 8 == 5:
+            creak = [v * math.sin(i / 70.0) for i, v in enumerate(hiss(0.7, 120, 700, 3, bar))]
+            t.put(creak, bar, 1, 0.55)
+    return t.data
+
+
+def greenhouse_tune():
+    t = Track(GRID * SECTIONS, 7)
+    t.tune(DAMP, "ocarina", 0, 0.32, short=1.02)
+    t.tune(DAMP[8:], "theremin", GRID + 8, 0.2, shift=-12, short=1.05)
+    t.tune(DAMP, "mallet", 2 * GRID, 0.5)
+    t.tune(DAMP, "ocarina", 3 * GRID, 0.2, short=1.02)
+    t.tune(DAMP, "clarinet", 3 * GRID, 0.14, shift=-12, short=1.02)
+    return t.data
+
+
+def boss():
+    """Les boss : gros tambours, violoncelles qui scient, cuivres très graves, chœur."""
+    t = Track(GRID * SECTIONS, 8)
+    drum = layer((slide(92, 41, 0.75, 6, (1, 0.45, 0.2)), 1.0), (hiss(0.2, 60, 900, 22, 6), 0.8))
+    skin = layer((slide(150, 88, 0.26, 13, (1, 0.4)), 0.8), (hiss(0.12, 200, 2400, 30, 7), 0.6))
+    for bar, section, root, notes in bars():
+        t.put(drum, bar, 0, 1.0, 0.002)
+        if section != 2 or bar % 2:
+            t.put(drum, bar, 1.5, 0.55, 0.002)
+        t.put(skin, bar, 2, 0.6, 0.003)
+        t.put(skin, bar, 2.5, 0.45, 0.003)
+        if bar % 4 == 3:  # roulement
+            for k in range(6):
+                t.put(skin, bar, 1.5 + k * 0.25, 0.3 + 0.08 * k, 0.003)
+        for k in range(6):  # les violoncelles, en croches
+            n = root + (12 if root < 40 else 0) + (0, 0, 12, 0, 1 if bar % 4 == 1 else 0, 7)[k]
+            t.play("cello", n, bar, k * 0.5, 0.42, 0.5 if k % 3 == 0 else 0.34, 0.004)
+        t.play("brass", root, bar, 0, 1.3, 0.3)
+        t.play("brass", root, bar, 2, 0.6, 0.2)
+        if section in (1, 3):
+            for n in notes:
+                t.play("pad", n, bar, 0, 3.6, 0.1)
+                t.play("pad", n + 0.12, bar, 0, 3.6, 0.07)
+        if bar % 8 == 0:
+            t.play("bell", root + 12, bar, 0, 4, 0.4)
+    return t.data
+
+
+def boss_tune():
+    t = Track(GRID * SECTIONS, 9)
+    t.tune(HEAVY, "brass", 0, 0.3, shift=-12)
+    t.tune(HEAVY, "brass", GRID, 0.24)
+    t.tune(HEAVY, "cello", GRID, 0.3, shift=-12)
+    t.tune(HEAVY[8:], "bassoon", 2 * GRID + 8, 0.34, shift=-12)
+    t.tune(HEAVY, "brass", 3 * GRID, 0.26)
+    t.tune(HEAVY, "brass", 3 * GRID, 0.24, shift=-12)
     return t.data
 
 
@@ -242,7 +371,7 @@ def dark():
             breath = hiss(2.6, 150, 700, 0, bar)
             t.put([v * math.sin(math.pi * i / len(breath)) for i, v in enumerate(breath)], bar, 0, 0.5)
     # La mélodie du début, deux fois plus lente, sur une boîte à musique fatiguée.
-    for start in (GRID, 3 * GRID):
+    for start in (GRID, 3 * GRID):  # (sections 2 et 4)
         for bar in range(GRID):
             _, notes = chord(bar)
             for beat, n in enumerate((notes[2], notes[1], notes[0])):
@@ -267,7 +396,7 @@ def card_track(name):
         elif name == "chime":  # magie : arpège qui monte en triolets
             if bar % 2 == 0:
                 for k, n in enumerate((low, mid, high, low + 12, mid + 12, high + 12)):
-                    t.play("box", n + 12, bar, k / 3, 1, 0.42)
+                    t.play("box", n, bar, k / 3, 1, 0.42)
         elif name == "pizzicato":  # pas de chat : croches à contretemps
             for k, n in enumerate((low, high, mid)):
                 t.play("pizz", n + 12, bar, k + 0.5, 0.5, 0.75)
@@ -286,16 +415,16 @@ def card_track(name):
                 t.put(cans[which], bar, beat, 0.4)
         elif name == "flute":  # l'hermine : une ligne haute, un peu hautaine
             if bar % 4 < 3:
-                t.play("whistle", high + 12, bar, 0, 1.4, 0.36)
-                t.play("whistle", mid + 12, bar, 1.5, 0.4, 0.3)
-                t.play("whistle", (high if bar % 2 else low + 12) + 12, bar, 2, 0.9, 0.34)
+                t.play("ocarina", high, bar, 0, 1.4, 0.36)
+                t.play("ocarina", mid, bar, 1.5, 0.4, 0.3)
+                t.play("ocarina", high if bar % 2 else low + 12, bar, 2, 0.9, 0.34)
         elif name == "march":  # tambour de petit soldat
             roll = layer((hiss(0.14, 300, 3200, 26, 5), 1.0), (slide(190, 150, 0.12, 24), 0.4))
             for beat, volume in ((0, 0.8), (1, 0.45), (1.5, 0.35), (2, 0.6), (2.25, 0.3), (2.5, 0.35), (2.75, 0.3)):
                 t.put(roll, bar, beat, volume * (0.55 if bar % 2 and beat > 2 else 0.9), 0.003)
         elif name == "music_box":  # manège du stand
             for k, n in enumerate((high, mid, low, mid, high, low + 12)):
-                t.play("box", n + 12, bar, k * 0.5, 1, 0.36)
+                t.play("box", n, bar, k * 0.5, 1, 0.36)
         elif name == "tuba":
             t.play("tuba", root if root >= 40 else root + 12, bar, 0, 0.8, 0.55)
             if bar % 2:
@@ -319,24 +448,36 @@ def card_track(name):
 
 CARD_TRACKS = ["pan", "chime", "pizzicato", "bassoon", "harp", "kazoo", "cans", "flute", "march", "music_box",
     "tuba", "anvil", "rubber", "theremin", "marimba"]
-LONG = {"base": base, "goofy": goofy, "dark": dark}
-CUT = {"base": 2600, "goofy": 2600, "dark": 1100}
+LONG = {"stand": stand, "stand_tune": stand_tune, "garage": garage, "garage_tune": garage_tune,
+    "greenhouse": greenhouse, "greenhouse_tune": greenhouse_tune, "boss": boss, "boss_tune": boss_tune, "dark": dark}
+# Au-dessus de cette fréquence, tout est adouci.
+CUT = {"stand": 1300, "stand_tune": 1200, "garage": 1900, "garage_tune": 1800, "greenhouse": 2000, "greenhouse_tune": 1700,
+    "boss": 2600, "boss_tune": 2000, "dark": 1100}
 # Niveau moyen voulu, sans dépasser PEAK : une nappe et un tambour s'entendent autant.
-LOUD = {"base": 0.085, "goofy": 0.06, "dark": 0.085}
+LOUD = {"stand": 0.062, "stand_tune": 0.044, "garage": 0.08, "garage_tune": 0.05, "greenhouse": 0.075, "greenhouse_tune": 0.05,
+    "boss": 0.12, "boss_tune": 0.075, "dark": 0.08}
 PEAK = 0.5
+# Le début du jeu passe deux fois dans le filtre : aucun son pointu.
+VELVET = ("stand", "stand_tune")
+SQUASH = {"boss": 0.45, "garage": 0.3}
 
 
 def make(name, folder):
     samples = LONG[name]() if name in LONG else card_track(name)
     # Deux tours de filtre pour que la boucle se referme sans clic.
-    k, a = 1 - math.exp(-TAU * CUT.get(name, 2800) / RATE), 0.0
+    k, a, b = 1 - math.exp(-TAU * CUT.get(name, 2200) / RATE), 0.0, 0.0
     for v in samples[-4000:]:
         a += k * (v - a)
+        b += k * (a - b)
     out = []
     for v in samples:
         a += k * (v - a)
-        out.append(a)
+        b += k * (a - b)
+        out.append(b if name in VELVET else a)
     rms = math.sqrt(sum(v * v for v in out) / len(out))
+    if name in SQUASH:  # les coups de tambour sont arrondis : tout le reste s'entend mieux
+        out = [math.tanh(v * SQUASH[name] / rms) for v in out]
+        rms = math.sqrt(sum(v * v for v in out) / len(out))
     volume = 32000 * min(LOUD.get(name, 0.042) / rms, PEAK / max(abs(v) for v in out))
     with wave.open(os.path.join(folder, name + ".wav"), "wb") as f:
         f.setnchannels(1)

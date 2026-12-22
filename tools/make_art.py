@@ -497,6 +497,27 @@ def mower():
 # --- Cadres (face et dos des cartes, 320 × 450) --------------------------------------
 
 
+@art("clingy_brother")
+def clingy_brother():
+    j, tear = "#f2a53a", "#8fd4ee"
+    drops = "".join(P("M%d %dq-6 9 0 13q6 -4 0 -13Z" % (x, y), tear, 3) for x, y in ((92, 84), (78, 104), (208, 84), (222, 104), (98, 118), (202, 118)))
+    return scene("#f7c9a0", "#f09a8a", "#b06a4a", "dots") + shadow(150, 178, 54) + legs(150, 154, 13, 18, "#4f7fb0", "#fff") \
+        + P("M122 112H178L186 160H114Z", j) + P("M116 146H184", w=5) + P("M140 112L150 124L160 112", "#fff3d6", 3.5) + arm("M178 122Q206 120 212 98", j) + C(213, 92, 9, SKIN2) + arm("M122 122Q94 124 88 144", j) + C(86, 148, 9, SKIN2) \
+        + G(E(0, 0, 11, 13, "#c98a4a", 3.5) + C(-8, -12, 5, "#c98a4a", 3) + C(8, -12, 5, "#c98a4a", 3) + C(-4, -2, 2, INK, 0) + C(4, -2, 2, INK, 0) + P("M-6 12V24M6 12V24", w=6), (82, 160), 12, (0, 0)) \
+        + E(150, 80, 42, 37, SKIN) + C(110, 86, 9, SKIN) + C(190, 86, 9, SKIN) + P("M118 62Q124 36 150 38Q180 38 182 64Q168 52 150 56Q132 52 118 62Z", "#7a4a2a") + P("M150 40Q146 24 156 18", w=6) \
+        + eyes(150, 78, 16, 11, (0, -2)) + P("M124 62L138 68M176 62L162 68", w=4.5) + E(150, 101, 17, 11, "#7a2f2f") + P("M139 97H161", w=4, color="#fff") + E(150, 107, 8, 4, "#e2706a", 0) + C(150, 90, 5, "#ef9a80", 3) + drops
+
+
+@art("chatty_mushroom")
+def chatty_mushroom():
+    r = "#c8443c"
+    talk = "".join(P("M%d %dh%d" % (x, y, w), w=4, color="#ffffff") for x, y, w in ((222, 58, 34), (226, 72, 46), (222, 86, 26)))
+    small = G(E(0, 14, 9, 13, "#f3e6c8", 3.5) + P("M-20 6Q-18 -14 0 -14T20 6Z", r, 3.5) + C(-6, -4, 3, "#fff", 0) + C(-3, 14, 1.8, INK, 0) + C(4, 14, 1.8, INK, 0), (72, 146), -8, (0, 0))
+    return greenhouse("#d8e6b8", "#8fae72", seed=37) + shadow(146, 178, 56) + talk + small \
+        + P("M116 104Q110 160 122 174H172Q184 160 176 104Z", "#f3e6c8") + P("M70 100Q72 30 146 28Q222 30 224 100Q146 122 70 100Z", r) + E(112, 62, 14, 11, "#fff8e6", 3) + E(160, 48, 12, 9, "#fff8e6", 3) + E(194, 78, 13, 10, "#fff8e6", 3) + E(92, 90, 8, 6, "#fff8e6", 3) \
+        + eyes(146, 124, 15, 11, (3, -1)) + E(150, 150, 14, 11, "#7a2f2f") + E(150, 156, 8, 5, "#e2706a", 0) + C(118, 142, 6, "#f0a890", 0) + C(176, 142, 6, "#f0a890", 0) + P("M80 104Q146 124 214 104", w=3)
+
+
 # --- La serre (zone 3) -------------------------------------------------------------
 
 def leaves(seed=3, color="#3f7a45"):
@@ -630,8 +651,8 @@ def frame(paper, paper2, border, line, seed, cracked=False, patches=False):
     return s
 
 
-def back(base, dark, gold):
-    """Dos : la porte du garage entrouverte, avec un œil dans le noir."""
+def back(base, dark, gold, eye=True):
+    """Dos : la porte du garage entrouverte, avec un œil dans le noir (les piles : le nombre de cartes)."""
     s = '<rect width="320" height="450" fill="%s"/><rect x="14" y="14" width="292" height="422" rx="14" fill="%s"/>' % (dark, base)
     for i in range(-12, 24):
         s += '<path d="M%d 14L%d 436" stroke="%s" stroke-width="5" opacity="0.28"/><path d="M%d 14L%d 436" stroke="%s" stroke-width="5" opacity="0.28"/>' % (i * 30, i * 30 + 240, dark, i * 30, i * 30 - 240, dark)
@@ -641,7 +662,8 @@ def back(base, dark, gold):
     s += '<rect x="90" y="172" width="140" height="150" fill="#08060a"/>'
     for y in (172, 190, 208):
         s += '<rect x="90" y="%d" width="140" height="15" rx="2" fill="%s"/>' % (y, gold)
-    s += '<ellipse cx="160" cy="268" rx="42" ry="25" fill="#fff6d8"/><circle cx="160" cy="268" r="18" fill="%s"/><circle cx="160" cy="268" r="9" fill="#08060a"/><circle cx="153" cy="261" r="4.5" fill="#fff"/>' % base
+    if eye:
+        s += '<ellipse cx="160" cy="268" rx="42" ry="25" fill="#fff6d8"/><circle cx="160" cy="268" r="18" fill="%s"/><circle cx="160" cy="268" r="9" fill="#08060a"/><circle cx="153" cy="261" r="4.5" fill="#fff"/>' % base
     for y in (58, 392):
         s += '<path d="M160 %dl9 -17 9 17 -9 17zM142 %dl9 -11 9 11 -9 11zM178 %dl9 -11 9 11 -9 11z" transform="translate(-9 0)" fill="%s"/>' % (y, y, y, gold)
     return s
@@ -657,6 +679,9 @@ FRAMES = {
     "back": lambda: back("#2f6f73", "#173a42", "#e6b75a"),
     "back_enemy": lambda: back("#7d2430", "#3c0f1a", "#d8a05a"),
     "back_trash": lambda: back("#6d7355", "#343828", "#b9b98a"),
+    "pile": lambda: back("#2f6f73", "#173a42", "#e6b75a", False),
+    "pile_discard": lambda: back("#7a5a4a", "#3a2620", "#cfa06a", False),
+    "pile_trash": lambda: back("#6d7355", "#343828", "#b9b98a", False),
 }
 
 

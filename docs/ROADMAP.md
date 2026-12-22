@@ -103,6 +103,17 @@ Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur dé
 - [x] **Zone 3, la serre** : terre fertile, 3 ennemis, 6 cartes de boutique, Naine de jardin, plante géante.
 - [ ] Après test de Mathis : régler la difficulté de la zone 3, réécrire les dialogues, choisir le nom sur la pancarte.
 
+## Étape 6 septies — Retours de Mathis après la 6e partie
+
+- [x] Rancunier : ne renvoie rien s'il meurt. Nouveau sigil **Pleurnichard** et deux cartes (Petit frère collant, Champignon bavard).
+- [x] Mécano furieux, voiture et zone 3 plus durs.
+- [x] Fenêtre du deck, nombre de cartes peint sur les piles.
+- [x] Annonces en bas de l'écran ; passages animés entre les zones.
+- [x] Décors vivants, lumières de progression dans le décor, une balance par zone.
+- [x] Carton des cartes planquées (mis à jour au bon moment), soins et Pleurnichard animés.
+- [x] Début plus doux, une musique par zone, une musique de boss.
+- [ ] Après test de Mathis : régler la difficulté et le volume des musiques.
+
 ## Conseils
 
 - Si Claude Code te demande de choisir, réponds avec ce que dit GAME_DESIGN.md ; en cas de doute, demande-moi à moi (ou à lui de te poser la question).
