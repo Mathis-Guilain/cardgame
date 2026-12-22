@@ -35,6 +35,10 @@ var _tween: Tween
 ## Paupières (cachées sauf pendant un clin d'œil) et mâchoire (s'ouvre quand il parle).
 var _lids: Array[MeshInstance3D] = []
 var _jaw: Node3D
+## Le disque de la platine géante (zone 6), qui tourne sans arrêt.
+var _record: Node3D
+## Vrai pendant que la projection brûle.
+var _burning: bool = false
 var _time: float = 0.0
 var _talk_left: float = 0.0
 
@@ -46,6 +50,8 @@ func arrive(new_look: StringName) -> void:
 		_body.queue_free()
 	_lids.clear()
 	_jaw = null
+	_record = null
+	_burning = false
 	look = new_look
 	_body = Node3D.new()
 	add_child(_body)
@@ -111,6 +117,26 @@ func arrive(new_look: StringName) -> void:
 		_jaw = chin
 	elif look == &"mirror":
 		_build_mirror()
+	elif look == &"rocking_horse":
+		_build_horse(_body)
+	elif look == &"picture_book":
+		_build_book(_body)
+	elif look == &"magic_lantern":
+		_build_lantern()
+	elif look == &"horse_and_book":
+		_build_horse(_body)
+		var book := Node3D.new()
+		book.scale = Vector3.ONE * 0.48
+		book.position = Vector3(1.12, 0.02, 0.35)
+		_body.add_child(book)
+		var muzzle: Node3D = _jaw
+		_build_book(book)
+		_jaw = muzzle
+	elif look == &"turntable":
+		_build_turntable()
+	elif look == &"projection":
+		_build_person(&"old_man")
+		_project()
 	Props.ink(_body, INK)
 	visible = _body.get_child_count() > 0
 	if instant or not visible:
@@ -129,6 +155,23 @@ func leave() -> void:
 	_tween = create_tween()
 	_tween.tween_property(_body, "position", Vector3(0, -0.4, -4.0), Tempo.of(0.7)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	_tween.tween_callback(func() -> void: visible = false)
+
+
+## La projection brûle : elle s'étire en un trait de lumière, et il n'y a plus personne.
+func burn(duration: float) -> void:
+	_stop()
+	if instant or not visible:
+		visible = false
+		return
+	_burning = true
+	_tween = create_tween().set_parallel(true)
+	for node: Node in _body.find_children("*", "MeshInstance3D", true, false):
+		var paint := (node as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+		if paint != null:
+			_tween.tween_property(paint, "emission", Color(1.0, 0.85, 0.55), duration * 0.5)
+			_tween.tween_property(paint, "emission_energy_multiplier", 4.0, duration * 0.5)
+	_tween.tween_property(_body, "scale", Vector3(0.01, 1.5, 0.01), duration * 0.4).set_delay(duration * 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_tween.chain().tween_callback(func() -> void: visible = false)
 
 
 ## Petits hochements pendant qu'il parle.
@@ -157,6 +200,12 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	_talk_left = maxf(_talk_left - delta, 0.0)
+	if _record != null:
+		_record.rotation.y -= delta * (5.0 if _talk_left > 0.0 else 1.6)
+	if _burning:
+		return
+	if look == &"projection":  # une image qui saute
+		_body.position.x = 0.025 * sin(_time * 40.0) if fmod(_time, 2.3) < 0.16 else 0.0
 	_body.scale.y = 1.0 + 0.007 * sin(_time * 1.9)
 	_body.rotation.z = 0.07 * sin(_time * 2.7) if look == &"spinning_top" else 0.0  # elle ne sait pas rester droite
 	var blink: bool = fmod(_time, 3.7) < 0.13
@@ -1042,6 +1091,186 @@ func _build_mirror() -> void:
 		for i: int in 3:
 			_ball(_body, Vector3(side * 0.83 + (i - 1) * 0.1, 0.07, 0.88), Vector3(0.05, 0.06, 0.08), gold.lightened(0.08))
 			_cone(_body, Vector3(side * 0.83 + (i - 1) * 0.1, 0.05, 0.98), 0.025, 0.08, DARK).rotation.x = PI / 2.0
+
+
+# --- Les objets de la salle des souvenirs ----------------------------------------------
+
+## Un cheval à bascule, vu de face : une longue tête, une crinière et des arceaux rouges.
+func _build_horse(parent: Node3D) -> void:
+	var coat := Color(0.94, 0.85, 0.72)
+	var mane := Color(0.45, 0.26, 0.18)
+	var red := Color(0.76, 0.2, 0.17)
+	var gold := Color(0.86, 0.66, 0.3)
+	_ball(parent, Vector3(0, 0.72, -0.5), Vector3(0.52, 0.5, 0.75), coat)
+	_ball(parent, Vector3(0, 0.98, -0.45), Vector3(0.4, 0.28, 0.4), Color(0.2, 0.46, 0.5))
+	_limb(parent, Vector3(0, 0.85, -0.1), Vector3(0, 1.5, 0.1), 0.27, coat)
+	for side: float in [-1.0, 1.0]:
+		_limb(parent, Vector3(side * 0.3, 0.6, -0.1), Vector3(side * 0.52, 0.12, 0.45), 0.1, coat)
+		_ball(parent, Vector3(side * 0.53, 0.1, 0.5), Vector3(0.13, 0.1, 0.16), mane)
+		var before := Vector3(side * 0.56, 0.32, 0.95)
+		for i: int in 6:  # l'arceau
+			var next := Vector3(side * 0.56, 0.02 + 0.045 * (i - 1.5) * (i - 1.5) * 0.5, 0.95 - 0.3 * (i + 1))
+			_limb(parent, before, next, 0.055, red)
+			before = next
+	_limb(parent, Vector3(-0.56, 0.12, 0.72), Vector3(0.56, 0.12, 0.72), 0.04, red)
+	var head := Vector3(0, 1.72, 0.12)
+	_ball(parent, head, Vector3(0.37, 0.42, 0.36), coat)
+	_ball(parent, head + Vector3(0, -0.36, 0.2), Vector3(0.27, 0.36, 0.28), coat)
+	_ball(parent, head + Vector3(0, -0.56, 0.27), Vector3(0.28, 0.2, 0.24), coat.lerp(Color(0.95, 0.6, 0.5), 0.35))
+	for side: float in [-1.0, 1.0]:
+		_flat(_ball(parent, head + Vector3(side * 0.11, -0.52, 0.5), Vector3(0.04, 0.055, 0.02), DARK))
+		_cone(parent, head + Vector3(side * 0.24, 0.48, 0), 0.11, 0.34, coat).rotation.z = -side * 0.25
+		_limb(parent, head + Vector3(side * 0.28, -0.44, 0.3), head + Vector3(side * 0.42, 0.02, 0.0), 0.022, red)
+		_ball(parent, head + Vector3(side * 0.29, -0.44, 0.3), Vector3.ONE * 0.055, gold)
+	_limb(parent, head + Vector3(-0.29, -0.4, 0.33), head + Vector3(0.29, -0.4, 0.33), 0.022, red)
+	for i: int in 9:  # la crinière
+		_ball(parent, head + Vector3(0.12 * sin(i * 2.2), 0.46 - 0.1 * i, 0.2 - 0.09 * i), Vector3(0.17, 0.16, 0.15), mane.lightened(0.05 * (i % 2)))
+	_eyes(parent, head + Vector3(0, 0.08, 0.27), 0.17, 0.125, Color(0.35, 0.5, 0.3), coat, 0.0)
+	_animal_brows(parent, head + Vector3(0, 0.27, 0.3), 0.17, mane, 0.25)
+	_jaw = Node3D.new()
+	parent.add_child(_jaw)
+	_flat(_ball(_jaw, head + Vector3(0, -0.68, 0.42), Vector3(0.15, 0.045, 0.06), Color(0.4, 0.12, 0.12)))
+	for i: int in 4:  # toutes ses dents
+		_flat(_box(_jaw, head + Vector3(-0.09 + 0.06 * i, -0.665, 0.475), Vector3(0.052, 0.06, 0.02), CREAM))
+
+
+## Un livre d'images ouvert, debout : un œil par page, et un marque-page en guise de langue.
+func _build_book(parent: Node3D) -> void:
+	var cover := Color(0.2, 0.42, 0.56)
+	var paper := Color(0.98, 0.93, 0.8)
+	for side: float in [-1.0, 1.0]:
+		var leaf := Node3D.new()
+		leaf.position = Vector3(0, 1.14, 0)
+		leaf.rotation = Vector3(-0.12, -side * 0.34, 0)
+		parent.add_child(leaf)
+		_box(leaf, Vector3(side * 0.6, 0, -0.08), Vector3(1.24, 1.72, 0.08), cover)
+		for i: int in 3:  # les pages
+			_box(leaf, Vector3(side * (0.56 - 0.015 * i), 0, -0.02 + 0.03 * i), Vector3(1.12 - 0.03 * i, 1.6 - 0.03 * i, 0.03), paper.darkened(0.06 * (2 - i)))
+		var top: float = 0.072
+		if side < 0.0:  # une montagne et un soleil
+			for k: int in 3:
+				var hill: MeshInstance3D = _flat(_cone(leaf, Vector3(-0.85 + 0.27 * k, -0.42 + 0.05 * (k % 2), top), 0.2, 0.34 + 0.1 * (k % 2), Color(0.5, 0.72, 0.45).darkened(0.1 * k)))
+				hill.scale.z = 0.05
+			_flat(_ball(leaf, Vector3(-0.92, 0.6, top), Vector3(0.1, 0.1, 0.01), Color(0.97, 0.75, 0.3)))
+		else:  # une petite maison
+			_flat(_box(leaf, Vector3(0.62, -0.46, top), Vector3(0.34, 0.26, 0.012), Color(0.9, 0.56, 0.44)))
+			var gable: MeshInstance3D = _flat(_cone(leaf, Vector3(0.62, -0.24, top), 0.25, 0.2, Color(0.6, 0.24, 0.24)))
+			gable.scale.z = 0.05
+			_flat(_box(leaf, Vector3(0.62, -0.51, top + 0.008), Vector3(0.08, 0.16, 0.01), Color(0.4, 0.2, 0.18)))
+		for k: int in 2:
+			_flat(_box(leaf, Vector3(side * 0.56, -0.68 - 0.07 * k, top), Vector3(0.8 - 0.2 * k, 0.022, 0.008), Color(0.6, 0.5, 0.4)))
+		for k: int in 4:  # ses doigts tiennent la table
+			_ball(parent, Vector3(side * (0.62 + 0.11 * k), 0.08, 0.72), Vector3(0.05, 0.06, 0.12), cover.lightened(0.1))
+		_limb(parent, Vector3(side * 0.95, 0.5, 0.1), Vector3(side * 0.8, 0.1, 0.62), 0.06, cover)
+	_limb(parent, Vector3(0, 0.3, -0.1), Vector3(0, 2.0, -0.18), 0.09, cover.darkened(0.2))
+	_eyes(parent, Vector3(0, 1.45, 0.16), 0.36, 0.19, Color(0.6, 0.35, 0.2), paper, 0.1)
+	_animal_brows(parent, Vector3(0, 1.78, 0.2), 0.38, Color(0.25, 0.15, 0.12), 0.3)
+	_jaw = Node3D.new()
+	parent.add_child(_jaw)
+	for i: int in 9:
+		var t: float = (i - 4) / 4.0
+		_flat(_ball(_jaw, Vector3(t * 0.4, 0.98 + 0.12 * t * t, 0.12 + 0.13 * absf(t)), Vector3(0.06, 0.035, 0.03), Color(0.45, 0.12, 0.14)))
+	_box(_jaw, Vector3(0.04, 0.74, 0.16), Vector3(0.17, 0.46, 0.02), Color(0.82, 0.22, 0.24)).rotation.z = 0.08
+
+
+## Une lanterne magique : une boîte en laiton, une cheminée, et une lentille en guise de nez.
+func _build_lantern() -> void:
+	var brass := Color(0.78, 0.54, 0.24)
+	var iron := Color(0.33, 0.38, 0.45)
+	_box(_body, Vector3(0, 1.12, -0.12), Vector3(1.3, 1.25, 0.8), brass)
+	_box(_body, Vector3(0, 1.12, 0.27), Vector3(1.12, 1.07, 0.04), brass.darkened(0.25))
+	for side: float in [-1.0, 1.0]:
+		_box(_body, Vector3(0, 1.12 + side * 0.64, -0.12), Vector3(1.42, 0.1, 0.92), iron)
+		for up: float in [-1.0, 1.0]:
+			_ball(_body, Vector3(side * 0.58, 1.12 + up * 0.52, 0.29), Vector3.ONE * 0.045, Color(0.95, 0.78, 0.42))
+		_limb(_body, Vector3(side * 0.68, 0.85, 0.0), Vector3(side * 0.92, 0.4, 0.4), 0.07, iron)
+		_limb(_body, Vector3(side * 0.92, 0.4, 0.4), Vector3(side * 0.66, 0.1, 0.78), 0.06, iron)
+		for k: int in 3:
+			_ball(_body, Vector3(side * 0.66 + 0.08 * (k - 1), 0.06, 0.88), Vector3(0.045, 0.045, 0.1), iron.lightened(0.1))
+	var roof: MeshInstance3D = _cylinder(_body, Vector3(0, 1.98, -0.12), 0.62, 0.34, iron)
+	(roof.mesh as CylinderMesh).top_radius = 0.26
+	_cylinder(_body, Vector3(0, 2.28, -0.12), 0.2, 0.4, iron.darkened(0.15))
+	_ring(_body, Vector3(0, 2.46, -0.12), 0.17, 0.25, brass)
+	for i: int in 3:  # la fumée
+		_flat(_ball(_body, Vector3(0.08 * sin(i * 2.0), 2.62 + 0.17 * i, -0.12), Vector3.ONE * (0.09 + 0.035 * i), Color(0.72, 0.68, 0.74)))
+	# La lentille : elle éclaire tout droit devant elle.
+	_cylinder(_body, Vector3(0, 1.14, 0.44), 0.2, 0.36, iron).rotation.x = PI / 2.0
+	_ring(_body, Vector3(0, 1.14, 0.62), 0.16, 0.24, Color(0.92, 0.72, 0.36)).rotation.x = PI / 2.0
+	var lens: MeshInstance3D = _flat(_ball(_body, Vector3(0, 1.14, 0.62), Vector3(0.17, 0.17, 0.06), Color(1.0, 0.94, 0.75)))
+	var shine := lens.mesh.surface_get_material(0) as StandardMaterial3D
+	shine.emission_enabled = true
+	shine.emission = Color(1.0, 0.88, 0.6)
+	shine.emission_energy_multiplier = 1.8
+	Props.light(_body, Vector3(0, 1.14, 0.95), Color(1.0, 0.86, 0.6), 0.7, 2.4)
+	_eyes(_body, Vector3(0, 1.47, 0.31), 0.32, 0.17, Color(0.3, 0.45, 0.65), brass, 0.22)
+	_animal_brows(_body, Vector3(0, 1.7, 0.33), 0.32, Color(0.2, 0.13, 0.1), -0.2)
+	_beak_mouth(_body, Vector3(0, 0.66, 0.31), 0.36, 1.6, Color(0.25, 0.1, 0.08))
+
+
+## La platine géante : un disque qui tourne, un bras qui se lève tout seul, et un pavillon
+## au fond duquel quelque chose regarde.
+func _build_turntable() -> void:
+	var walnut := Color(0.43, 0.25, 0.17)
+	var gold := Color(0.85, 0.64, 0.28)
+	var vinyl := Color(0.08, 0.06, 0.09)
+	_box(_body, Vector3(0, 0.36, -0.1), Vector3(2.5, 0.62, 1.3), walnut)
+	_box(_body, Vector3(0, 0.36, 0.56), Vector3(2.2, 0.38, 0.04), walnut.darkened(0.3))
+	for side: float in [-1.0, 1.0]:
+		_box(_body, Vector3(0, 0.36 + side * 0.31, -0.1), Vector3(2.62, 0.07, 1.42), gold)
+		_ball(_body, Vector3(side * 0.95, 0.36, 0.6), Vector3(0.1, 0.1, 0.07), gold)
+		_box(_body, Vector3(side * 1.15, 0.04, 0.5), Vector3(0.24, 0.12, 0.24), walnut.darkened(0.3))
+	for i: int in 5:  # la grille du haut-parleur
+		_flat(_box(_body, Vector3(-0.4 + 0.2 * i, 0.36, 0.59), Vector3(0.07, 0.24, 0.02), gold.darkened(0.35)))
+	_record = Node3D.new()
+	_record.position = Vector3(0, 0.98, -0.12)
+	var tilt := Node3D.new()  # penché vers le joueur
+	tilt.rotation.x = 0.2
+	_body.add_child(tilt)
+	tilt.add_child(_record)
+	_cylinder(_record, Vector3.ZERO, 0.86, 0.06, vinyl)
+	for i: int in 4:
+		_flat(_ring(_record, Vector3(0, 0.03, 0), 0.44 + 0.11 * i, 0.455 + 0.11 * i, Color(0.27, 0.24, 0.3)))
+	_cylinder(_record, Vector3(0, 0.02, 0), 0.36, 0.05, Color(0.8, 0.24, 0.2))
+	_flat(_box(_record, Vector3(0.2, 0.05, 0), Vector3(0.2, 0.01, 0.05), CREAM))
+	_ball(_record, Vector3(0, 0.05, 0), Vector3.ONE * 0.05, gold)
+	# Le pavillon, au-dessus, ouvert vers le joueur.
+	_limb(_body, Vector3(0.95, 0.65, -0.55), Vector3(0.8, 1.25, -0.85), 0.09, gold)
+	_limb(_body, Vector3(0.8, 1.25, -0.85), Vector3(0.1, 1.75, -0.75), 0.13, gold)
+	var middle := Vector3(0, 1.82, -0.3)
+	var horn: MeshInstance3D = _cylinder(_body, middle + Vector3(0, 0, -0.1), 0.16, 0.75, gold)
+	(horn.mesh as CylinderMesh).top_radius = 0.92
+	horn.rotation.x = PI / 2.0
+	for i: int in 12:  # le bord en pétales
+		var angle: float = TAU * i / 12.0
+		_ball(_body, middle + Vector3(cos(angle) * 0.93, sin(angle) * 0.93, 0.28), Vector3(0.26, 0.26, 0.09), gold.lightened(0.1 * (i % 2)))
+	for i: int in 3:  # au fond, c'est noir
+		_flat(_ball(_body, middle + Vector3(0, 0, 0.28 + 0.03 * i), Vector3(0.86 - 0.17 * i, 0.86 - 0.17 * i, 0.09), Color(0.45, 0.28, 0.14).darkened(0.35 + 0.28 * i)))
+	_eyes(_body, middle + Vector3(0, 0.2, 0.45), 0.27, 0.16, Color(0.75, 0.15, 0.12), Color(0.3, 0.18, 0.1), 0.28)
+	_animal_brows(_body, middle + Vector3(0, 0.44, 0.47), 0.27, gold, 0.35)
+	_jaw = Node3D.new()
+	_body.add_child(_jaw)
+	_flat(_ball(_jaw, middle + Vector3(0, -0.3, 0.45), Vector3(0.36, 0.13, 0.03), Color(0.04, 0.02, 0.03)))
+	for i: int in 6:  # des dents : les touches d'un piano
+		_flat(_box(_jaw, middle + Vector3(-0.225 + 0.09 * i, -0.245, 0.48), Vector3(0.075, 0.1, 0.02), CREAM))
+	# Le bras, posé sur le disque comme une main.
+	_ball(_body, Vector3(-1.02, 0.84, -0.4), Vector3(0.14, 0.14, 0.14), gold)
+	_limb(_body, Vector3(-1.02, 0.94, -0.4), Vector3(-0.9, 1.15, 0.3), 0.045, gold)
+	_limb(_body, Vector3(-0.9, 1.15, 0.3), Vector3(-0.55, 0.96, 0.42), 0.04, gold)
+	_box(_body, Vector3(-0.53, 0.93, 0.44), Vector3(0.12, 0.09, 0.2), Color(0.85, 0.83, 0.86))
+
+
+## Passe tout le personnage dans la lumière d'un vieux film.
+func _project() -> void:
+	for node: Node in _body.find_children("*", "MeshInstance3D", true, false):
+		var paint := (node as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+		if paint == null:
+			continue
+		var tone: Color = Color(0.16, 0.08, 0.05).lerp(Color(1.0, 0.86, 0.6), clampf(paint.albedo_color.get_luminance() * 1.25 + 0.05, 0.0, 1.0))
+		paint.albedo_color = tone.darkened(0.45)
+		paint.emission_enabled = true
+		paint.emission = tone
+		paint.emission_energy_multiplier = 0.55
+	Props.light(_body, Vector3(0, 1.5, 0.9), Color(1.0, 0.82, 0.55), 1.3, 3.2)
 
 
 func _animal_brows(parent: Node3D, center: Vector3, gap: float, color: Color, tilt: float) -> void:

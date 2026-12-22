@@ -619,6 +619,17 @@ func move_to(target: Vector3, yaw: float = 0.0, duration: float = 0.35) -> Tween
 	return tween
 
 
+## La carte passe au-dessus des autres jusqu'à `target` (la dernière du disque tournant).
+func fly_over(target: Vector3, height: float, duration: float) -> void:
+	if instant:
+		position = target
+		return
+	var top: Vector3 = (position + target) / 2.0 + Vector3(0, height, 0)
+	var tween: Tween = _tween()
+	tween.tween_property(self, "position", top, duration * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, "position", target, duration * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+
 ## La carte tombe du ciel sur sa place actuelle, en tournoyant ; `on_impact` est
 ## appelé quand elle touche la table.
 func drop_from(height: float, on_impact: Callable) -> void:

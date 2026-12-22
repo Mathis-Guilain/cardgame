@@ -6,7 +6,7 @@ Usage, depuis le dossier du projet :
 
 Des valses bancales en la mineur, à 100 à la noire. Toutes les pistes ont la même grille
 d'accords (16 mesures) et jouent en même temps, au même endroit :
-  - pour chaque décor (stand, garage, greenhouse, cold_room, attic) et pour les boss (boss), 2 pistes longues
+  - pour chaque décor (stand, garage, greenhouse, cold_room, attic, memories) et pour les boss (boss), 2 pistes longues
     (64 mesures) : l'accompagnement (<nom>) et la mélodie (<nom>_tune) ;
   - dark : le malaise, qui s'ajoute quand l'histoire s'assombrit ;
   - une piste de 16 mesures par instrument de carte (CardData.instrument).
@@ -67,6 +67,11 @@ FROST = [
 DUST = [
     "E5:1 C5:1 A4:1", "E5:1 C5:1 A4:1", "D5:1.5 C5:.5 A4:1", "A4:3", "B4:1 G#4:1 E4:1", "B4:1 G#4:1 E4:1", "C5:1 B4:1 A4:1", "-:3",
     "F4:1 A4:1 C5:1", "E5:2 C5:1", "D5:1 A4:1 F4:1", "A4:2 -:1", "Bb4:1 D5:1 F5:1", "E5:1.5 D5:.5 B4:1", "A4:3", "-:3",
+]
+# Salle des souvenirs : une berceuse au piano d'enfant, avec des trous là où le film saute.
+REEL = [
+    "A4:2 C5:1", "E5:3", "D5:1 C5:1 B4:1", "A4:3", "B4:2 E4:1", "G#4:3", "A4:1.5 B4:.5 C5:1", "-:3",
+    "C5:2 A4:1", "F4:3", "D5:2 A4:1", "F5:2 E5:1", "D5:1 Bb4:1 F4:1", "E4:2 G#4:1", "A4:3", "-:3",
 ]
 # Boss : des cuivres graves, toujours sur le temps.
 HEAVY = [
@@ -394,6 +399,40 @@ def attic_tune():
     return t.data
 
 
+def memories():
+    """Le petit cinéma : un projecteur qui cliquette, un piano mécanique fatigué qui pleure un
+    peu (deux notes presque justes), un violoncelle loin derrière."""
+    t = Track(GRID * SECTIONS, 14)
+    click = layer((slide(900, 640, 0.018, 160, (1, 0.4)), 0.6), (hiss(0.016, 700, 2600, 200, 15), 0.5))
+    for bar, section, root, notes in bars():
+        low, mid, high = notes
+        t.play("bass", root, bar, 0, 2.8, 0.5)
+        for beat, n in ((1, mid), (2, high)):
+            if (bar * 3 + beat) % 11 != 7:  # une note manque de temps en temps
+                t.play("box", n, bar, beat, 1.2, 0.2, 0.018)
+                t.play("box", n + 0.13, bar, beat + 0.02, 1.2, 0.12, 0.018)
+        if bar % 2 == 0:
+            t.play("cello", root + 12, bar, 0, 6.0, 0.13)
+            t.play("pad", mid, bar, 0, 6.2, 0.11)
+        for k in range(12):  # la pellicule
+            t.put(click, bar, k * 0.25, 0.1 if k % 4 else 0.17, 0.002)
+        if section == 2 and bar % 4 == 2:
+            t.play("theremin", high + 12, bar, 0, 2.6, 0.05)
+    return t.data
+
+
+def memories_tune():
+    """La berceuse, puis la valse du vide-garage, tout au fond : on s'en souvient mal."""
+    t = Track(GRID * SECTIONS, 15)
+    t.tune(REEL, "vibes", 0, 0.36, shift=-12)
+    t.tune(THEME, "box", GRID, 0.2, shift=-12, short=1.05)
+    t.tune(REEL, "clarinet", 2 * GRID, 0.24, shift=-12, short=1.02)
+    t.tune(REEL, "box", 2 * GRID, 0.14)
+    t.tune(THEME, "cello", 3 * GRID, 0.22, shift=-24, short=1.05)
+    t.tune(THEME, "vibes", 3 * GRID, 0.22, shift=-12)
+    return t.data
+
+
 def boss():
     """Les boss : gros tambours, violoncelles qui scient, cuivres très graves, chœur."""
     t = Track(GRID * SECTIONS, 8)
@@ -534,16 +573,19 @@ CARD_TRACKS = ["pan", "chime", "pizzicato", "bassoon", "harp", "kazoo", "cans", 
 LONG = {"stand": stand, "stand_tune": stand_tune, "garage": garage, "garage_tune": garage_tune,
     "greenhouse": greenhouse, "greenhouse_tune": greenhouse_tune, "cold_room": cold_room, "cold_room_tune": cold_room_tune,
     "attic": attic, "attic_tune": attic_tune,
+    "memories": memories, "memories_tune": memories_tune,
     "boss": boss, "boss_tune": boss_tune, "dark": dark}
 # Au-dessus de cette fréquence, tout est adouci.
 CUT = {"stand": 1300, "stand_tune": 1200, "garage": 1900, "garage_tune": 1800, "greenhouse": 2000, "greenhouse_tune": 1700,
     "cold_room": 1500, "cold_room_tune": 1500,
     "attic": 1500, "attic_tune": 1400,
+    "memories": 1500, "memories_tune": 1400,
     "boss": 2600, "boss_tune": 2000, "dark": 1100}
 # Niveau moyen voulu, sans dépasser PEAK : une nappe et un tambour s'entendent autant.
 LOUD = {"stand": 0.062, "stand_tune": 0.044, "garage": 0.08, "garage_tune": 0.05, "greenhouse": 0.075, "greenhouse_tune": 0.05,
     "cold_room": 0.075, "cold_room_tune": 0.05,
     "attic": 0.07, "attic_tune": 0.05,
+    "memories": 0.065, "memories_tune": 0.05,
     "boss": 0.12, "boss_tune": 0.075, "dark": 0.08}
 PEAK = 0.5
 # Le début du jeu passe deux fois dans le filtre : aucun son pointu.

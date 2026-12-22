@@ -40,6 +40,7 @@ const BELL_POS := Vector3(3.0, 0.0, 2.2)
 const ENEMY_SPAWN := Vector3(0.0, 1.2, -2.6)
 const SCALE_POS := Vector3(-2.4, 0.0, 0.1)
 ## La flèche qui montre à qui c'est de jouer, la bourse et les objets du joueur.
+const DISC_POS := Vector3(1.85, 0.0, -1.78)
 const ARROW_POS := Vector3(2.13, 0.0, 0.0)
 const PURSE_POS := Vector3(-3.15, 0.0, 2.15)
 const ITEMS_POS := Vector3(-3.35, 0.0, 1.35)
@@ -151,6 +152,10 @@ var _soils: Dictionary = { P: [] as Array[Node3D], E: [] as Array[Node3D] }
 var _frosts: Dictionary = { P: [] as Array[Node3D], E: [] as Array[Node3D] }
 ## Écho (zone 5) : les ondes de chaque couloir.
 var _echoes: Array[Node3D] = []
+## Disque tournant (zone 6).
+var _disc: DiscDial
+## Écart entre les cartes qui discutent (plus grand quand il y a quelqu'un à voir derrière).
+var _talk_spacing: float = TALK_SPACING
 
 var run: ZoneRun
 var combat: Combat
@@ -466,6 +471,24 @@ func _ready() -> void:
 		if not args.has("--demo-betrayal"):
 			instant = false
 			_new_combat()
+	elif args.has("--demo-zone6") or args.has("--demo-turntable") or args.has("--demo-sacrifice"):
+		# La salle des souvenirs : premier combat, la platine géante, ou la scène du Sergent.
+		var fifth := load("res://data/zones/zone_5.tres") as ZoneData
+		run.deck.append_array([ZONE_1.reward_card, ZONE_1.next_zone.ally_card, fifth.ally_card])
+		_new_run(fifth.next_zone, run.deck, 14, fifth.boss_choice_cards.slice(0, 2))
+		if not args.has("--demo-zone6"):
+			run.encounter_index = run.zone.encounters.size()
+		if args.has("--demo-sacrifice"):
+			_new_combat()
+			combat.board.balance.add_player_damage(Balance.WIN_GAP)
+			combat._check_end()
+			_run_queue()
+			_on_continue_pressed()
+			instant = false
+			_on_boss_card_clicked(_chest_cards[0])
+		else:
+			instant = false
+			_new_combat()
 	elif args.has("--demo-ally") or args.has("--demo-choice"):
 		# Zone 2 : on gagne d'office le combat 4 (Sergent Boulon) ou la voiture (choix d'une carte).
 		run.deck.append(ZONE_1.reward_card)
@@ -757,6 +780,10 @@ func load_saved_game() -> bool:
 			_play_betrayal()
 		ZoneRun.Stage.FAREWELL:
 			_play_farewell()
+		ZoneRun.Stage.PROJECTION:
+			_play_projection()
+		ZoneRun.Stage.SACRIFICE:
+			_play_sacrifice()
 		ZoneRun.Stage.BOSS_CHOICE:
 			_open_boss_choice()
 		ZoneRun.Stage.ZONE_DONE:
@@ -811,15 +838,20 @@ func _new_combat() -> void:
 	_candies.place = run.zone.place_name()
 	_candies.teeth = run.zone.currency_name == "dents"
 	_candies.fingers = run.zone.currency_name == "doigts"
+	_candies.eyes = run.zone.currency_name == "yeux"
 	_room.set_focus(0.0, 0.5)
 	_arrow.point_to(P)
-	_figure.arrive(run.current_enemy().look)
+	if not (run.on_projection and _figure.visible and _figure.look == run.current_enemy().look):
+		_figure.arrive(run.current_enemy().look)
+	if run.on_projection:
+		_set_room_light(true)  # il n'y a plus que la lumière du film
 	var started: Combat = combat
 	for side: int in [P, E]:
 		for frost: Node3D in _frosts[side]:
 			frost.visible = false
 	for echo: Node3D in _echoes:
 		echo.visible = false
+	_disc.visible = false
 	combat.start()
 	_show_soils()
 	_refresh_music()
@@ -876,6 +908,8 @@ func _encounter_title() -> String:
 	var enemy_name: String = run.current_enemy().opponent_name
 	if run.on_betrayal or run.stage in [ZoneRun.Stage.BETRAYAL, ZoneRun.Stage.FAREWELL]:
 		return run.zone.traitor_plan.opponent_name
+	if run.on_projection or run.stage in [ZoneRun.Stage.PROJECTION, ZoneRun.Stage.SACRIFICE]:
+		return run.zone.projection_plan.opponent_name
 	if run.is_boss_fight():
 		return "Mini-boss : %s" % enemy_name
 	return "Combat %d/%d : %s" % [run.encounter_index + 1, run.zone.encounters.size(), enemy_name]
@@ -892,10 +926,12 @@ func _on_continue_pressed() -> void:
 	var money_before: int = run.money
 	run.finish_combat(combat)
 	_defeat_line = ""
-	if run.stage != ZoneRun.Stage.COMBAT:
+	if run.stage != ZoneRun.Stage.COMBAT and run.stage != ZoneRun.Stage.SACRIFICE:
 		_figure.leave()
-	if not instant and run.combats_won() > lit_before:
-		await _show_progress()
+	if run.combats_won() > lit_before:
+		if not instant:
+			await _show_progress()
+		await _show_memory(run.combats_won())
 	match run.stage:
 		ZoneRun.Stage.COMBAT:
 			if not won and not run.zone.defeat_lines.is_empty():
@@ -913,6 +949,9 @@ func _on_continue_pressed() -> void:
 		ZoneRun.Stage.FAREWELL:
 			_empty_scale()
 			_play_farewell()
+		ZoneRun.Stage.SACRIFICE:
+			_empty_scale()
+			_play_sacrifice()
 		ZoneRun.Stage.ALLY:
 			_collect_money(run.money - money_before)
 			_empty_scale()
@@ -943,6 +982,35 @@ func _show_progress() -> void:
 	glance.tween_interval(Tempo.of(0.8))
 	glance.tween_property(_camera, "transform", _camera_home, Tempo.of(0.55)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	await glance.finished
+	_busy = false
+
+
+## Zone 6 : un nouveau souvenir passe à l'écran, et l'hermine le commente. Un clic passe.
+func _show_memory(won: int) -> void:
+	if won < 1 or won > run.zone.memory_lines.size():
+		return
+	var line: String = run.zone.memory_lines[won - 1]
+	journal.add("Hermine : « %s »" % line)
+	if instant or _room.screen == null:
+		return
+	_busy = true
+	var hold: float = clampf(line.length() * 0.05, 2.4, 4.0)
+	var view: Transform3D = Transform3D(Basis(), Vector3(1.5, 2.1, 0.3)).looking_at(MemoryRoom.SCREEN, Vector3.UP)
+	_speech_tween = create_tween()
+	_speech_tween.tween_property(_camera, "transform", view, Tempo.of(0.7)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_speech_tween.tween_interval(Tempo.of(0.9))
+	_speech_tween.tween_callback(func() -> void:
+		_speech = "Hermine : « %s »" % line
+		_subtitle_label.text = _speech
+		Sounds.talk(&"ermine", Tempo.of(hold * 0.7)))
+	_speech_tween.tween_interval(Tempo.of(hold))
+	_speech_tween.tween_callback(func() -> void:
+		_speech = ""
+		_subtitle_label.text = "")
+	_speech_tween.tween_property(_camera, "transform", _camera_home, Tempo.of(0.6)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_opening = true
+	await _speech_tween.finished
+	_opening = false
 	_busy = false
 
 
@@ -1030,6 +1098,7 @@ func _hide_combat() -> void:
 		node.visible = false
 	for echo: Node3D in _echoes:
 		echo.visible = false
+	_disc.visible = false
 	combat.phase = Combat.Phase.ENDED
 	combat.outcome = Balance.Outcome.PLAYER_WON
 
@@ -1069,6 +1138,104 @@ func _play_farewell() -> void:
 	_dialogue.instant = instant
 	_dialogue.play(run.zone.traitor_won_dialogue if run.betrayal_won else run.zone.traitor_lost_dialogue)
 	_refresh_hud()
+
+
+## Zone 6, après la platine : le vieux monsieur sort de l'écran. On lève les yeux vers lui,
+## il parle, puis le combat écrit d'avance commence.
+func _play_projection() -> void:
+	var current: ZoneRun = run
+	_set_room_light(true)
+	_figure.instant = instant
+	_figure.arrive(run.zone.projection_plan.look)
+	_sfx(&"mutate")
+	_refresh_hud()
+	await _raise_eyes()
+	if run != current or run.stage != ZoneRun.Stage.PROJECTION:
+		return
+	_after_dialogue = func() -> void:
+		_talk_spacing = TALK_SPACING
+		if run.start_projection_fight():
+			if not instant:
+				create_tween().tween_property(_camera, "transform", _camera_home, Tempo.of(0.6)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+			_new_combat()
+	_dialogue.instant = instant
+	_dialogue.play(run.zone.projection_dialogue)
+	_refresh_hud()
+
+
+## Il a pris toutes les cartes : le Sergent parle une dernière fois, et saute.
+func _play_sacrifice() -> void:
+	var current: ZoneRun = run
+	_set_room_light(true)
+	if not _figure.visible:  # partie reprise ici
+		_figure.instant = instant
+		_figure.arrive(run.zone.projection_plan.look)
+	_refresh_hud()
+	_busy = not instant
+	for node: Card3D in _nodes.values():  # les cartes s'arrachent de la table, une par une
+		node.leave_to(FIGURE_POS + Vector3(0, 1.6, 0.4))
+		if not instant:
+			_sfx(&"draw")
+			await get_tree().create_timer(Tempo.of(0.12), false).timeout
+	_nodes.clear()
+	await _raise_eyes()
+	if run != current or run.stage != ZoneRun.Stage.SACRIFICE:
+		return
+	_after_dialogue = _burn_projection
+	_dialogue.instant = instant
+	_dialogue.play(run.zone.sacrifice_dialogue)
+	_refresh_hud()
+
+
+## Il a sauté dans la lumière : le film brûle, et toutes les autres cartes retombent.
+func _burn_projection() -> void:
+	var current: ZoneRun = run
+	_talk_spacing = TALK_SPACING
+	_busy = not instant
+	_refresh_hud()
+	if not instant:
+		await get_tree().create_timer(Tempo.of(0.5), false).timeout
+	_sfx(&"burn")
+	_figure.burn(Tempo.of(1.4))
+	if _room.screen != null:
+		_room.screen.instant = instant
+		_room.screen.burn()
+	if not instant:
+		_shake_table()
+		Effects.sparkle(self, FIGURE_POS + Vector3(0, 1.5, 0.4), Color(1.0, 0.6, 0.25))
+		await get_tree().create_timer(Tempo.of(1.5), false).timeout
+		for i: int in mini(run.deck.size(), 10):  # les cartes libérées
+			if run.deck[i].id == run.zone.hero_card.id:
+				continue
+			_fly_card(run.deck[i], FIGURE_POS + Vector3(randf_range(-0.8, 0.8), 2.2, 0.5), DECK_POS)
+			_sfx(&"place")
+			await get_tree().create_timer(Tempo.of(0.14), false).timeout
+		var sit: Tween = create_tween()
+		sit.tween_property(_camera, "transform", _camera_home, Tempo.of(0.9)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		await sit.finished
+		if run != current:
+			return
+	_busy = false
+	_after_dialogue = func() -> void:
+		if run.end_sacrifice():
+			journal.add("%s a quitté ton deck pour toujours." % run.zone.hero_card.display_name)
+			_play_outro()
+	_dialogue.instant = instant
+	_dialogue.play(run.zone.mourning_dialogue)
+	_refresh_hud()
+
+
+## La caméra se lève vers celui qui est en face, et les cartes qui parlent s'écartent.
+func _raise_eyes() -> void:
+	_talk_spacing = 2.15
+	if instant:
+		return
+	_busy = true
+	var glance: Tween = create_tween()
+	glance.tween_property(_camera, "transform", _look_view(Vector2.ZERO), Tempo.of(1.0)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	glance.tween_interval(Tempo.of(0.4))
+	await glance.finished
+	_busy = false
 
 
 ## Après le mini-boss : les ennemis de la zone sont posés sur la table, le joueur en garde un.
@@ -1112,7 +1279,10 @@ func _on_boss_card_clicked(node: Card3D) -> void:
 	if not instant:
 		await get_tree().create_timer(Tempo.of(1.6), false).timeout
 	_busy = false
-	_play_outro()
+	if run.stage == ZoneRun.Stage.PROJECTION:
+		_play_projection()
+	else:
+		_play_outro()
 
 
 ## Les cartes de la discussion sont au premier plan, et celle qui parle se soulève.
@@ -1120,6 +1290,10 @@ func _on_boss_card_clicked(node: Card3D) -> void:
 func _on_dialogue_line(speaker: String) -> void:
 	var cast: Array[CardData] = _dialogue_cast()
 	var talking: CardData = _card_named(speaker)
+	if talking == null and speaker != "" and _figure.visible and not instant:
+		var time: float = DialoguePanel.reading_time(_dialogue.dialogue.lines[_dialogue.index].text)
+		_figure.talk(time)  # celui d'en face
+		Sounds.talk(_figure.look, time)
 	if talking == null and (_talkers.is_empty() or cast.size() < 2):
 		# Narration : personne n'est encore là, ou la carte seule se repose.
 		for node: Card3D in _talkers:
@@ -1131,7 +1305,7 @@ func _on_dialogue_line(speaker: String) -> void:
 	_talking_card = null
 	for i: int in _talkers.size():
 		var speaking: bool = _talkers[i].card.data == talking
-		var x: float = (i - (_talkers.size() - 1) / 2.0) * TALK_SPACING
+		var x: float = (i - (_talkers.size() - 1) / 2.0) * _talk_spacing
 		var at: Vector3 = Vector3(x, 0, 0) + (TALK_POS if speaking else LISTEN_POS)
 		_talkers[i].talk_at(_camera, at, speaking)
 		_talkers[i].set_highlight(COLOR_SELECTED if speaking else Color.TRANSPARENT)
@@ -1184,7 +1358,9 @@ func _card_named(speaker: String) -> CardData:
 func _dismiss_talkers() -> void:
 	for node: Card3D in _talkers:
 		node.lower()
-		if node != _guest_node:
+		if run.stage == ZoneRun.Stage.SACRIFICE and node.card.data.id == run.zone.hero_card.id:
+			node.leave_to(FIGURE_POS + Vector3(0, 1.5, 0.2))  # il saute dans la lumière
+		elif node != _guest_node:
 			node.leave_to(ENEMY_SPAWN if node.card.data == run.zone.traitor_card and run.zone.traitor_card != null else DECK_POS)
 	_talkers.clear()
 	_talking_card = null
@@ -1213,8 +1389,8 @@ func _show_zone_done() -> void:
 	if run.zone.reward_card != null and run.zone.reward_notice != "":
 		texts.append(run.zone.reward_notice)
 	if run.zone.next_zone == null:
-		texts.append("Derrière le grand miroir, il y a une porte. De la musique passe dessous.")
-		texts.append("La salle des souvenirs n'est pas encore construite : la suite arrive bientôt !")
+		texts.append("Au fond de la salle, une porte blanche s'est ouverte. Derrière, il n'y a pas de couloir. Il n'y a rien.")
+		texts.append("Le vide blanc n'est pas encore construit : la suite arrive bientôt !")
 	_announce(texts, _leave_zone)
 
 
@@ -2303,6 +2479,8 @@ func _connect_engine_signals() -> void:
 	board.card_hatched.connect(_on_card_hatched)
 	combat.echo_announced.connect(_on_echo_announced)
 	board.attack_echoed.connect(_on_attack_echoed)
+	combat.disc_announced.connect(_on_disc_announced)
+	board.lanes_turned.connect(_on_lanes_turned)
 	combat.frost_announced.connect(_on_frost_announced)
 	combat.frost_settled.connect(_on_frost_settled)
 	board.hidden_changed.connect(_on_hidden_changed)
@@ -2322,9 +2500,14 @@ func _connect_engine_signals() -> void:
 
 
 ## Fin du tour adverse : la balance bouge, puis la flèche revient vers le joueur.
-func _on_turn_started(_turn: int) -> void:
+func _on_turn_started(turn: int) -> void:
 	_balance_checkpoint()
 	_queue.append(func() -> float: return _arrow.point_to(P))
+	if combat.disc_period() > 0 and turn > 1:
+		var left: int = combat.turns_before_disc()
+		_queue.append(func() -> float:
+			_disc.show_turns(left)
+			return 0.0)
 
 
 ## Note l'attaque de toutes les cartes du plateau maintenant, et corrige à ce moment de
@@ -2864,6 +3047,34 @@ func _on_echo_announced(lanes: Array[int]) -> void:
 		return 0.5)
 
 
+## Disque tournant : les flèches s'allument, il tourne au prochain tour.
+func _on_disc_announced() -> void:
+	_queue.append(func() -> float:
+		_disc.warn(true)
+		_sfx(&"disc_warning")
+		return 0.25)
+
+
+## Le disque tourne : toutes les cartes glissent en même temps, et celle du bout passe
+## au-dessus des autres pour revenir à gauche.
+func _on_lanes_turned(moves: Array[Dictionary]) -> void:
+	_queue.append(func() -> float:
+		_disc.warn(false)
+		_disc.spin(Tempo.of(0.9))
+		_sfx(&"disc")
+		for move: Dictionary in moves:
+			var node: Card3D = _nodes.get(move["card"])
+			if node == null:
+				continue
+			var target: Vector3 = _slot_pos(move["side"], move["to"])
+			if move["to"] < move["from"]:
+				node.fly_over(target, 1.1, Tempo.of(0.8))
+			else:
+				node.move_to(target, 0.0, Tempo.of(0.7))
+		return 0.85)
+	_queue_attack_refresh()
+
+
 ## La carte du couloir qui résonne repart pour une deuxième attaque.
 func _on_attack_echoed(side: int, lane: int, card: CardInstance) -> void:
 	_queue.append(func() -> float:
@@ -3011,6 +3222,8 @@ func _on_combat_ended(outcome: int) -> void:
 	var won: bool = outcome == Balance.Outcome.PLAYER_WON
 	_queue.append(func() -> float:
 		_hide_fall_shadow()
+		if run.on_projection:
+			return 0.4
 		_room.set_mood(Room.Mood.WON if won else Room.Mood.LOST, 0.8)
 		_sfx(&"win" if won else &"lose")
 		if won and not instant and not run.on_betrayal:
@@ -3033,6 +3246,9 @@ func _run_queue() -> void:
 			await get_tree().create_timer(Tempo.of(wait + Tempo.PAUSE), false).timeout
 	_busy = false
 	_sync()
+	# La projection : personne ne gagne, la scène continue toute seule.
+	if run.on_projection and combat.phase == Combat.Phase.ENDED and combat.turn >= run.zone.projection_plan.scripted_turns:
+		_on_continue_pressed()
 
 
 # --- Alignement de l'affichage sur l'état du combat ----------------------------
@@ -3074,6 +3290,9 @@ func _sync() -> void:
 			(_frosts[side][lane] as Node3D).visible = combat.is_frosted(side, lane) and combat.phase != Combat.Phase.ENDED
 	for lane: int in Board.LANE_COUNT:
 		_echoes[lane].visible = combat.is_echoing(lane) and combat.phase != Combat.Phase.ENDED
+	_disc.visible = combat.disc_period() > 0 and combat.phase != Combat.Phase.ENDED
+	_disc.show_turns(combat.turns_before_disc())
+	_disc.warn(combat.is_disc_coming() and _disc.visible)
 
 	for card: CardInstance in _nodes.keys():
 		if not visible_cards.has(card):
@@ -3291,6 +3510,10 @@ func _hint() -> String:
 		if input.message == "" and input.mode == PlayInput.Mode.NONE:
 			if input.can_draw() and combat.turn <= 2 and not combat.board.echoes.is_empty():
 				return _echo_hint()
+			if run.on_projection:
+				return "Tes coups passent à travers lui. Le film continue…"
+			if input.can_draw() and combat.is_disc_coming():
+				return "Le disque tourne au prochain tour : toutes les cartes glisseront d'un couloir vers la droite."
 			return "Clique ton deck pour piocher." if input.can_draw() else "Pose des cartes de ta main, puis sonne la cloche."
 		return input.hint()
 	if run.on_betrayal:
@@ -3355,6 +3578,9 @@ func _refresh_lights() -> void:
 	var won: int = run.combats_won()
 	for i: int in _lamps.count():
 		_lamps.set_lit(i, i < won)
+	if _room.screen != null and not run.zone.memories.is_empty():
+		_room.screen.instant = instant
+		_room.screen.show_picture(run.zone.memories[mini(won, run.zone.memories.size() - 1)])
 
 
 ## Le panneau du journal est petit : on n'affiche que les dernières lignes.
@@ -3435,6 +3661,10 @@ func _build_world() -> void:
 	_fall_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fall_shadow.visible = false
 	add_child(_fall_shadow)
+	_disc = DiscDial.new(-DISC_POS, [PLAYER_ROW_Z, ENEMY_ROW_Z] as Array[float], LANE_SPACING)
+	_disc.position = DISC_POS
+	_disc.visible = false
+	add_child(_disc)
 	_figure = OpponentFigure.new()
 	_figure.position = FIGURE_POS
 	add_child(_figure)

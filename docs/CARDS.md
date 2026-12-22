@@ -1,6 +1,6 @@
 # Liste des cartes (v1)
 
-Source : liste préparée avec Claude sur claude.ai, ajoutée au projet à l'étape 6. Les cartes de boutique et de coffre des zones 1 à 5 sont dans `GAME_DESIGN.md`, « Zone 1 / 2 / 3 / 4 / 5 : détails ». En cas de différence, `GAME_DESIGN.md` fait foi.
+Source : liste préparée avec Claude sur claude.ai, ajoutée au projet à l'étape 6. Les cartes de boutique et de coffre des zones 1 à 6 sont dans `GAME_DESIGN.md`, « Zone 1 / 2 / 3 / 4 / 5 / 6 : détails ». En cas de différence, `GAME_DESIGN.md` fait foi.
 
 Format stats : attaque/PV. « ? » = jamais fixé avec Mathis, à définir ou équilibrer (ne pas inventer sans demander).
 Les mini-boss de zone (voiture, plante géante, bonhomme de neige, grand miroir, tourne-disque géant) sont du **décor, pas des cartes**.

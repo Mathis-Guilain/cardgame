@@ -40,6 +40,8 @@ signal struck_back(side: int, lane: int, card: CardInstance, attacker: CardInsta
 signal card_grown(side: int, lane: int, card: CardInstance, amount: int)
 ## Écho : la carte attaque une deuxième fois.
 signal attack_echoed(side: int, lane: int, card: CardInstance)
+## Le disque a tourné (zone 6) : [{ side, from, to, card }] pour chaque carte déplacée.
+signal lanes_turned(moves: Array[Dictionary])
 signal card_frozen(side: int, lane: int, card: CardInstance)
 signal card_died(side: int, lane: int, card: CardInstance)
 ## Une carte vient d'être créée pendant le combat (juste après son `card_placed`).
@@ -193,6 +195,20 @@ func move_card(side: int, from_lane: int, to_lane: int) -> bool:
 	_lanes[side][to_lane] = card
 	card_moved.emit(side, from_lane, to_lane, card)
 	return true
+
+
+## Le disque tourne : dans chaque camp, toutes les cartes glissent en même temps d'un
+## couloir vers la droite, et celle du bout revient à gauche. Même un obstacle suit.
+func turn_disc() -> void:
+	var moves: Array[Dictionary] = []
+	for side: int in _lanes:
+		var row: Array = (_lanes[side] as Array).duplicate()
+		for lane: int in LANE_COUNT:
+			var to: int = (lane + 1) % LANE_COUNT
+			_lanes[side][to] = row[lane]
+			if row[lane] != null:
+				moves.append({ "side": side, "from": lane, "to": to, "card": row[lane] })
+	lanes_turned.emit(moves)
 
 
 ## Soigne la carte du couloir `lane` (sans dépasser ses PV maximum).

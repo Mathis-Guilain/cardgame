@@ -17,6 +17,8 @@ extends RefCounted
 ##   Allié de la zone (Sergent Boulon) : il rejoint le deck après le combat 4.
 ##   Après le mini-boss (zones 2 à 6), le joueur garde un des ennemis de la zone.
 ##   Trahison (zone 5) : scène (BETRAYAL) → combat bonus → adieux (FAREWELL) → combat 1.
+##   Sacrifice (zone 6), après le choix de la carte : scène (PROJECTION) → combat écrit
+##   d'avance → sacrifice (SACRIFICE) → fin de la zone.
 ##
 ## Zones 2 à 6 (section 5) : entre deux combats, le joueur choisit entre 2 événements
 ## (pour l'instant seule la boutique existe). 7 lumières montrent la progression.
@@ -26,7 +28,7 @@ extends RefCounted
 signal stage_changed(stage: int)
 signal money_changed(money: int)
 
-enum Stage { COMBAT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR, UPGRADE, CARD_CREATION, SHORTCUT_OFFER, ALLY, BOSS_CHOICE, BETRAYAL, FAREWELL }
+enum Stage { COMBAT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR, UPGRADE, CARD_CREATION, SHORTCUT_OFFER, ALLY, BOSS_CHOICE, BETRAYAL, FAREWELL, PROJECTION, SACRIFICE }
 enum UpgradeStat { ATTACK, HEALTH }
 
 ## Événements possibles entre deux combats (zones 2 à 6).
@@ -138,6 +140,9 @@ var left_behind: Array[CardData] = []
 var on_betrayal: bool = false
 var betrayal_won: bool = false
 
+## Vrai pendant le combat contre la projection du vieux monsieur (zone 6).
+var on_projection: bool = false
+
 
 func _init(zone_data: ZoneData, starting_deck: DeckData, random: RandomNumberGenerator = null) -> void:
 	zone = zone_data
@@ -164,6 +169,8 @@ func opening_line() -> String:
 func current_enemy() -> EnemyPlan:
 	if on_betrayal:
 		return zone.traitor_plan
+	if on_projection:
+		return zone.projection_plan
 	return zone.boss if is_boss_fight() else zone.encounters[encounter_index]
 
 
@@ -176,6 +183,7 @@ func create_combat(trash_card: CardData) -> Combat:
 	combat.fertile_cells = zone.fertile_cells
 	combat.frost_cells = zone.frost_cells
 	combat.echo_lanes = 0 if on_betrayal else zone.echo_lanes
+	combat.disc_every = 0 if on_projection else zone.disc_every
 	combat.left_behind = left_behind.slice(-2)  # les deux refusées de la zone d'avant
 	return combat
 
@@ -190,6 +198,12 @@ func finish_combat(combat: Combat) -> void:
 		betrayal_won = combat.outcome == Balance.Outcome.PLAYER_WON
 		give_back_items()
 		_set_stage(Stage.FAREWELL)
+		return
+	if on_projection:
+		# Ce combat n'a pas de gagnant : la scène continue, et les objets reviennent.
+		on_projection = false
+		give_back_items()
+		_set_stage(Stage.SACRIFICE)
 		return
 	if combat.outcome != Balance.Outcome.PLAYER_WON:
 		defeats_on_current += 1
@@ -327,6 +341,32 @@ func take_boss_card(card: CardData) -> bool:
 	for other: CardData in zone.boss_choice_cards:
 		if other != card:
 			left_behind.append(other)
+	_set_stage(Stage.PROJECTION if _has_hero() else Stage.ZONE_DONE)
+	return true
+
+
+# --- Sacrifice (zone 6) ----------------------------------------------------------
+
+## Vrai si la carte qui se sacrifie est dans le deck (améliorée ou greffée, c'est toujours elle).
+func _has_hero() -> bool:
+	return zone.hero_card != null and zone.projection_plan != null \
+		and deck.any(func(card: CardData) -> bool: return card.id == zone.hero_card.id)
+
+
+## La projection a parlé : le combat écrit d'avance commence.
+func start_projection_fight() -> bool:
+	if stage != Stage.PROJECTION:
+		return false
+	on_projection = true
+	_set_stage(Stage.COMBAT)
+	return true
+
+
+## La scène est finie : la carte a quitté le deck pour toujours, les autres sont sauvées.
+func end_sacrifice() -> bool:
+	if stage != Stage.SACRIFICE:
+		return false
+	deck = deck.filter(func(card: CardData) -> bool: return card.id != zone.hero_card.id)
 	_set_stage(Stage.ZONE_DONE)
 	return true
 

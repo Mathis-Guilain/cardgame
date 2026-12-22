@@ -1465,7 +1465,7 @@ func test_every_opponent_has_a_figure() -> void:
 	var table := open_table()
 	var zone: ZoneData = table.ZONE_1
 	while zone != null:
-		for plan: EnemyPlan in zone.encounters + [zone.boss, zone.traitor_plan]:
+		for plan: EnemyPlan in zone.encounters + [zone.boss, zone.traitor_plan, zone.projection_plan]:
 			if plan == null:
 				continue
 			table._figure.arrive(plan.look)
@@ -1658,5 +1658,132 @@ func test_betrayal_and_farewell_can_be_resumed() -> void:
 		last._dialogue.advance()
 	check(last.run.stage == ZoneRun.Stage.COMBAT and not last.run.on_betrayal, "la zone commence")
 	check_eq(last.run.money, 9, "l'argent est intact")
+	last.queue_free()
+	SaveGame.erase(TEST_SAVE)
+
+
+# --- Zone 6 -----------------------------------------------------------------------
+
+func open_memories(with_sergeant: bool = true) -> Node3D:
+	var table := open_table()
+	table._opening = false
+	var cards: Array[CardData] = table.STARTER_DECK.cards.duplicate()
+	cards.append(load("res://data/cards/ermine.tres") as CardData)
+	if with_sergeant:
+		cards.append(load("res://data/cards/sergeant_bolt.tres") as CardData)
+	table._new_run(load("res://data/zones/zone_6.tres") as ZoneData, cards, 9)
+	return table
+
+
+func beat_turntable(table: Node3D) -> void:
+	table.run.encounter_index = table.run.zone.encounters.size()
+	table._new_combat()
+	force_end(table, true)
+	table._on_boss_card_clicked(table._chest_cards[0])
+
+
+func test_disc_turns_the_cards_on_the_table() -> void:
+	var table := open_memories()
+	check_eq(table._room._place, &"memories", "on est dans la salle des souvenirs")
+	check(table._candies.eyes and not table._candies.fingers, "la monnaie : des yeux")
+	check(table._disc.visible and not table._disc.warning, "le tourne-disque est là, sans flèches")
+	check_eq(table._disc.turns, 2, "il compte les tours")
+	table.combat.board.place_card(P, 3, CardInstance.new(load("res://data/cards/record_player.tres") as CardData))
+	var sitting: CardInstance = table.combat.board.get_card(P, 3)
+	sitting.max_health = 99
+	sitting.health = 99
+	table.combat.board.balance.add_player_damage(4)  # de quoi tenir jusque-là
+	table._run_queue()
+	table._on_draw_pressed()
+	table._on_end_turn_pressed()
+	check(table._disc.warning and table._hint().contains("disque"), "un tour avant : les flèches et le conseil")
+	check_nodes_match(table, "avant la rotation")
+	table._on_draw_pressed()
+	table._on_end_turn_pressed()
+	check(table.combat.board.get_card(P, 0) == sitting, "la carte de droite revient à gauche")
+	check_nodes_match(table, "après la rotation")
+	check(not table._disc.warning, "les flèches s'éteignent")
+	table._new_run(table.ZONE_1)
+	check(not table._disc.visible, "pas de disque ailleurs")
+	table.queue_free()
+
+
+func test_memories_follow_the_fights() -> void:
+	var table := open_memories()
+	var zone: ZoneData = table.run.zone
+	check_eq(table._room.screen.picture, zone.memories[0], "au début, le décompte")
+	force_end(table, true)
+	check_eq(table._room.screen.picture, zone.memories[1], "un combat gagné : un souvenir")
+	check(table.journal.lines.any(func(line: String) -> bool: return line.contains(zone.memory_lines[0])), "l'hermine le commente")
+	table.queue_free()
+
+
+func test_sergeant_sacrifice_is_played_from_start_to_end() -> void:
+	var table := open_memories()
+	beat_turntable(table)
+	check_eq(table.run.stage, ZoneRun.Stage.PROJECTION, "le vieux monsieur sort de l'écran")
+	check(table._figure.visible and table._figure.look == &"projection", "il est en face")
+	check_eq(table._opponent_label.text, "La projection", "ce n'est plus la platine")
+	var money: int = table.run.money
+	while table._dialogue.visible:
+		table._dialogue.advance()
+	check(table.run.on_projection and table.combat.phase == Combat.Phase.DRAW, "on se bat")
+	check(not table._disc.visible, "le disque s'est arrêté")
+	for turn: int in 4:
+		check_eq(table.run.stage, ZoneRun.Stage.COMBAT, "tour %d" % (turn + 1))
+		table._on_draw_pressed()
+		table._on_end_turn_pressed()
+	check_eq(table.run.stage, ZoneRun.Stage.SACRIFICE, "au bout de 4 tours, la scène continue toute seule")
+	check(table._dialogue.visible and table._nodes.is_empty(), "il a pris toutes les cartes")
+	var said: String = ""
+	while table._dialogue.visible and table._room.screen.burnt == false:
+		said = table._dialogue.dialogue.lines[table._dialogue.index].speaker
+		table._dialogue.advance()
+	check_eq(said, "Sergent Boulon", "c'est lui qui a le dernier mot")
+	check(table._room.screen.burnt and not table._figure.visible, "le film a brûlé")
+	while table._dialogue.visible and table.run.stage == ZoneRun.Stage.SACRIFICE:
+		table._dialogue.advance()
+	check_eq(table.run.stage, ZoneRun.Stage.ZONE_DONE, "la zone est finie")
+	check(not table.run.deck.any(func(card: CardData) -> bool: return card.id == &"sergeant_bolt"), "le Sergent n'est plus là")
+	check_eq(table.run.money, money, "l'argent n'a pas bougé")
+	table.queue_free()
+
+
+func test_without_the_sergeant_the_zone_just_ends() -> void:
+	var table := open_memories(false)
+	beat_turntable(table)
+	check_eq(table.run.stage, ZoneRun.Stage.ZONE_DONE, "pas de scène")
+	check(not table._figure.visible, "personne en face")
+	table.queue_free()
+
+
+func test_sacrifice_can_be_resumed() -> void:
+	SaveGame.erase(TEST_SAVE)
+	var table := open_saving_table()
+	table._opening = false
+	var cards: Array[CardData] = table.STARTER_DECK.cards.duplicate()
+	cards.append(load("res://data/cards/ermine.tres") as CardData)
+	cards.append(load("res://data/cards/sergeant_bolt.tres") as CardData)
+	table._new_run(load("res://data/zones/zone_6.tres") as ZoneData, cards, 9)
+	beat_turntable(table)
+	table.queue_free()
+	var again := open_saving_table()
+	check(again.load_saved_game() and again.run.stage == ZoneRun.Stage.PROJECTION, "reprise devant la projection")
+	check(again._dialogue.visible and again._figure.look == &"projection", "elle reparle")
+	while again._dialogue.visible:
+		again._dialogue.advance()
+	again.queue_free()
+	var fighting := open_saving_table()
+	check(fighting.load_saved_game() and fighting.run.on_projection, "reprise pendant le combat")
+	for turn: int in 4:
+		fighting._on_draw_pressed()
+		fighting._on_end_turn_pressed()
+	fighting.queue_free()
+	var last := open_saving_table()
+	check(last.load_saved_game() and last.run.stage == ZoneRun.Stage.SACRIFICE, "reprise pendant le sacrifice")
+	check(last._dialogue.visible and last._figure.visible, "la scène reprend")
+	while last._dialogue.visible and last.run.stage == ZoneRun.Stage.SACRIFICE:
+		last._dialogue.advance()
+	check_eq(last.run.stage, ZoneRun.Stage.ZONE_DONE, "jusqu'à la fin")
 	last.queue_free()
 	SaveGame.erase(TEST_SAVE)

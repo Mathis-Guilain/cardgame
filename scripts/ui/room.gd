@@ -2,7 +2,8 @@ class_name Room
 extends Node3D
 ## Le décor autour de la table : le stand devant le garage (zone 1, dehors, de jour puis
 ## de nuit), l'intérieur du garage (zone 2), la serre (zone 3), la chambre froide
-## (zone 4, voir ColdRoom) ou le grenier (zone 5, voir Attic). Affichage seulement.
+## (zone 4, voir ColdRoom), le grenier (zone 5, voir Attic) ou la salle des souvenirs
+## (zone 6, voir MemoryRoom). Affichage seulement.
 ##
 ## Il gère aussi toute la lumière : `set_focus` assombrit la pièce pour ne garder que
 ## le chemin, `set_mood` donne l'ambiance (normale, étrange, victoire, défaite).
@@ -48,6 +49,8 @@ var _day: float = 1.0
 var _sun: DirectionalLight3D
 var _sky: ShaderMaterial
 var _flies: CPUParticles3D
+## L'écran de la salle des souvenirs (null dans les autres zones).
+var screen: MovieScreen
 ## Ce qui bouge autour de la table (chat, canard, goutte d'eau…).
 var life: RoomLife
 var _energy: float = 5.2
@@ -97,7 +100,7 @@ func _init() -> void:
 
 ## Construit le décor de la zone (rien si c'est déjà le bon).
 ## `place` : &"stand" (zone 1), &"garage" (zone 2), &"greenhouse" (zone 3),
-## &"cold_room" (zone 4) ou &"attic" (zone 5).
+## &"cold_room" (zone 4), &"attic" (zone 5) ou &"memories" (zone 6).
 func build(place: StringName) -> void:
 	if place == _place:
 		return
@@ -109,6 +112,7 @@ func build(place: StringName) -> void:
 	_flies = null
 	_exit_door = null
 	_exit_cover = null
+	screen = null
 	if _decor != null:
 		_decor.queue_free()
 	_decor = Node3D.new()
@@ -123,6 +127,11 @@ func build(place: StringName) -> void:
 		&"attic":
 			Attic.set_air(environment)
 			Attic.build(_decor, _swaying)
+			_mirror_door()
+		&"memories":
+			MemoryRoom.set_air(environment)
+			screen = MemoryRoom.build(_decor, _swaying)
+			screen.instant = instant
 		_: _build_garage()
 	life = RoomLife.new(place)
 	_decor.add_child(life)
@@ -139,6 +148,8 @@ func exit_views() -> Array[Transform3D]:
 		return [_view(Vector3(0, 1.3, 1.6), Vector3(0, -0.2, WALL_Z)), _view(Vector3(0, -0.45, WALL_Z + 0.5), Vector3(0, -0.5, WALL_Z - 3.0))]
 	if _place == &"cold_room":
 		return [_view(Vector3(1.4, 1.0, 1.0), HATCH + Vector3(0, -0.5, 0)), _view(HATCH + Vector3(0, -0.7, 0.35), HATCH + Vector3(0, 3.0, -0.6))]
+	if _place == &"attic":
+		return [_view(Vector3(0, 1.55, 0.6), Vector3(0, -0.1, WALL_Z)), _view(Vector3(0, 0.15, WALL_Z + 0.75), Vector3(0, 0.0, WALL_Z - 3.0))]
 	return [_view(Vector3(2.4, 1.7, 0.6), Vector3(7.4, -0.5, EXIT_Z)), _view(Vector3(6.9, -0.35, EXIT_Z), Vector3(9.0, -0.4, EXIT_Z))]
 
 
@@ -155,6 +166,11 @@ func open_exit(duration: float) -> void:
 		var drop: Tween = create_tween()
 		drop.tween_property(_exit_door, "rotation:x", deg_to_rad(104.0), duration * 0.35).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		drop.tween_property(_exit_cover, "position:y", 0.0, duration * 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		return
+	if _place == &"attic":  # le miroir glisse sur le côté, puis la porte s'ouvre
+		var slide: Tween = create_tween().set_parallel(true)
+		slide.tween_property(_exit_cover, "position:x", 2.15, duration * 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		slide.tween_property(_exit_door, "rotation:y", deg_to_rad(-105.0), duration * 0.5).set_delay(duration * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		return
 	if _exit_cover == null:
 		var tilt: Tween = create_tween()
@@ -270,6 +286,44 @@ func _ceiling_hatch() -> void:
 		var t: float = (i + 0.5) / 13.0
 		Props.rod(_exit_cover, Vector3(-0.36, lerpf(0.5, -5.75, t), lerpf(-0.4, 0.35, t)), Vector3(0.36, lerpf(0.5, -5.75, t), lerpf(-0.4, 0.35, t)), 0.035, wood)
 	Props.ink(frame, 0.012)
+
+
+## Au fond du grenier : un grand miroir sur pied, et derrière lui, une porte de cinéma.
+func _mirror_door() -> void:
+	var frame := Node3D.new()
+	frame.position = Vector3(0, FLOOR_Y, WALL_Z + 0.18)
+	_decor.add_child(frame)
+	var gold: Material = Props.plain(Color(0.78, 0.58, 0.26), 0.4, 0.4)
+	var red: Material = Props.plain(Color(0.5, 0.12, 0.16), 0.6)
+	Props.box(frame, Vector3(1.6, 3.0, 0.02), Vector3(0, 1.5, 0), Props.glowing(Color(1.0, 0.62, 0.4), 1.0))
+	for x: float in [-0.88, 0.88]:
+		Props.box(frame, Vector3(0.16, 3.16, 0.14), Vector3(x, 1.58, 0.03), gold)
+	Props.box(frame, Vector3(1.92, 0.16, 0.14), Vector3(0, 3.08, 0.03), gold)
+	_exit_door = Node3D.new()
+	_exit_door.position = Vector3(-0.8, 0, 0.08)
+	frame.add_child(_exit_door)
+	Props.box(_exit_door, Vector3(1.6, 3.0, 0.08), Vector3(0.8, 1.5, 0), red)
+	for y: float in [0.85, 2.1]:  # capitonnée, avec des clous dorés
+		for i: int in 8:
+			Props.ball(_exit_door, 0.035, Vector3(0.2 + 0.4 * (i % 4), y + 0.45 * (i / 4) - 0.2, 0.05), gold)
+	Props.tube(_exit_door, 0.15, 0.15, 0.03, Vector3(0.8, 2.55, 0.05), Props.glowing(Color(1.0, 0.8, 0.5), 0.7), 20).rotation.x = PI / 2.0
+	Props.ball(_exit_door, 0.06, Vector3(1.42, 1.4, 0.1), gold)
+	Props.ink(frame, 0.012)
+	_exit_cover = Node3D.new()
+	_exit_cover.position = Vector3(0, 0, 0.3)
+	frame.add_child(_exit_cover)
+	var glass: Material = Props.plain(Color(0.34, 0.4, 0.5), 0.12, 0.35)
+	Props.box(_exit_cover, Vector3(1.7, 3.3, 0.06), Vector3(0, 1.7, 0), glass)
+	for i: int in 3:  # des reflets
+		var glint: MeshInstance3D = Props.box(_exit_cover, Vector3(0.05 + 0.05 * i, 1.5, 0.004), Vector3(-0.45 + 0.2 * i, 2.0, 0.034), Props.plain(Color(0.55, 0.62, 0.72), 0.2))
+		glint.rotation.z = -0.35
+		glint.set_meta(&"no_ink", true)
+	for x: float in [-0.92, 0.92]:
+		Props.box(_exit_cover, Vector3(0.16, 3.5, 0.12), Vector3(x, 1.72, 0.02), gold)
+	for y: float in [0.05, 3.42]:
+		Props.box(_exit_cover, Vector3(1.98, 0.16, 0.12), Vector3(0, y, 0.02), gold)
+	Props.ball(_exit_cover, 0.24, Vector3(0, 3.6, 0.03), gold, Vector3(1.5, 0.7, 0.4))
+	Props.ink(_exit_cover, 0.012)
 
 
 # --- Lumière -------------------------------------------------------------------

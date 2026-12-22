@@ -28,7 +28,7 @@ func test_every_character_has_a_voice() -> void:
 			var plan := load("res://data/enemies/" + file_name) as EnemyPlan
 			if plan.look != &"":
 				check(Sounds.has_voice(plan.look), "%s a une voix" % plan.look)
-	for ally: StringName in [&"ermine", &"sergeant_bolt"]:
+	for ally: StringName in [&"ermine", &"sergeant_bolt", &"music_box"]:
 		check(Sounds.has_voice(ally), "%s a une voix" % ally)
 
 

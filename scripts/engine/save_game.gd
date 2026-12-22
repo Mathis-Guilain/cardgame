@@ -87,6 +87,7 @@ static func to_dict(run: ZoneRun, flags: Dictionary) -> Dictionary:
 		"left_behind": _cards_to_list(run.left_behind),
 		"on_betrayal": run.on_betrayal,
 		"betrayal_won": run.betrayal_won,
+		"on_projection": run.on_projection,
 	}
 
 
@@ -133,6 +134,7 @@ static func from_dict(data: Dictionary) -> ZoneRun:
 	run.left_behind = _cards_from_list(data.get("left_behind", []))
 	run.on_betrayal = bool(data.get("on_betrayal", false))
 	run.betrayal_won = bool(data.get("betrayal_won", false))
+	run.on_projection = bool(data.get("on_projection", false))
 	return run
 
 

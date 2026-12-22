@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="2_sigil_script"]
+[ext_resource type="Resource" path="res://data/sigils/hidden.tres" id="3_sigil"]
+[ext_resource type="Texture2D" path="res://art/cards/picture_book.svg" id="9_art"]
+[ext_resource type="Texture2D" path="res://art/cards/strange/picture_book.svg" id="11_strange"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"picture_book"
+display_name = "Livre d'images"
+instrument = &"harp"
+attack = 2
+health = 5
+sacrifice_cost = 1
+sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_sigil")])
+strange_name = "Livre qui te lit"
+art = ExtResource("9_art")
+strange_art = ExtResource("11_strange")

@@ -144,7 +144,7 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 - **5 combats puis un mini-boss** (Mathis, après test : 7 combats, c'était trop long).
 - Entre deux combats : **choix entre 2 événements** (coffre, boutique, autel, amélioration). Au moins **un autel et une amélioration garantis avant le boss**.
 - Ce choix se fait **sur la table, sans texte ni menu** et sans bouger la caméra (Mathis, 2e partie) : un chemin de pierres se sépare en deux, avec au bout l'objet de chaque événement en miniature (stand, coffre, autel, établi). L'objet choisi grandit et prend sa place. Petits sapins en zone 1, cartons du garage ensuite.
-- Indicateur de progression : **une lumière par combat, soit 5** (pas de plan de la zone). Elles sont **au mur derrière l'adversaire, une version différente par zone** (Mathis, 7e partie ; avant : sur la table) : lampions pendus sous le toit au stand, phares de voiture au garage, fleurs qui s'ouvrent sur une liane dans la serre, thermomètre qui remonte dans la chambre froide, maison de poupées dont les fenêtres s'allument au grenier. Après une victoire, la caméra lève les yeux et la lumière s'allume ; après une défaite, elles s'éteignent une par une.
+- Indicateur de progression : **une lumière par combat, soit 5** (pas de plan de la zone). Elles sont **au mur derrière l'adversaire, une version différente par zone** (Mathis, 7e partie ; avant : sur la table) : lampions pendus sous le toit au stand, phares de voiture au garage, fleurs qui s'ouvrent sur une liane dans la serre, thermomètre qui remonte dans la chambre froide, maison de poupées dont les fenêtres s'allument au grenier, pellicule dont les images se développent dans la salle des souvenirs. Après une victoire, la caméra lève les yeux et la lumière s'allume ; après une défaite, elles s'éteignent une par une.
 - **Voir son deck** (Mathis, 7e partie : on ne pouvait pas l'ouvrir, le clic piochait) : bouton « Voir mon deck » ou touche **D**, à tout moment du combat ; clic droit sur le deck aussi. Un clic gauche pioche si c'est le moment, sinon ouvre le deck.
 - **Un allié par zone**, libéré après le combat 4, unique.
 - **Une seule spécificité de gameplay par zone**, jamais cumulée.
@@ -282,7 +282,7 @@ Le chat, le voisin et le mécano sont les **ennemis** de la zone : ils ne sont *
 **Adversaires des combats** : ils jouent le chat, le voisin, le mécano, et des **versions corrompues des cartes de la zone 1** (+1 ATK, +1 PV, comme les cartes étranges), Mathis.
 Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le voisin », « Le mécano », « Le voisin et son chat », « Le mécano furieux », puis « La voiture ». Les cartes corrompues arrivent **déjà transformées** (elles ne mutent pas sous les yeux du joueur, contrairement aux copies du vieux monsieur).
 
-**Passages d'une zone à l'autre** (Mathis, 6e partie) : animés. La caméra quitte la table, la porte du garage bascule et on entre ; du garage à la serre, on passe par une porte vitrée cachée sous une bâche ; de la serre à la chambre froide, par une lourde porte givrée cachée sous des lianes ; de la chambre froide au grenier, par une trappe au plafond et son échelle. Un clic accélère.
+**Passages d'une zone à l'autre** (Mathis, 6e partie) : animés. La caméra quitte la table, la porte du garage bascule et on entre ; du garage à la serre, on passe par une porte vitrée cachée sous une bâche ; de la serre à la chambre froide, par une lourde porte givrée cachée sous des lianes ; de la chambre froide au grenier, par une trappe au plafond et son échelle ; du grenier à la salle des souvenirs, par une porte de cinéma cachée derrière le miroir. Un clic accélère.
 
 **Difficulté** (Mathis, 2e partie : « un peu trop facile ») : chaque adversaire de la zone commence avec 2 ou 3 cartes, et ses renforts arrivent un tour plus tôt qu'avant.
 
@@ -384,6 +384,37 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Dialogues** (brouillons de Claude) : `doll_meeting`, `doll_return`, `gnome_betrayal`, `gnome_farewell_won`, `gnome_farewell_lost`. La Poupée est rêveuse et oublieuse ; l'hermine est presque gentille avec elle.
 
+### Zone 6 : détails (Mathis)
+
+**Structure** : comme les zones 2 à 5 : **5 combats** avec le choix de 2 événements entre chacun, la **Boîte à musique** après le combat 4, puis la platine géante. Après elle, le joueur garde **une carte sur 3** (cheval à bascule, livre d'images, lanterne magique).
+
+**Disque tournant** : tous les **3 tours** (tours 3, 6, 9…), au début du tour du joueur, chaque carte des **deux camps** glisse d'**un couloir vers la droite** ; celle tout à droite revient à gauche. Personne ne change de camp. **Annoncé un tour avant**. Précisions de Claude : même une carte qu'on ne peut pas pousser suit le disque, et les cases vides tournent aussi.
+
+**La platine géante (boss)** : le disque tourne tous les **2 tours**. Elle est du décor, pas une carte.
+
+**Sacrifice du Sergent Boulon** : après le choix de la carte, seulement s'il est dans le deck. La projection du vieux monsieur sort de l'écran et on se bat contre elle **4 tours**. **Impossible de gagner ou de perdre.** Puis elle prend toutes les cartes, le Sergent se sacrifie et les libère. Il quitte le deck **pour toujours**, même amélioré. **Sans lui, pas de scène** : la zone se termine après le choix de la carte. Précisions de Claude, à confirmer : l'aiguille de la balance s'arrête à 6, le disque ne tourne pas pendant ce combat, la projection joue des copies étranges du deck, ni argent ni défaite, et les objets utilisés sont rendus.
+
+| Carte | Attaque/PV | Coût | Sigil | Où |
+|---|---|---|---|---|
+| Boîte à musique | 1/4 | 1 | Berceuse | alliée |
+| Cheval à bascule | 4/4 | 2 | Crabe | ennemi |
+| Livre d'images | 2/5 | 1 | Planqué | ennemi |
+| Lanterne magique | 3/3 | 1 | Fouineur | ennemi |
+| Bougie d'anniversaire | 2/2 | 0 | Fêtard | boutique, 4 yeux |
+| Doudou usé | 1/5 | 0 | Susceptible | boutique, 4 yeux |
+| Appareil photo | 2/3 | 1 | Givrant | boutique, 5 yeux |
+| Marionnette | 3/3 | 1 | Invocateur | boutique, 5 yeux |
+| Cerf-volant | 3/2 | 1 | Fantôme | boutique, 6 yeux |
+| Tourne-disque | 1/6 | 1 | Berceuse | boutique, 6 yeux |
+
+**Boutique** : tenue par **un projectionniste sans tête** (« Des yeux ? Enfin ! On va pouvoir regarder le film. »). La monnaie devient les **yeux**, le montant est gardé.
+
+**Adversaires** (brouillon de Claude, à équilibrer après test) : « Le cheval à bascule », « Le livre d'images », « La lanterne magique », « Le cheval et le livre », « La lanterne, encore ».
+
+**Souvenirs** (images sans explication ; contenu choisi par Claude, à valider) : après chaque combat gagné, un souvenir passe à l'écran et l'hermine le commente, de moins en moins sûre d'elle. 1 : l'enfant et l'homme au chapeau pêchent des canards devant le garage. 2 : l'enfant tient l'hermine, près d'une veilleuse en forme de lapin. 3 : des mains cousent le Sergent. 4 : un lit vide, l'hermine attend dessus. 5 : l'homme tend une carte vers la lumière.
+
+**Dialogues** (brouillons de Claude) : `music_box_meeting`, `music_box_return`, `projection_arrival`, `sergeant_sacrifice`, `sergeant_mourning`. La Boîte à musique est une diva fatiguée qui réclame des applaudissements et s'endort au milieu de ses phrases.
+
 **Difficulté** (Mathis, 6e partie : trop simple, surtout après la Naine) : les adversaires de la zone jouent leurs cartes plus tôt, et souvent davantage de cartes.
 
 **Entre deux zones**, les objets du joueur sont gardés (c'était un bug).
@@ -411,17 +442,17 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Dessins des cartes étranges** (Mathis, 4e partie) : chaque carte a une version qui fait peur (yeux creux, sourire trop large, mains qui sortent du bord), qui luit un peu dans le noir.
 
-**Balance** (Mathis) : elle ne bouge pas à chaque coup ; elle est mise à jour à la fin de l'attaque du joueur et à la fin du tour de l'adversaire, avec une animation marquée (le fléau oscille, le chiffre grossit, l'écart du tour s'affiche). Les règles ne changent pas : la vérification de victoire se fait toujours à ces deux moments. Après test (Mathis) : la caméra **zoome sur la balance** pendant qu'elle bouge, puis revient ; chaque camp a son plateau (ennemi au fond, joueur devant, sans étiquette) et y reçoit **un bonbon par point marqué** ; on ne retire jamais de bonbon quand l'autre camp marque, et le fléau penche selon l'écart. Les bonbons ont une **vraie physique** (Mathis) : ils tombent, s'entassent, et ceux qui débordent **roulent sur la table** (affichage seulement). Après chaque combat, les plateaux **basculent et se vident**. Le chiffre est remplacé par un **cadran à aiguille** au sommet de la balance : l'aiguille part du centre et s'approche d'une **zone rouge** à chaque bout (±7). **Une balance par zone** (Mathis, 6e partie) : manège au stand, compteur de voiture et roue au garage, fleur et branches dans la serre, glace et couvercles de conserve dans la chambre froide, livres, bobines et soucoupes au grenier.
+**Balance** (Mathis) : elle ne bouge pas à chaque coup ; elle est mise à jour à la fin de l'attaque du joueur et à la fin du tour de l'adversaire, avec une animation marquée (le fléau oscille, le chiffre grossit, l'écart du tour s'affiche). Les règles ne changent pas : la vérification de victoire se fait toujours à ces deux moments. Après test (Mathis) : la caméra **zoome sur la balance** pendant qu'elle bouge, puis revient ; chaque camp a son plateau (ennemi au fond, joueur devant, sans étiquette) et y reçoit **un bonbon par point marqué** ; on ne retire jamais de bonbon quand l'autre camp marque, et le fléau penche selon l'écart. Les bonbons ont une **vraie physique** (Mathis) : ils tombent, s'entassent, et ceux qui débordent **roulent sur la table** (affichage seulement). Après chaque combat, les plateaux **basculent et se vident**. Le chiffre est remplacé par un **cadran à aiguille** au sommet de la balance : l'aiguille part du centre et s'approche d'une **zone rouge** à chaque bout (±7). **Une balance par zone** (Mathis, 6e partie) : manège au stand, compteur de voiture et roue au garage, fleur et branches dans la serre, glace et couvercles de conserve dans la chambre froide, livres, bobines et soucoupes au grenier, boîtes de film et pellicule dans la salle des souvenirs.
 
 **Rythme** (Mathis) : jeu ralenti pour mettre en valeur les animations et aider à comprendre ; **aucun message** de tour, de victoire ou de défaite (Mathis, 3e partie) : une **flèche** sur la table se tourne vers celui qui joue (dorée : le joueur, rouge : l'adversaire), les cartes qui attaquent s'illuminent, une victoire envoie des confettis et une lumière chaude, une défaite éteint à moitié la lampe, qui devient rouge.
 
-**Table et décor** (Mathis, 3e partie ; style de Claude) : zone 1 dehors au crépuscule devant le garage, zone 2 dans le garage, zone 3 dans une serre la nuit, zone 4 dans une chambre froide, zone 5 dans un grenier. L'argent est dans une **bourse** sur la table. Entre deux combats, les couloirs disparaissent et la pièce s'assombrit : seul le chemin est éclairé. Un coup d'**au moins 5 dégâts** fait trembler la table, avec une onde de choc et un son lourd. Une carte soulevée n'a plus d'ombre. Les bonus d'attaque d'une voisine s'affichent dès qu'ils changent.
+**Table et décor** (Mathis, 3e partie ; style de Claude) : zone 1 dehors au crépuscule devant le garage, zone 2 dans le garage, zone 3 dans une serre la nuit, zone 4 dans une chambre froide, zone 5 dans un grenier, zone 6 dans un petit cinéma. L'argent est dans une **bourse** sur la table. Entre deux combats, les couloirs disparaissent et la pièce s'assombrit : seul le chemin est éclairé. Un coup d'**au moins 5 dégâts** fait trembler la table, avec une onde de choc et un son lourd. Une carte soulevée n'a plus d'ombre. Les bonus d'attaque d'une voisine s'affichent dès qu'ils changent.
 
 **Dessins des cartes** (Claude, à la demande de Mathis) : `tools/make_art.py` dessine toutes les cartes (`art/cards/`) et leurs cadres (`art/frames/`). Chaque image peut être remplacée.
 
 **Sons** (Mathis, 2e partie) : un bruitage par action, en combat et hors combat, et des **voix marmonnées** qui suivent le texte, avec un ton par personnage (sons graves plutôt qu'aigus, Mathis, 3e partie ; hermine rapide, Sergent bourru, vieux monsieur lent et très grave…). Le narrateur n'a pas de voix. Volume réglable dans le menu. Les sons sont provisoires : fabriqués par `tools/make_sounds.py`, chaque fichier `.wav` de `audio/` peut être remplacé.
 
-**Musique** (Mathis, 5e et 6e parties) : **une musique par décor**, et une pour les boss. Stand : valse de fête foraine toute douce ; garage : contrebasse et balais, un peu louche ; serre : marimba et nappes, humide et étrange ; chambre froide : boîte à musique lente, ronron de moteur et dents qui claquent ; grenier : boîte à musique avec écho, tic-tac et plancher qui craque ; boss : gros tambours et cuivres graves. Une couche de malaise s'ajoute quand l'histoire s'assombrit (nuit, zones suivantes, boss). Toutes ont le même tempo et la même grille d'accords : en combat, **chaque carte du joueur en jeu ajoute son instrument** ; il s'arrête quand elle quitte le plateau. L'instrument est dans la carte (`instrument`) ; une carte créée par le joueur en reçoit un d'après son nom. Volume réglable à part. Fabriquée par `tools/make_music.py` et `tools/pack_music.gd` ; chaque piste de `audio/music/` peut être remplacée.
+**Musique** (Mathis, 5e et 6e parties) : **une musique par décor**, et une pour les boss. Stand : valse de fête foraine toute douce ; garage : contrebasse et balais, un peu louche ; serre : marimba et nappes, humide et étrange ; chambre froide : boîte à musique lente, ronron de moteur et dents qui claquent ; grenier : boîte à musique avec écho, tic-tac et plancher qui craque ; salle des souvenirs : berceuse au piano désaccordé, cliquetis de pellicule, et la valse du stand au loin ; boss : gros tambours et cuivres graves. Une couche de malaise s'ajoute quand l'histoire s'assombrit (nuit, zones suivantes, boss). Toutes ont le même tempo et la même grille d'accords : en combat, **chaque carte du joueur en jeu ajoute son instrument** ; il s'arrête quand elle quitte le plateau. L'instrument est dans la carte (`instrument`) ; une carte créée par le joueur en reçoit un d'après son nom. Volume réglable à part. Fabriquée par `tools/make_music.py` et `tools/pack_music.gd` ; chaque piste de `audio/music/` peut être remplacée.
 
 **Annonces** (Mathis, 6e partie) : pas de fenêtre. Tout s'affiche **en bas de l'écran, comme un dialogue** (« L'hermine rejoint ton deck. »).
 

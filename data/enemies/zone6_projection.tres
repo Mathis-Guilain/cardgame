@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="EnemyPlan" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_plan.gd" id="1_plan"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_placement.gd" id="2_placement"]
+
+[sub_resource type="Resource" id="placement_0"]
+script = ExtResource("2_placement")
+turn = 0
+lane = 1
+strange_copy = true
+
+[sub_resource type="Resource" id="placement_1"]
+script = ExtResource("2_placement")
+turn = 0
+lane = 2
+strange_copy = true
+
+[sub_resource type="Resource" id="placement_2"]
+script = ExtResource("2_placement")
+turn = 1
+lane = 0
+strange_copy = true
+
+[sub_resource type="Resource" id="placement_3"]
+script = ExtResource("2_placement")
+turn = 2
+lane = 3
+strange_copy = true
+
+[sub_resource type="Resource" id="placement_4"]
+script = ExtResource("2_placement")
+turn = 3
+lane = 1
+strange_copy = true
+
+[sub_resource type="Resource" id="placement_5"]
+script = ExtResource("2_placement")
+turn = 3
+lane = 2
+strange_copy = true
+
+[resource]
+script = ExtResource("1_plan")
+opponent_name = "La projection"
+look = &"projection"
+opening_lines = Array[String](["« On range. C'est l'heure. »"])
+scripted_turns = 4
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5")])

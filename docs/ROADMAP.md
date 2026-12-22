@@ -127,6 +127,13 @@ Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur dé
 - [x] Décor, trappe et échelle, balance, musique et voix du grenier.
 - [ ] Après test de Mathis : régler la difficulté de la zone 5, réécrire les dialogues.
 
+## Étape 6 decies — zone 6, la salle des souvenirs
+
+- [x] Disque tournant, platine géante, 3 ennemis, 6 cartes de boutique, Boîte à musique.
+- [x] Scène du sacrifice du Sergent Boulon (combat de 4 tours contre la projection), avec sauvegarde et reprise.
+- [x] Petit cinéma, souvenirs projetés entre les combats, porte derrière le miroir, balance, musique et voix.
+- [ ] Après test de Mathis : régler la difficulté de la zone 6, réécrire les dialogues, valider les souvenirs.
+
 ## Conseils
 
 - Si Claude Code te demande de choisir, réponds avec ce que dit GAME_DESIGN.md ; en cas de doute, demande-moi à moi (ou à lui de te poser la question).

@@ -99,6 +99,24 @@ extends Resource
 @export var traitor_won_dialogue: DialogueData
 @export var traitor_lost_dialogue: DialogueData
 
+## Spécificité de la zone 6 (« Disque tournant ») : tous les combien de tours les cartes des
+## deux camps glissent d'un couloir vers la droite (celle du bout revient à gauche).
+@export_range(0, 9) var disc_every: int = 0
+
+## Sacrifice (zone 6) : après le mini-boss, si cette carte est dans le deck, une scène et un
+## combat écrit d'avance (`projection_plan`). Elle se sacrifie et quitte le deck pour
+## toujours. Null = pas de scène. Dialogues : avant le combat, le sacrifice, puis après.
+@export var hero_card: CardData
+@export var projection_plan: EnemyPlan
+@export var projection_dialogue: DialogueData
+@export var sacrifice_dialogue: DialogueData
+@export var mourning_dialogue: DialogueData
+
+## Souvenirs projetés au mur (zone 6) : le premier au début, puis un par combat gagné, avec
+## ce que l'hermine en dit (`memory_lines`, un par combat gagné). Brouillons, à réécrire.
+@export var memories: Array[Texture2D] = []
+@export var memory_lines: Array[String] = []
+
 ## La musique de la zone, de 0 (drôle) à 1 (très sombre). Un boss l'assombrit encore.
 @export_range(0.0, 1.0) var darkness: float = 0.0
 

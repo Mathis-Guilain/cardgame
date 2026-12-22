@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="ZoneData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/zone_data.gd" id="1_zone"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_plan.gd" id="2_plan"]
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="3_card"]
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="4_item"]
+[ext_resource type="Texture2D" path="res://art/icons/eye.svg" id="5_eye"]
+[ext_resource type="Resource" path="res://data/enemies/zone6_horse.tres" id="zone6_horse"]
+[ext_resource type="Resource" path="res://data/enemies/zone6_book.tres" id="zone6_book"]
+[ext_resource type="Resource" path="res://data/enemies/zone6_lantern.tres" id="zone6_lantern"]
+[ext_resource type="Resource" path="res://data/enemies/zone6_story.tres" id="zone6_story"]
+[ext_resource type="Resource" path="res://data/enemies/zone6_lantern_again.tres" id="zone6_lantern_again"]
+[ext_resource type="Resource" path="res://data/enemies/zone6_turntable.tres" id="zone6_turntable"]
+[ext_resource type="Resource" path="res://data/enemies/zone6_projection.tres" id="zone6_projection"]
+[ext_resource type="Resource" path="res://data/cards/birthday_candle.tres" id="birthday_candle"]
+[ext_resource type="Resource" path="res://data/cards/worn_cuddly.tres" id="worn_cuddly"]
+[ext_resource type="Resource" path="res://data/cards/photo_camera.tres" id="photo_camera"]
+[ext_resource type="Resource" path="res://data/cards/puppet.tres" id="puppet"]
+[ext_resource type="Resource" path="res://data/cards/kite.tres" id="kite"]
+[ext_resource type="Resource" path="res://data/cards/record_player.tres" id="record_player"]
+[ext_resource type="Resource" path="res://data/cards/golden_trash.tres" id="golden_trash"]
+[ext_resource type="Resource" path="res://data/cards/music_box.tres" id="music_box"]
+[ext_resource type="Resource" path="res://data/cards/rocking_horse.tres" id="rocking_horse"]
+[ext_resource type="Resource" path="res://data/cards/picture_book.tres" id="picture_book"]
+[ext_resource type="Resource" path="res://data/cards/magic_lantern.tres" id="magic_lantern"]
+[ext_resource type="Resource" path="res://data/cards/sergeant_bolt.tres" id="sergeant_bolt"]
+[ext_resource type="Resource" path="res://data/items/scissors.tres" id="scissors"]
+[ext_resource type="Resource" path="res://data/items/trash_bag.tres" id="trash_bag"]
+[ext_resource type="Resource" path="res://data/items/big_candy.tres" id="big_candy"]
+[ext_resource type="Resource" path="res://data/dialogues/music_box_meeting.tres" id="music_box_meeting"]
+[ext_resource type="Resource" path="res://data/dialogues/music_box_return.tres" id="music_box_return"]
+[ext_resource type="Resource" path="res://data/dialogues/projection_arrival.tres" id="projection_arrival"]
+[ext_resource type="Resource" path="res://data/dialogues/sergeant_sacrifice.tres" id="sergeant_sacrifice"]
+[ext_resource type="Resource" path="res://data/dialogues/sergeant_mourning.tres" id="sergeant_mourning"]
+[ext_resource type="Texture2D" path="res://art/memories/memory_0.svg" id="memory_0"]
+[ext_resource type="Texture2D" path="res://art/memories/memory_1.svg" id="memory_1"]
+[ext_resource type="Texture2D" path="res://art/memories/memory_2.svg" id="memory_2"]
+[ext_resource type="Texture2D" path="res://art/memories/memory_3.svg" id="memory_3"]
+[ext_resource type="Texture2D" path="res://art/memories/memory_4.svg" id="memory_4"]
+[ext_resource type="Texture2D" path="res://art/memories/memory_5.svg" id="memory_5"]
+
+[resource]
+script = ExtResource("1_zone")
+display_name = "La salle des souvenirs"
+currency_name = "yeux"
+currency_icon = ExtResource("5_eye")
+encounters = Array[ExtResource("2_plan")]([ExtResource("zone6_horse"), ExtResource("zone6_book"), ExtResource("zone6_lantern"), ExtResource("zone6_story"), ExtResource("zone6_lantern_again")])
+boss = ExtResource("zone6_turntable")
+merchant_cards = Array[ExtResource("3_card")]([ExtResource("birthday_candle"), ExtResource("worn_cuddly"), ExtResource("photo_camera"), ExtResource("puppet"), ExtResource("kite"), ExtResource("record_player")])
+items = Array[ExtResource("4_item")]([ExtResource("scissors"), ExtResource("trash_bag"), ExtResource("big_candy")])
+shop_line = "Le projectionniste n'a pas de tête, seulement un projecteur qui se tourne vers toi : « Des yeux ? Enfin ! On va pouvoir regarder le film. »"
+golden_trash_card = ExtResource("golden_trash")
+defeat_resets_zone = true
+ally_notice = "La boîte à musique rejoint ton deck."
+ally_card = ExtResource("music_box")
+ally_dialogue = ExtResource("music_box_meeting")
+ally_return_dialogue = ExtResource("music_box_return")
+boss_choice_cards = Array[ExtResource("3_card")]([ExtResource("rocking_horse"), ExtResource("picture_book"), ExtResource("magic_lantern")])
+disc_every = 3
+hero_card = ExtResource("sergeant_bolt")
+projection_plan = ExtResource("zone6_projection")
+projection_dialogue = ExtResource("projection_arrival")
+sacrifice_dialogue = ExtResource("sergeant_sacrifice")
+mourning_dialogue = ExtResource("sergeant_mourning")
+memories = Array[Texture2D]([ExtResource("memory_0"), ExtResource("memory_1"), ExtResource("memory_2"), ExtResource("memory_3"), ExtResource("memory_4"), ExtResource("memory_5")])
+memory_lines = Array[String](["Des vacances et des canards en plastique. Passionnant.", "La petite bête, là ? Aucun rapport. Je suis bien plus élégante.", "Je ne connais pas ces mains. Avance.", "Elle attend quoi, sur ce lit ? … Rien. Je n'ai rien dit.", "Je n'aime plus ce film."])
+darkness = 0.9
+place = &"memories"
+intro_text = "Derrière le miroir, quelqu'un t'a gardé une place assise.
+
+La salle est vide. Le film a déjà commencé.
+On dirait qu'il t'attendait pour la suite."

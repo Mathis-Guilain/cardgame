@@ -4,7 +4,7 @@ extends Node3D
 ## l'adversaire. Chaque zone a la sienne. Stand : lampions pendus sous le toit ; garage :
 ## phares vissés sur une poutre ; serre : fleurs d'une liane qui s'ouvrent ; chambre
 ## froide : un grand thermomètre qui remonte ; grenier : une maison de poupées dont les
-## fenêtres s'allument. Affichage seulement.
+## fenêtres s'allument ; salle des souvenirs : une pellicule, un souvenir par image. Affichage seulement.
 
 ## Devant le mur du fond.
 const BACK_Z: float = Room.WALL_Z + 0.42
@@ -41,6 +41,7 @@ func build(place: StringName, amount: int) -> void:
 		&"greenhouse": _flowers(amount)
 		&"cold_room": _thermometer(amount)
 		&"attic": _doll_house(amount)
+		&"memories": _film_strip(amount)
 		_: _headlights(amount)
 	Props.ink(self, 0.012)
 	_lit.resize(amount)
@@ -212,3 +213,28 @@ func _doll_house(amount: int) -> void:
 		Props.box(self, Vector3(0.022, 0.42, 0.02), at + Vector3(0, 0, 0.04), trim)
 		Props.box(self, Vector3(0.38, 0.022, 0.02), at + Vector3(0, 0.03, 0.04), trim)
 		_effects[i] = func(lit: bool) -> void: someone.visible = lit
+
+
+## Salle des souvenirs : une longue pellicule tendue devant le rideau. Chaque combat gagné
+## développe une image.
+func _film_strip(amount: int) -> void:
+	var spacing: float = 0.7
+	var length: float = amount * spacing + 0.16
+	var middle := Vector3(-0.35, 2.92, BACK_Z + 0.12)
+	var film: Material = Props.plain(Color(0.12, 0.08, 0.09), 0.35)
+	Props.box(self, Vector3(length, 0.66, 0.05), middle, film)
+	for side: float in [-1.0, 1.0]:
+		var reel: Node3D = MemoryRoom.reel(self, middle + Vector3(side * (length / 2.0 + 0.2), 0, 0.02), 0.4)
+		reel.rotation.z = side * 0.5
+		for i: int in amount * 4:  # les perforations
+			Props.box(self, Vector3(0.075, 0.06, 0.02), middle + Vector3(-length / 2.0 + (i + 0.5) * length / (amount * 4.0), side * 0.275, 0.024), Props.plain(Color(0.92, 0.84, 0.68))).set_meta(&"no_ink", true)
+	for i: int in amount:
+		var look: StandardMaterial3D = _bulb(Color(0.95, 0.9, 0.8))
+		var path: String = "res://art/memories/memory_%d.svg" % (i + 1)
+		if ResourceLoader.exists(path):
+			look.albedo_texture = load(path)
+			look.emission_texture = look.albedo_texture
+			look.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		var sheet := QuadMesh.new()
+		sheet.size = Vector2(0.62, 0.41)
+		Props.add(self, sheet, middle + Vector3(_x(i, amount, spacing), 0, 0.03), look).set_meta(&"no_ink", true)

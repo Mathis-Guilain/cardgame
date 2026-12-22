@@ -34,6 +34,9 @@ signal frost_settled(side: int, lane: int, card: CardInstance)
 ## Écho : ces couloirs résonnent pendant tout le tour (leurs cartes attaquent deux fois).
 signal echo_announced(lanes: Array[int])
 
+## Disque tournant (zone 6) : au prochain tour, toutes les cartes glisseront d'un couloir.
+signal disc_announced()
+
 enum Phase { NOT_STARTED, DRAW, PLAY, ENDED }
 enum Step { PLAYER_ATTACK, ENEMY_TURN }
 
@@ -73,6 +76,10 @@ var frost: Array[Dictionary] = []
 ## Contre le grand miroir, c'est EnemyPlan.echo_lanes.
 var echo_lanes: int = 0
 
+## Disque tournant (zone 6) : il tourne au début des tours multiples de ce nombre (0 : jamais).
+## Contre la platine géante, c'est EnemyPlan.disc_every.
+var disc_every: int = 0
+
 ## Cartes que le joueur n'a pas gardées après le mini-boss précédent : l'ennemi les joue
 ## corrompues (EnemyPlacement.left_behind).
 var left_behind: Array[CardData] = []
@@ -96,6 +103,8 @@ func _init(deck: DeckData, trash_card: CardData, rng: RandomNumberGenerator = nu
 	_player_deck = deck
 	board.rng = combat_rng
 	_enemy_plan = enemy_plan if enemy_plan != null else EnemyPlan.new()
+	if _enemy_plan.scripted_turns > 0:
+		board.balance.limit = Balance.WIN_GAP - 1
 	board.card_died.connect(_on_card_died)
 	board.card_revived.connect(_on_card_revived)
 	board.card_called.connect(_on_card_called)
@@ -115,6 +124,7 @@ func start() -> void:
 	_update_falling_obstacle()
 	_announce_frost()
 	_announce_echo()
+	_update_disc()
 	_set_phase(Phase.DRAW)
 
 
@@ -199,7 +209,7 @@ func end_turn() -> bool:
 	step_started.emit(Step.ENEMY_TURN)
 	_enemy_places_cards(turn)
 	board.resolve_attacks(E)
-	if _check_end():
+	if _check_end(true):
 		return true
 	turn += 1
 	board.start_turn(P)
@@ -210,6 +220,7 @@ func end_turn() -> bool:
 	_update_falling_obstacle()
 	_announce_frost()
 	_announce_echo()
+	_update_disc()
 	_set_phase(Phase.DRAW)
 	return true
 
@@ -359,6 +370,31 @@ func _announce_echo() -> void:
 		echo_announced.emit(board.echoes.duplicate())
 
 
+## Tous les combien de tours le disque tourne dans ce combat (0 : jamais).
+func disc_period() -> int:
+	return _enemy_plan.disc_every if _enemy_plan.disc_every > 0 else disc_every
+
+
+## Vrai pendant le tour qui précède une rotation.
+func is_disc_coming() -> bool:
+	return disc_period() > 0 and (turn + 1) % disc_period() == 0
+
+
+## Nombre de tours avant la prochaine rotation (1 = au prochain tour).
+func turns_before_disc() -> int:
+	return disc_period() - turn % disc_period() if disc_period() > 0 else 0
+
+
+## Début d'un tour : le disque tourne si c'est le moment, et on annonce la rotation suivante.
+func _update_disc() -> void:
+	if disc_period() == 0:
+		return
+	if turn > 1 and turn % disc_period() == 0:
+		board.turn_disc()
+	if is_disc_coming():
+		disc_announced.emit()
+
+
 ## Pose un obstacle dans un couloir libre de `side`, au hasard. Renvoie le couloir,
 ## ou -1 s'il n'y a aucune place.
 func place_obstacle(side: int, obstacle: CardData) -> int:
@@ -407,8 +443,13 @@ func _count_cards(data: CardData) -> int:
 
 
 ## Vérification de la balance. Renvoie true si le combat est terminé.
-func _check_end() -> bool:
-	outcome = board.balance.check_outcome()
+## Un combat écrit d'avance (EnemyPlan.scripted_turns) ne s'arrête qu'à la fin de son
+## dernier tour (`turn_over`), quoi que dise la balance.
+func _check_end(turn_over: bool = false) -> bool:
+	if _enemy_plan.scripted_turns > 0:
+		outcome = Balance.Outcome.ENEMY_WON if turn_over and turn >= _enemy_plan.scripted_turns else Balance.Outcome.NONE
+	else:
+		outcome = board.balance.check_outcome()
 	if outcome == Balance.Outcome.NONE:
 		return false
 	_set_phase(Phase.ENDED)

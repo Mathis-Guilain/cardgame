@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/dialogue_data.gd" id="1_dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("2_line")
+speaker = ""
+text = "Le couvercle d'une petite boîte se soulève. Une ballerine en sort, salue la salle vide, et attend."
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2_line")
+speaker = "Boîte à musique"
+text = "J'attends les applaudissements."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "On est deux. Et tu n'as encore rien fait."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2_line")
+speaker = "Boîte à musique"
+text = "À Vienne, on m'applaudissait avant. C'est ça, une carri…"
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2_line")
+speaker = ""
+text = "Elle s'endort debout. Le mécanisme joue encore trois notes."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Ah non. Il n'y a de la place que pour une seule star, ici."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2_line")
+speaker = "Boîte à musique"
+text = "… ère ! Où en étais-je ? Ma loge. Où est ma loge ?"
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "C'est une pile de cartes. Tu seras au milieu."
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("2_line")
+speaker = "Boîte à musique"
+text = "Avec mon nom sur la porte ?"
+
+[sub_resource type="Resource" id="line_9"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Il n'y a pas de porte."
+
+[sub_resource type="Resource" id="line_10"]
+script = ExtResource("2_line")
+speaker = "Boîte à musique"
+text = "Alors, écrit très gros."
+
+[resource]
+script = ExtResource("1_dialogue")
+lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8"), SubResource("line_9"), SubResource("line_10")])

@@ -2,7 +2,8 @@ class_name ScaleLook
 extends RefCounted
 ## L'habillage de la balance, différent dans chaque zone : laiton de fête foraine au stand,
 ## pièces de voiture au garage, bois et lianes dans la serre, glace et boîtes de conserve
-## dans la chambre froide, livres et soucoupes au grenier. La table garde la mécanique
+## dans la chambre froide, livres et soucoupes au grenier, bobines de film dans la
+## salle des souvenirs. La table garde la mécanique
 ## (fléau, plateaux, aiguille, collisions) ; ici il n'y a que ce qu'on voit.
 
 ## Le plateau du joueur est bleu-vert, celui de l'adversaire est rouge, partout.
@@ -34,6 +35,7 @@ static func dress(place: StringName, base: Node3D, beam: Node3D, pans: Array[Nod
 		&"greenhouse": _garden(parts, height, half)
 		&"cold_room": _frozen(parts, height, half)
 		&"attic": _heirloom(parts, height, half)
+		&"memories": _cinema(parts, height, half)
 		_: _garage(parts, height, half)
 	for part: Node3D in parts:
 		Props.ink(part, 0.007)
@@ -244,6 +246,45 @@ static func _heirloom(parts: Array[Node3D], height: float, half: float) -> void:
 		Props.ball(parts[4], 0.1, _dial_center() + Vector3(side * 0.25, DIAL_RADIUS + 0.03, -0.02), gold, Vector3(1, 0.75, 0.8)).rotation.z = -side * 0.5
 	Props.rod(parts[4], _dial_center() + Vector3(0, DIAL_RADIUS, 0), _dial_center() + Vector3(0, DIAL_RADIUS + 0.12, 0), 0.014, gold)
 	_needle(parts[5], Props.plain(Color(0.18, 0.12, 0.12), 0.4), gold)
+
+
+# --- Salle des souvenirs : des bobines, une pellicule, un pied de caméra ----------------
+
+static func _cinema(parts: Array[Node3D], height: float, half: float) -> void:
+	var tin: Material = Props.plain(Color(0.72, 0.74, 0.78), 0.3, 0.55)
+	var brass: Material = Props.plain(Color(0.84, 0.63, 0.28), 0.35, 0.5)
+	var film: Material = Props.plain(Color(0.13, 0.09, 0.1), 0.35)
+	var cream: Material = Props.plain(Color(0.97, 0.9, 0.72))
+	var base: Node3D = parts[0]
+	for i: int in 3:  # une pile de boîtes de film
+		Props.tube(base, 0.32 - 0.03 * i, 0.32 - 0.03 * i, 0.075, Vector3(0.012 * sin(i * 2.0), 0.04 + 0.08 * i, 0.012 * cos(i * 2.0)), tin, 28)
+		Props.ring(base, 0.3 - 0.03 * i, 0.33 - 0.03 * i, Vector3(0.012 * sin(i * 2.0), 0.075 + 0.08 * i, 0.012 * cos(i * 2.0)), tin)
+	Props.box(base, Vector3(0.24, 0.045, 0.02), Vector3(0, 0.04, 0.32), cream)
+	for i: int in 3:  # le pied d'une vieille caméra
+		var angle: float = TAU * i / 3.0 + 0.5
+		Props.rod(base, Vector3(cos(angle) * 0.17, 0.24, sin(angle) * 0.17), Vector3(0, height * 0.62, 0), 0.022, Props.wood(Color(0.5, 0.31, 0.2), 0.08))
+	Props.rod(base, Vector3(0, height * 0.55, 0), Vector3(0, height + DIAL_HEIGHT - 0.32, 0), 0.028, brass)
+	Props.ball(base, 0.06, Vector3(0, height * 0.62, 0), brass)
+	Props.ball(base, 0.05, Vector3(0, height, 0), brass)
+	var beam: Node3D = parts[1]
+	Props.box(beam, Vector3(0.1, 0.024, half * 2.0 + 0.1), Vector3.ZERO, film)  # une pellicule
+	for i: int in 9:
+		var z: float = lerpf(-0.9, 0.9, i / 8.0) * half
+		Props.box(beam, Vector3(0.05, 0.006, half * 0.16), Vector3(0, 0.012, z), Props.plain(Color(0.88, 0.7, 0.44))).set_meta(&"no_ink", true)
+		for x: float in [-0.038, 0.038]:
+			Props.box(beam, Vector3(0.012, 0.006, 0.022), Vector3(x, 0.012, z), cream).set_meta(&"no_ink", true)
+	for i: int in 2:
+		var color: Color = (ENEMY_COLOR if i == 0 else PLAYER_COLOR).lightened(0.05)
+		_hanging(parts[2 + i], film, 0.008)
+		Props.tube(parts[2 + i], PAN_RADIUS, PAN_RADIUS - 0.03, 0.05, Vector3(0, -PAN_DEPTH - 0.012, 0), tin, 30)  # un couvercle de bobine
+		Props.ring(parts[2 + i], PAN_RADIUS - 0.022, PAN_RADIUS + 0.014, Vector3(0, -PAN_DEPTH + 0.02, 0), Props.plain(color, 0.25))
+		Props.tube(parts[2 + i], PAN_RADIUS - 0.03, PAN_RADIUS - 0.03, 0.006, Vector3(0, -PAN_DEPTH + 0.014, 0), Props.plain(color.darkened(0.25), 0.4), 30)
+	_dial(parts[4], cream, brass, Color(0.2, 0.12, 0.1))
+	for k: int in 12:  # des perforations tout autour
+		var turn: float = TAU * k / 12.0
+		Props.box(parts[4], Vector3(0.07, 0.045, 0.03), _dial_center() + Vector3(cos(turn), sin(turn), 0) * (DIAL_RADIUS + 0.045) + Vector3(0, 0, -0.02), film).rotation.z = turn
+	Props.ring(parts[4], DIAL_RADIUS + 0.07, DIAL_RADIUS + 0.1, _dial_center() + Vector3(0, 0, -0.02), tin).rotation.x = PI / 2.0
+	_needle(parts[5], Props.plain(Color(0.72, 0.14, 0.14), 0.4), brass)
 
 
 # --- Morceaux communs --------------------------------------------------------------------

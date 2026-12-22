@@ -26,6 +26,7 @@ func _init(place: StringName) -> void:
 		&"greenhouse": _greenhouse()
 		&"cold_room": _cold_room()
 		&"attic": _attic()
+		&"memories": _memories()
 		_: _garage()
 
 
@@ -644,6 +645,83 @@ func _knitting_spider() -> Node3D:
 	Props.ball(spider, 0.12, Vector3(0.05, -0.6, 0.38), Props.plain(Color(0.82, 0.3, 0.32)), Vector3(1.3, 0.8, 0.5))
 	Props.ink(spider, INK)
 	return spider
+
+
+# --- Salle des souvenirs -------------------------------------------------------------
+
+func _memories() -> void:
+	_floating(Color(1.0, 0.9, 0.7), 90)
+	# Les bobines du projecteur tournent, tout le temps.
+	for spot: Array in [[Vector3(-0.32, 0.6, 0.1), 0.34], [Vector3(-0.98, 0.66, 0.1), 0.42]]:
+		var reel: Node3D = MemoryRoom.reel(self, MemoryRoom.LENS + spot[0], spot[1])
+		_always.append(func(time: float) -> void: reel.rotation.z = -time * 1.6)
+	# Les spectateurs regardent le film… et se retournent tous ensemble.
+	var heads: Array[Node3D] = [_spectator(Vector3(-5.0, FLOOR_Y, -1.75), 0), _spectator(Vector3(5.0, FLOOR_Y, -1.75), 1), _spectator(Vector3(-5.25, FLOOR_Y, -3.5), 2), _spectator(Vector3(6.12, FLOOR_Y, -1.75), 3)]
+	_always.append(func(time: float) -> void:
+		var at: float = fmod(time + 6.0, 15.0)
+		var turned: float = smoothstep(0.0, 1.2, at) * (1.0 - smoothstep(5.0, 5.6, at))
+		for i: int in heads.size():
+			var toward: float = PI + (0.55 if heads[i].global_position.x < 0.0 else -0.55)
+			heads[i].rotation.y = lerpf(0.0, toward, turned)
+			heads[i].rotation.z = 0.05 * sin(time * 1.1 + i))
+	# Le pop-corn saute dans sa machine.
+	for i: int in 4:
+		var corn: Node3D = _node(Vector3(-2.75, FLOOR_Y + 2.05, -5.25))
+		Props.ball(corn, 0.075, Vector3.ZERO, Props.glowing(Color(1.0, 0.92, 0.7), 0.22))
+		_always.append(func(time: float) -> void:
+			var at: float = fmod(time * 1.3 + i * 0.27, 1.0)
+			corn.position = Vector3(-2.75 - 0.28 + 0.19 * i + 0.1 * at, FLOOR_Y + 2.0 + 1.5 * at * (1.0 - at), -5.2))
+	# Un avion en papier traverse la salle, dans le faisceau.
+	var plane: Node3D = _node(Vector3.ZERO)
+	for side: float in [-1.0, 1.0]:
+		var wing: MeshInstance3D = Props.box(plane, Vector3(0.52, 0.012, 0.2), Vector3(0, 0.02, side * 0.1), Props.plain(Color(0.97, 0.94, 0.86)))
+		wing.rotation.x = side * 0.3
+	Props.box(plane, Vector3(0.5, 0.12, 0.014), Vector3(0, -0.04, 0), Props.plain(Color(0.9, 0.86, 0.76)))
+	Props.ink(plane, INK * 0.8)
+	_visit(plane, 7.0, 9.0, func(at: float) -> void:
+		plane.position = Vector3(lerpf(-6.5, 6.8, at), 2.5 + 0.45 * sin(at * 9.0), -4.7)
+		plane.rotation.z = 0.35 * cos(at * 9.0))
+	# Un lapin en ombre chinoise passe devant l'écran. Personne ne lève les mains.
+	var shade: Node3D = _node(Vector3.ZERO)
+	var dark: Material = Props.plain(Color(0.05, 0.02, 0.03))
+	Props.ball(shade, 0.26, Vector3.ZERO, dark, Vector3(1.0, 0.85, 0.05))
+	Props.ball(shade, 0.36, Vector3(-0.2, -0.45, 0), dark, Vector3(0.9, 1.0, 0.05))
+	var ears: Array[Node3D] = []
+	for x: float in [-0.08, 0.08]:
+		var ear: Node3D = _node(Vector3(x - 0.05, 0.16, 0), shade)
+		Props.ball(ear, 0.09, Vector3(0, 0.2, 0), dark, Vector3(0.75, 2.6, 0.1))
+		ears.append(ear)
+	_visit(shade, 8.0, 14.0, func(at: float) -> void:
+		var up: float = clampf(minf(at, 1.0 - at) * 5.0, 0.0, 1.0)
+		shade.position = MemoryRoom.SCREEN + Vector3(lerpf(-0.9, 0.9, at), lerpf(-1.05, -0.42, up), 0.06)
+		shade.scale = Vector3.ONE * clampf(up * 2.0, 0.05, 1.0)
+		for i: int in 2:
+			ears[i].rotation.z = (0.25 if i == 0 else -0.25) + 0.25 * sin(_time * 5.0 + i * 1.8))
+
+
+## Un jouet assis dans un fauteuil. Rend sa tête (qui regarde l'écran).
+func _spectator(at: Vector3, kind: int) -> Node3D:
+	var node: Node3D = _node(at)
+	var color: Color = [Color(0.72, 0.5, 0.31), Color(0.93, 0.8, 0.36), Color(0.75, 0.72, 0.82), Color(0.5, 0.62, 0.5)][kind]
+	var fur: Material = Props.speckle(color, color.darkened(0.12), 1.6, 26.0)
+	Props.ball(node, 0.4, Vector3(0, 1.05, -0.12), fur, Vector3(0.95, 1.1, 0.8))
+	Props.ink(node, INK)
+	var head: Node3D = _node(Vector3(0, 1.72, -0.08), node)
+	Props.ball(head, 0.34, Vector3.ZERO, fur)
+	for side: float in [-1.0, 1.0]:
+		match kind:
+			0, 3: Props.ball(head, 0.13, Vector3(side * 0.26, 0.26, 0), fur, Vector3(1, 1, 0.6))
+			2: Props.ball(head, 0.12, Vector3(side * 0.14, 0.52, 0), fur, Vector3(0.8, 2.6, 0.5))
+		# Le visage est tourné vers l'écran (-z) : deux boutons brillants.
+		Props.ball(head, 0.06, Vector3(side * 0.13, 0.05, -0.3), Props.plain(Color(0.04, 0.02, 0.03), 0.1))
+		Props.ball(head, 0.018, Vector3(side * 0.13 + 0.02, 0.08, -0.355), Props.glowing(Color.WHITE, 0.8)).set_meta(&"no_ink", true)
+	if kind == 1:  # le canard de la pêche aux canards
+		Props.ball(head, 0.14, Vector3(0, -0.08, -0.36), Props.plain(Color(0.95, 0.5, 0.18)), Vector3(1.2, 0.4, 1.0))
+	else:
+		Props.ball(head, 0.13, Vector3(0, -0.1, -0.27), Props.plain(color.lightened(0.35)), Vector3(1.1, 0.8, 0.8))
+		Props.ball(head, 0.045, Vector3(0, -0.04, -0.37), Props.plain(Color(0.15, 0.08, 0.08)))
+	Props.ink(head, INK)
+	return head
 
 
 # --- Bêtes et particules -----------------------------------------------------------

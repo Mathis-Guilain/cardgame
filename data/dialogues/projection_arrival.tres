@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/dialogue_data.gd" id="1_dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("2_line")
+speaker = ""
+text = "Le film est fini. Le projecteur, lui, continue de tourner."
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2_line")
+speaker = ""
+text = "Sur l'écran, le vieux monsieur se lève de sa chaise. Il en sort."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2_line")
+speaker = "Vieux monsieur"
+text = "Vous avez regardé. Ce n'était pas pour vous."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Ce n'est qu'une image. On ne se bat pas contre une image."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2_line")
+speaker = "Sergent Boulon"
+text = "Formation serrée ! La recrue derrière moi. Non, devant. Non… à côté."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2_line")
+speaker = "Vieux monsieur"
+text = "Posez vos cartes. Toutes. Elles seront mieux rangées avec moi."
+
+[resource]
+script = ExtResource("1_dialogue")
+lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5")])

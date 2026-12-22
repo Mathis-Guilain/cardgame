@@ -52,6 +52,8 @@ func _init(combat: Combat) -> void:
 		add("%s pleurniche : %s arrive %s" % [caller.data.display_name, newcomer.data.display_name, "dans ta main" if side == Board.Side.PLAYER else "bientôt"]))
 	board.card_frozen.connect(func(_side: int, _lane: int, card: CardInstance) -> void:
 		add("%s est gelé(e)" % card.data.display_name))
+	combat.disc_announced.connect(func() -> void: add("Le disque tourne au prochain tour : tout glisse d'un couloir vers la droite"))
+	combat.board.lanes_turned.connect(func(_moves: Array[Dictionary]) -> void: add("Le disque tourne : toutes les cartes changent de couloir"))
 	combat.echo_announced.connect(func(lanes: Array[int]) -> void:
 		for lane: int in lanes:
 			add("Le couloir %d résonne : ses cartes attaquent deux fois" % (lane + 1)))

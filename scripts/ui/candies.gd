@@ -22,6 +22,8 @@ var pans: Array[Node3D] = []
 var teeth: bool = false
 ## Zone 5 : elle est faite de doigts (en caoutchouc, on l'espère).
 var fingers: bool = false
+## Zone 6 : elle est faite d'yeux. Ils regardent la balance pencher.
+var eyes: bool = false
 ## Décor de la zone : les bonbons du garage ont traîné (caramels, réglisse, papier doré).
 var place: StringName = &"stand"
 ## Points déjà montrés en bonbons : [ennemi, joueur].
@@ -158,6 +160,18 @@ func _add_finger(body: RigidBody3D, index: int) -> void:
 	Props.tube(body, RADIUS * 0.8, RADIUS * 0.8, 0.03, Vector3(-0.05, 0, 0), Props.plain(Color(0.75, 0.16, 0.16) if index % 2 == 0 else Color(0.96, 0.9, 0.78)), 14).rotation.z = PI / 2.0
 
 
+## Un œil de verre : le blanc, l'iris, la pupille, un reflet et une petite veine.
+func _add_eye(body: RigidBody3D, index: int) -> void:
+	Props.ball(body, RADIUS * 1.12, Vector3.ZERO, Props.plain(Color(0.98, 0.95, 0.88), 0.12))
+	var iris: Color = [Color(0.3, 0.52, 0.66), Color(0.42, 0.56, 0.3), Color(0.55, 0.34, 0.18), Color(0.45, 0.36, 0.6)][index % 4]
+	var gaze := Vector3(0.35, 1.0, 0.45 * sin(index * 2.1)).normalized() * RADIUS
+	Props.ball(body, RADIUS * 0.62, gaze * 0.62, Props.plain(iris, 0.1))
+	Props.ball(body, RADIUS * 0.36, gaze * 0.93, Props.plain(Color(0.04, 0.02, 0.04), 0.1))
+	Props.ball(body, RADIUS * 0.12, gaze * 1.22 + Vector3(0.006, 0, 0.006), Props.plain(Color.WHITE, 0.1)).set_meta(&"no_ink", true)
+	for side: float in [-1.0, 1.0]:
+		Props.rod(body, Vector3(-0.03, -0.018 * side, 0.03 * side), Vector3(-0.012, 0.012, 0.045 * side), 0.0022, Props.plain(Color(0.8, 0.25, 0.25))).set_meta(&"no_ink", true)
+
+
 ## Un bonbon emballé : une boule colorée et deux papillotes.
 func _make_candy(index: int) -> RigidBody3D:
 	var candy := RigidBody3D.new()
@@ -177,6 +191,9 @@ func _make_candy(index: int) -> RigidBody3D:
 	shape.shape = capsule
 	shape.rotation_degrees.z = 90.0
 	candy.add_child(shape)
+	if eyes:
+		_add_eye(candy, index)
+		return candy
 	if fingers:
 		_add_finger(candy, index)
 		return candy

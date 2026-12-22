@@ -262,6 +262,13 @@ func _build_scenery(place: StringName) -> void:
 				book.rotation.y = 0.5 * sin(i * 2.1 + spot.x * 5.0)
 			Props.ball(node, tall * 0.13, Vector3(0, tall * 0.85, 0), Props.plain(Color(0.78, 0.24, 0.28)))
 			Props.ink(node, 0.008)
+		elif place == &"memories":
+			for i: int in 3:  # des boîtes de film, un cornet de pop-corn dessus
+				Props.tube(node, tall * (0.5 - 0.05 * i), tall * (0.5 - 0.05 * i), tall * 0.17, Vector3(0.02 * sin(i * 2.0), tall * (0.09 + 0.18 * i), 0), Props.plain(Color(0.7, 0.72, 0.77), 0.3, 0.5), 22)
+			Props.tube(node, tall * 0.2, tall * 0.13, tall * 0.4, Vector3(0, tall * 0.74, 0), Props.plain(Color(0.8, 0.2, 0.2)), 12)
+			for i: int in 5:
+				Props.ball(node, tall * 0.1, Vector3(cos(i * 1.3) * tall * 0.11, tall * 0.97, sin(i * 1.3) * tall * 0.11), Props.plain(Color(1.0, 0.94, 0.75)))
+			Props.ink(node, 0.008)
 		else:
 			_add_box(node, Vector3(tall, tall * 0.75, tall), Vector3(0, tall * 0.375, 0), Color(0.55, 0.4, 0.24))
 			_add_box(node, Vector3(tall * 0.2, 0.004, tall), Vector3(0, tall * 0.75 + 0.002, 0), Color(0.75, 0.62, 0.42))

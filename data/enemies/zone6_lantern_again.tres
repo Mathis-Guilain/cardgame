@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="EnemyPlan" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_plan.gd" id="1_plan"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://data/cards/framed_portrait.tres" id="3_framed_portrait"]
+[ext_resource type="Resource" path="res://data/cards/furious_mechanic.tres" id="3_furious_mechanic"]
+[ext_resource type="Resource" path="res://data/cards/magic_lantern.tres" id="3_magic_lantern"]
+[ext_resource type="Resource" path="res://data/cards/picture_book.tres" id="3_picture_book"]
+[ext_resource type="Resource" path="res://data/cards/rocking_horse.tres" id="3_rocking_horse"]
+[ext_resource type="Resource" path="res://data/cards/spinning_top.tres" id="3_spinning_top"]
+
+[sub_resource type="Resource" id="placement_0"]
+script = ExtResource("2_placement")
+turn = 0
+lane = 1
+card = ExtResource("3_magic_lantern")
+
+[sub_resource type="Resource" id="placement_1"]
+script = ExtResource("2_placement")
+turn = 0
+lane = 3
+card = ExtResource("3_picture_book")
+
+[sub_resource type="Resource" id="placement_2"]
+script = ExtResource("2_placement")
+turn = 1
+lane = 2
+card = ExtResource("3_magic_lantern")
+
+[sub_resource type="Resource" id="placement_3"]
+script = ExtResource("2_placement")
+turn = 2
+lane = 0
+card = ExtResource("3_spinning_top")
+left_behind = true
+
+[sub_resource type="Resource" id="placement_4"]
+script = ExtResource("2_placement")
+turn = 2
+lane = 3
+card = ExtResource("3_rocking_horse")
+
+[sub_resource type="Resource" id="placement_5"]
+script = ExtResource("2_placement")
+turn = 3
+lane = 1
+card = ExtResource("3_magic_lantern")
+
+[sub_resource type="Resource" id="placement_6"]
+script = ExtResource("2_placement")
+turn = 4
+lane = 2
+card = ExtResource("3_framed_portrait")
+left_behind = true
+
+[sub_resource type="Resource" id="placement_7"]
+script = ExtResource("2_placement")
+turn = 5
+lane = 3
+card = ExtResource("3_furious_mechanic")
+corrupted = true
+
+[sub_resource type="Resource" id="placement_8"]
+script = ExtResource("2_placement")
+turn = 6
+lane = 0
+card = ExtResource("3_rocking_horse")
+
+[resource]
+script = ExtResource("1_plan")
+opponent_name = "La lanterne, encore"
+look = &"magic_lantern"
+opening_lines = Array[String](["« Je t'ai déjà projeté. Tu finissais mal. »"])
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8")])

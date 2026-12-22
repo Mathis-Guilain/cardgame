@@ -856,6 +856,157 @@ def one_eyed_teddy():
         + G(P("M0 0Q-14 -14 -22 -4Q-22 10 0 0Q14 -14 22 -4Q22 10 0 0Z", "#c8372f", 3.5) + C(0, 0, 5, "#8f221d", 3), (150, 120), 0, (0, 0)) + R(170, 44, 20, 18, "#7a9fd0", 2, 3, 12) + P("M166 50l6 2M190 52l-5 4M180 40l0 6", w=2.4)
 
 
+def cinema(top="#7a3648", bottom="#3c1a2c", ground="#54283a", seed=4, beam="#ffe9b0"):
+    """La salle des souvenirs : deux rideaux rouges, un faisceau de projecteur et sa poussière."""
+    rnd = random.Random(seed)
+    out = scene(top, bottom, ground, "none")
+    out += '<path d="M150 -10L20 150H280Z" fill="%s" opacity="0.2"/><path d="M150 -10L70 150H230Z" fill="%s" opacity="0.18"/>' % (beam, beam)
+    for s in (0, 1):
+        flip = lambda x: 300 - x if s else x
+        out += P("M%d -5H%dQ%d 60 %d 152H%dZ" % (flip(-5), flip(58), flip(50), flip(26), flip(-5)), "#a32b38", 4)
+        for x0, x1 in ((14, 4), (30, 12), (45, 20)):
+            out += P("M%d -5Q%d 70 %d 150" % (flip(x0), flip(x0), flip(x1)), w=3, color="#6e1824")
+    out += P("M-5 -5H305V10Q280 24 255 10Q230 24 205 10Q180 24 150 10Q120 24 95 10Q70 24 45 10Q20 24 -5 10Z", "#c23a44", 4)
+    return out + "".join('<circle cx="%d" cy="%d" r="%.1f" fill="#ffe9b8" opacity="0.6"/>' % (rnd.uniform(60, 240), rnd.uniform(25, 150), rnd.uniform(1, 2.3)) for _ in range(16))
+
+
+@art("rocking_horse")
+def rocking_horse():
+    f, d, m = "#f0dcc0", "#c9a884", "#7a4a34"
+    return cinema(seed=11) + shadow(150, 188, 84) + P("M62 168Q150 206 238 168", w=15) + P("M62 168Q150 206 238 168", w=7, color="#c8372f") + P("M112 132L98 178M186 132L202 178", w=20) + P("M112 132L98 178M186 132L202 178", w=11, color=f) \
+        + P("M66 96Q48 118 60 146Q72 136 74 112", m) + P("M76 104Q82 84 118 88L172 92Q196 96 196 122Q194 146 164 144H106Q72 142 76 104Z", f) + P("M160 98Q168 52 192 40L200 24L210 40Q240 56 246 84Q244 98 226 94L208 86Q204 110 190 122Z", f) + P("M196 34Q168 42 160 92Q150 74 158 54Q170 30 196 34Z", m) \
+        + P("M112 86Q134 80 154 90L150 122H114Z", "#3f7f86") + P("M112 122H152", w=5, color="#e6b75a") + E(236, 84, 4, 5, INK, 0) + eyes(206, 60, 11, 9, (1, 1)) + P("M222 94Q232 98 240 92", w=3) + P("M204 78Q222 70 244 78M206 82L160 104", w=3.5, color="#c8372f") + C(92, 112, 7, "#e6b75a", 3) + C(100, 128, 5, d, 0) + C(176, 126, 6, d, 0)
+
+
+@art("picture_book")
+def picture_book():
+    page, line = "#fff4da", "#b79a78"
+    out = cinema(seed=12) + shadow(150, 184, 92) + P("M46 60Q100 44 150 64Q200 44 254 60V170Q200 156 150 176Q100 156 46 170Z", "#3a6f8f") + P("M56 52Q104 38 150 58V166Q104 146 56 160Z", page) + P("M244 52Q196 38 150 58V166Q196 146 244 160Z", page) + P("M150 58V166", w=3.5)
+    out += P("M66 122l18 -26 14 16 12 -20 22 32", "#9cc58a", 3) + C(82, 78, 8, "#f5c14a", 3) + P("M66 134H132M66 144H120", w=2.6, color=line) + P("M170 128V106l14 -12 14 12v22z", "#e89a7a", 3) + E(216, 116, 7, 10, "#7fae6c", 3) + P("M216 126v6M170 138H234M170 148H222", w=2.6, color=line)
+    return out + eyes(150, 84, 27, 13, (0, 2)) + P("M120 106Q150 132 180 106Q150 118 120 106Z", "#8f2a34", 3.5) + P("M150 112q-3 24 10 34l8 -8 -2 -24z", "#d8434a", 3.5) + P("M96 40q-6 -14 6 -18M206 40q8 -12 -2 -20", w=3, color="#ffe9b8")
+
+
+@art("magic_lantern")
+def magic_lantern():
+    b, d, g = "#c98a3a", "#8a5a26", "#5a6a78"
+    return cinema(seed=13, beam="#bfe6ff") + '<path d="M206 104L304 50V176Z" fill="#fff2b8" opacity="0.75"/>' + P("M262 92q10 -16 20 0q-2 20 -10 26q-8 -6 -10 -26M272 118v18M272 124l-10 8M272 124l10 8", w=4.5, color="#7a5a6a") + shadow(140, 184, 72) \
+        + P("M96 160L84 184M180 160L192 184M138 160V186", w=9) + R(76, 70, 112, 92, b, 8) + R(84, 78, 96, 76, d, 5, 3) + P("M112 70V48H102L132 22L162 48H152V70Z", g) + P("M118 56h28M118 63h28", w=3) + P("M124 18q-8 -10 2 -16q10 -4 6 -12", w=4, color="#d8d0d8") \
+        + R(184, 88, 18, 40, g, 3) + E(206, 108, 9, 24, "#fff6cc") + eyes(130, 104, 19, 15, (3, 1)) + P("M108 134Q130 148 152 134", w=4.5) + C(92, 86, 3, "#f5d06a", 2) + C(172, 86, 3, "#f5d06a", 2) + C(92, 146, 3, "#f5d06a", 2) + C(172, 146, 3, "#f5d06a", 2)
+
+
+@art("music_box")
+def music_box():
+    b, d, p, k = "#6f9fb0", "#4a7484", "#f2a9b8", "#fbe0cc"
+    return cinema("#8a4a62", "#45223a", seed=14) + shadow(150, 188, 84) + P("M84 132L94 40H206L216 132Z", d) + P("M96 124L104 50H196L204 124Z", "#cfe4ec", 3.5) + P("M112 112L118 62M128 116L132 84", w=4, color="#ffffff") + R(76, 130, 148, 52, b, 6) + P("M76 146H224", w=3) + C(150, 164, 10, "#e6b75a", 3.5) + P("M150 161v7", w=3) + P("M224 158h16v-12h10", w=6) + C(252, 145, 6, "#e6b75a", 3.5) \
+        + P("M150 130V112", w=6) + P("M150 130V112", w=2.5, color=k) + P("M114 112Q150 84 186 112Q168 124 150 116Q132 124 114 112Z", p) + P("M140 98L142 76H158L160 98Z", p) + P("M142 80Q118 70 126 44Q132 34 146 30M158 80Q182 70 174 44Q168 34 154 30", w=8) + P("M142 80Q118 70 126 44Q132 34 146 30M158 80Q182 70 174 44Q168 34 154 30", w=3.5, color=k) + C(150, 58, 17, k) + P("M133 54Q136 36 150 38Q164 36 167 54Q150 44 133 54Z", "#6a3a2c", 3.5) + C(150, 34, 7, "#6a3a2c", 3.5) \
+        + (eyes(150, 60, 7, 5) if HAUNTED else P("M139 60q4 4 8 0M153 60q4 4 8 0", w=3) + P("M147 68h6", w=3, color="#c8455a")) + P("M184 28h10l-10 12h10M200 14h8l-8 10h8", w=3, color="#ffe9b8")
+
+
+@art("birthday_candle")
+def birthday_candle():
+    return cinema("#8a3f5a", "#4a1f38", seed=15) + shadow(150, 188, 66) + P("M92 188V166Q150 150 208 166V188Z", "#f7dfe2") + P("M92 168Q104 184 118 170Q134 186 150 170Q166 186 182 170Q196 184 208 168Q150 150 92 168Z", "#f08a9c", 3.5) + R(124, 62, 52, 104, "#fff1cf", 7) + "".join(P("M124 %dL176 %dV%dL124 %dZ" % (y, y - 18, y - 6, y + 12), c, 2.5) for y, c in ((86, "#5fa8c8"), (152, "#5fa8c8"))) + P("M124 70Q128 84 134 72Q142 90 150 72Q160 84 176 70V60H124Z", "#fffaf0", 3.5) + P("M150 60V48", w=4.5) \
+        + P("M150 6Q176 32 164 46Q150 58 136 46Q126 32 150 6Z", "#f7a531") + P("M150 24Q162 38 156 46Q150 50 144 46Q138 38 150 24Z", "#fff1a8", 2.5) + eyes(150, 106, 12, 10, (0, 1)) + P("M136 126Q150 142 164 126Z", "#a02a3a", 3.5) + P("M124 118L96 96M176 118L206 92", w=6) + P("M92 100L78 84L100 82Z", "#f5c14a", 3) + P("M82 40l6 8M226 56l-8 6M222 30l-2 10M74 66l10 2", w=4.5, color="#f5c14a")
+
+
+@art("worn_cuddly")
+def worn_cuddly():
+    f, d, i = "#b9b4c8", "#8f88a4", "#e8b8bc"
+    return cinema(seed=16) + shadow(150, 186, 70) + P("M126 52Q92 40 80 82Q74 112 90 116Q104 112 104 84Q108 68 130 66Z", f) + P("M174 52Q196 12 214 22Q226 40 196 74Z", f) + P("M112 60Q96 64 92 92", w=4, color=i) + P("M192 60Q206 46 208 32", w=4, color=i) + P("M112 118Q92 160 104 184H196Q208 160 188 118Z", f) + P("M108 184l8 -10 10 10 10 -10 12 10 12 -10 10 10 10 -10 12 10", d, 3) + P("M112 126Q88 138 86 158M188 126Q212 138 214 158", w=19) + P("M112 126Q88 138 86 158M188 126Q212 138 214 158", w=11, color=f) + E(150, 88, 46, 40, f) \
+        + (eyes(150, 84, 19, 11) if HAUNTED else C(130, 84, 9, INK, 0) + C(127, 81, 3, "#fff", 0) + P("M160 76l18 16M178 76l-18 16", w=4)) + P("M145 97h10l-5 6z", "#c8687a", 3) + P("M138 110Q150 104 162 110", w=3.5) + R(122, 140, 24, 22, "#d8a05a", 3, 3, -8) + P("M118 144l6 2M144 138l6 -2M122 162l-2 5M146 160l4 4", w=2.6) + P("M176 146q8 8 2 18M182 150l-8 4M182 158l-8 2", w=2.6) + P("M168 120q14 4 12 14q-6 8 -10 -2", "#fff8ea", 2.6)
+
+
+@art("photo_camera")
+def photo_camera():
+    b, g = "#4a3a44", "#c9b48c"
+    return cinema(seed=17, beam="#e6f2ff") + "".join('<path d="M232 44L%d %dL%d %dZ" fill="#fff" opacity="0.5"/>' % (232 + 80 * math.cos(a), 44 + 80 * math.sin(a), 232 + 80 * math.cos(a + 0.28), 44 + 80 * math.sin(a + 0.28)) for a in [k * math.tau / 9 for k in range(9)]) + shadow(150, 188, 74) + P("M120 146L92 188M180 146L208 188M150 146V190", w=9) + P("M96 58H204L212 146H88Z", b) + P("M92 116L88 146H212L208 116Z", g) + P("M100 70H200M98 82H202", w=3, color="#705a66") + R(136, 40, 28, 20, b, 4) + R(206, 58, 12, 34, g, 3) + P("M210 26h44v36h-44z", "#dfe6ee") + C(232, 44, 11, "#fffbe0", 3) \
+        + C(150, 100, 36, "#8a7a86") + C(150, 100, 27, "#20303e") + (eyes(150, 98, 11, 9) if HAUNTED else C(150, 100, 17, "#fffdf2", 3) + C(153, 101, 9, "#4f8fae", 0) + C(153, 101, 4.5, INK, 0) + C(147, 94, 4, "#fff", 0)) + P("M124 134Q150 146 176 134", w=4.5) + R(56, 130, 44, 50, "#fffaf0", 2, 3.5, -14) + R(62, 135, 32, 30, "#5a4a58", 1, 2.5, -14)
+
+
+@art("puppet")
+def puppet():
+    k, r, b = "#f0cfa0", "#c8372f", "#3f6fa8"
+    return cinema(seed=18) + P("M86 16L214 28M94 30L206 14", w=11) + P("M86 16L214 28M94 30L206 14", w=5, color="#a8703a") + P("M92 18L84 112M208 26L220 74M150 22V48M112 24L128 170M188 24L176 160", w=2, color="#f5ead0") + shadow(150, 190, 60) \
+        + P("M134 138L126 166L118 184M164 138L176 160L190 178", w=15) + P("M134 138L126 166L118 184M164 138L176 160L190 178", w=8, color=k) + P("M118 100L98 120L84 112M182 100L206 96L220 74", w=14) + P("M118 100L98 120L84 112M182 100L206 96L220 74", w=7, color=k) + "".join(C(x, y, 5, "#a8703a", 2.6) for x, y in ((98, 120), (206, 96), (126, 166), (176, 160))) \
+        + P("M116 96H184L176 144H124Z", r) + P("M150 96V144", w=3) + C(150, 112, 4, "#f5c14a", 2.4) + C(150, 128, 4, "#f5c14a", 2.4) + P("M108 184h22M180 180l20 -4", w=9) + E(150, 72, 34, 28, k) + P("M116 62Q150 22 184 62L196 46Q150 8 116 62Z", b) + C(196, 46, 6, "#f5c14a", 3) + eyes(150, 68, 13, 9, (1, 1)) + P("M150 78h22", w=9) + P("M150 78h22", w=3.5, color=k) + P("M134 88V98M166 88V98M134 90H166", w=3) + C(126, 80, 5, "#e88a7a", 0)
+
+
+@art("kite")
+def kite():
+    return cinema("#5a5a86", "#2f2a4a", seed=19, beam="#cfe0ff") + P("M150 18L212 80L150 164L88 80Z", "#f2c14a", 5) + P("M150 18L212 80H150Z", "#e2574c", 3.5) + P("M88 80H150V164Z", "#4a90b0", 3.5) + P("M150 18V164M88 80H212", w=3.5) + eyes(150, 74, 20, 14, (2, 2)) + P("M130 104Q150 122 170 104", w=5) \
+        + P("M150 164Q180 172 164 184Q140 196 176 198", w=3.5) + "".join(G(P("M0 0L-13 -8V8ZM0 0L13 -8V8Z", c, 3), (x, y), r, (0, 0)) for x, y, r, c in ((166, 172, 20, "#e2574c"), (152, 188, -20, "#7fbf8a"))) + P("M88 80Q60 110 34 196", w=2.4, color="#f5ead0") + P("M232 40q14 -8 26 2M224 116q18 -6 32 4M52 48q12 -8 24 0", w=4, color="#ffffff").replace("/>", ' opacity="0.6"/>') + P("M176 118l16 6 -4 12", w=2.6) + R(170, 106, 20, 14, "#f7efd8", 2, 2.6, 24)
+
+
+@art("record_player")
+def record_player():
+    b, d, g = "#8a4a30", "#5e2e1e", "#e0b04a"
+    return cinema(seed=20) + shadow(150, 188, 92) + P("M176 122Q196 96 190 72", w=13) + P("M176 122Q196 96 190 72", w=6, color=g) + P("M194 84Q150 78 132 26Q186 -2 238 24Q232 72 194 84Z", g) + E(185, 24, 53, 17, "#8f6a22", W, -1) + P("M160 34L184 76M185 40L190 78M212 34L198 76", w=3, color="#a87a24") + R(64, 130, 172, 50, b, 6) + R(74, 140, 152, 30, d, 4, 3) + E(130, 126, 62, 17, "#1d1820") + E(130, 126, 44, 11, "#1d1820", 2) + E(130, 126, 24, 7, "#d2483e", 3) + C(130, 126, 2.5, "#fff", 0) \
+        + P("M206 128L172 118L156 124", w=7) + P("M206 128L172 118L156 124", w=3, color="#d8d8e0") + eyes(116, 152, 15, 10, (1, -1), "#6e3a26") + P("M142 160Q156 166 168 158", w=4) + C(212, 155, 7, g, 3) + P("M70 60q0 -18 16 -22v20M86 38v26M104 88q0 -12 12 -14v16", w=4, color="#ffe9b8") + E(80, 64, 7, 5, "#ffe9b8", 0, -20) + E(98, 92, 6, 4.5, "#ffe9b8", 0, -20)
+
+
+# --- Les souvenirs projetés au mur de la zone 6 (320 × 210) ------------------------------
+# Du vieux film : peu de couleurs, des silhouettes, jamais un visage. Personne n'explique.
+
+def film(content, tint="#e9cf9c", seed=1):
+    rnd = random.Random(seed)
+    s = '<defs><radialGradient id="v" cx="0.5" cy="0.5" r="0.72"><stop offset="0.45" stop-color="#241410" stop-opacity="0"/><stop offset="1" stop-color="#241410" stop-opacity="0.85"/></radialGradient></defs><rect width="320" height="210" fill="%s"/>' % tint
+    s += content
+    for _ in range(5):  # des rayures de pellicule et des poussières
+        x = rnd.uniform(10, 310)
+        s += '<path d="M%.0f 0V210" stroke="#fff6dc" stroke-width="%.1f" opacity="0.35"/>' % (x, rnd.uniform(0.6, 1.6))
+    for _ in range(16):
+        s += '<circle cx="%.0f" cy="%.0f" r="%.1f" fill="#2a1812" opacity="0.5"/>' % (rnd.uniform(0, 320), rnd.uniform(0, 210), rnd.uniform(0.6, 2.2))
+    return s + '<rect width="320" height="210" fill="url(#v)"/>'
+
+
+DARK_TONE, MID_TONE, SOFT_TONE = "#3a241c", "#8a6446", "#c49c6c"
+
+
+def man(x, y, k=1.0, arm=""):
+    """Le grand, de dos ou de côté : un manteau et un chapeau."""
+    return G(P("M-22 0L-18 -62Q-16 -78 0 -78Q16 -78 18 -62L22 0Z", DARK_TONE, 0) + C(0, -90, 13, DARK_TONE, 0) + E(0, -98, 24, 4.5, DARK_TONE, 0) + R(-13, -119, 26, 22, DARK_TONE, 3, 0) + arm, (x, y), 0, (0, 0), k)
+
+
+def child(x, y, k=1.0, arm=""):
+    return G(P("M-13 0L-9 -34Q0 -44 9 -34L13 0Z", "#fff3d8", 0) + C(0, -49, 11, "#fff3d8", 0) + P("M-11 -52Q-8 -64 2 -61Q12 -60 11 -50Q0 -57 -11 -52Z", MID_TONE, 0) + arm, (x, y), 0, (0, 0), k)
+
+
+def small_ermine(x, y, k=1.0, flip=1):
+    return '<g transform="translate(%s %s) scale(%s %s)">' % (x, y, k * flip, k) + P("M-24 0Q-30 -16 -8 -17Q2 -34 14 -31Q24 -29 21 -21Q14 -17 13 0Z", "#fffdf4", 1.6) + P("M-22 -4Q-40 -6 -42 -20", w=6, color="#fffdf4") + C(-42, -21, 4, INK, 0) + C(17, -25, 1.7, INK, 0) + C(10, -32, 3, "#fffdf4", 1.4) + "</g>"
+
+
+def lamp_glow(x, y, r=70):
+    return '<circle cx="%d" cy="%d" r="%d" fill="#fff1b8" opacity="0.4"/><circle cx="%d" cy="%d" r="%d" fill="#fff8d8" opacity="0.5"/>' % (x, y, r, x, y, r * 0.55)
+
+
+def memory_0():
+    return film(C(160, 105, 78, "none", 3) + C(160, 105, 66, "none", 2) + P("M160 0V210M0 105H320", w=2) + '<path d="M160 105L160 27A78 78 0 0 1 227 144Z" fill="#8a6446" opacity="0.5"/>' + P("M142 74Q160 58 174 76Q180 94 160 102Q184 108 178 130Q162 150 140 134", w=13), "#dcc296", 2)
+
+
+def memory_1():
+    ducks = "".join(E(x, 166, 10, 6, "#f7dc86", 0) + C(x + 8, 158, 5, "#f7dc86", 0) + P("M%d 158l6 1 -6 3z" % (x + 12), MID_TONE, 0) for x in (132, 172, 212))
+    return film('<rect y="150" width="320" height="60" fill="%s"/>' % SOFT_TONE + P("M40 150V82L104 44L168 82V150Z", MID_TONE, 0) + '<rect x="66" y="92" width="76" height="58" fill="%s"/>' % DARK_TONE + "".join('<rect x="66" y="%d" width="76" height="3" fill="%s"/>' % (y, MID_TONE) for y in (102, 114, 126, 138)) + E(172, 172, 76, 15, "#a8b0a0", 0) + ducks + man(252, 176, 0.95, P("M-14 -56L-44 -40", w=11, color=DARK_TONE)) + child(206, 166, 0.95, P("M-6 -28L-30 -42L-32 -6", w=3.5, color="#fff3d8")) + C(280, 34, 17, "#fff6d8", 0), "#ecd4a2", 3)
+
+
+def memory_2():
+    return film('<rect y="146" width="320" height="64" fill="%s"/>' % MID_TONE + R(196, 26, 74, 78, "#5a4a52", 2, 0) + C(246, 50, 11, "#fff6d8", 0) + P("M233 26V104M196 65H270", w=4, color=SOFT_TONE) + lamp_glow(66, 104, 64) + P("M58 118h16l6 28H52Z", SOFT_TONE, 0) + E(66, 104, 11, 13, "#fff8dc", 0) + E(61, 88, 3.5, 10, "#fff8dc", 0) + E(71, 88, 3.5, 10, "#fff8dc", 0) + child(158, 172, 1.35, P("M-8 -24Q-2 -12 14 -20", w=6, color="#fff3d8")) + small_ermine(172, 146, 0.95) + P("M96 186H224", w=9, color=DARK_TONE), "#a98a68", 4)
+
+
+def memory_3():
+    toy = E(166, 128, 13, 15, SOFT_TONE, 0) + C(166, 106, 12, SOFT_TONE, 0) + C(156, 96, 5, SOFT_TONE, 0) + C(176, 96, 5, SOFT_TONE, 0) + R(156, 90, 20, 6, DARK_TONE, 2, 0) + C(162, 106, 1.8, INK, 0) + C(170, 106, 1.8, INK, 0)
+    return film(lamp_glow(160, 60, 100) + P("M160 0V34M138 52L160 32L182 52Z", DARK_TONE, 4) + '<rect y="146" width="320" height="16" fill="%s"/><rect y="162" width="320" height="48" fill="%s"/>' % (DARK_TONE, MID_TONE) + toy + P("M-10 206Q40 128 118 132L148 118", w=26, color=DARK_TONE) + P("M330 206Q280 126 214 128L190 112", w=26, color=DARK_TONE) + E(144, 118, 13, 9, "#d8b088", 0, -20) + E(190, 112, 13, 9, "#d8b088", 0, 20) + P("M190 104L214 72", w=2.5, color="#fff8e0") + P("M214 72Q240 100 206 122Q186 130 176 120", w=1.6, color="#c8372f") + C(236, 138, 6, SOFT_TONE, 2) + C(72, 140, 5, SOFT_TONE, 2), "#c9a46e", 5)
+
+
+def memory_4():
+    return film('<rect y="156" width="320" height="54" fill="%s"/>' % DARK_TONE + R(218, 22, 72, 92, "#e6dcc8", 2, 0) + P("M254 22V114M218 68H290", w=4, color=MID_TONE) + man(262, 172, 1.12) + R(36, 84, 12, 90, DARK_TONE, 3, 0) + R(182, 112, 10, 62, DARK_TONE, 3, 0) + R(44, 126, 142, 30, "#e9dcc4", 5, 0) + R(48, 112, 44, 20, "#fff8ea", 7, 0) + P("M96 126H186V146Q140 136 96 146Z", "#b9a084", 0) + small_ermine(132, 127, 0.95, -1) + E(70, 182, 9, 4, SOFT_TONE, 0) + E(90, 184, 9, 4, SOFT_TONE, 0), "#8f7a68", 6)
+
+
+def memory_5():
+    return film(lamp_glow(168, 122, 92) + '<rect y="150" width="320" height="60" fill="%s"/>' % DARK_TONE + man(84, 176, 1.35, P("M12 -50L44 -24", w=12, color=DARK_TONE)) + G(R(-22, -32, 44, 64, "#fff8e2", 4, 2) + R(-17, -26, 34, 36, "#f1dcae", 2, 1.4), (176, 120), 6, (0, 0)) + R(228, 134, 26, 5, "#d8c8a0", 1, 0) + R(224, 140, 34, 5, "#c8b48c", 1, 0) + R(227, 146, 30, 5, "#d8c8a0", 1, 0) + small_ermine(284, 152, 0.75, -1), "#5c4438", 7)
+
+
+MEMORIES = [memory_0, memory_1, memory_2, memory_3, memory_4, memory_5]
+
+
 def frame(paper, paper2, border, line, seed, cracked=False, patches=False):
     rnd = random.Random(seed)
     s = '<defs><linearGradient id="g" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient></defs>' % (paper, paper2)
@@ -955,6 +1106,8 @@ if __name__ == "__main__":
         save("cards/strange", name, haunt(name, draw), 300, 200, 2)
     for name, draw in FRAMES.items():
         save("frames", name, draw(), 320, 450, 2)
+    for i, draw in enumerate(MEMORIES):
+        save("memories", "memory_%d" % i, draw(), 320, 210, 2)
     save("table", "chalk_ring", chalk_ring(), 400, 400, 1)
     save("table", "chalk_card", chalk_card(), 320, 430, 1)
     print("%d dessins et %d cadres dans art/." % (len(ART), len(FRAMES)))

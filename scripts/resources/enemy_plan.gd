@@ -36,6 +36,14 @@ extends Resource
 ## l'écho de la zone. 0 = l'écho normal.
 @export_range(0, 4) var echo_lanes: int = 0
 
+## Boss (zone 6, la platine géante) : le disque tourne tous les `disc_every` tours, à la
+## place du rythme de la zone. 0 = le rythme de la zone.
+@export_range(0, 9) var disc_every: int = 0
+
+## Combat écrit d'avance (zone 6, la projection du vieux monsieur) : il s'arrête à la fin de
+## ce tour-là, quoi que dise la balance. 0 = combat normal.
+@export_range(0, 9) var scripted_turns: int = 0
+
 @export var placements: Array[EnemyPlacement] = []
 
 
