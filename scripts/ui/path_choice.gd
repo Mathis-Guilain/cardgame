@@ -37,7 +37,8 @@ var _prop_tweens: Array[Tween] = [null, null]
 
 
 ## `props` : pour chaque type d'événement, sa miniature (cette scène la garde).
-func open(choices: Array[int], props: Dictionary, outdoor: bool) -> void:
+func open(choices: Array[int], props: Dictionary, place: StringName) -> void:
+	var outdoor: bool = place == &"stand"
 	close()
 	_choices = choices.duplicate()
 	_decor = Node3D.new()
@@ -50,7 +51,7 @@ func open(choices: Array[int], props: Dictionary, outdoor: bool) -> void:
 	Props.light(_decor, Vector3(0, 1.5, 1.7), Color(1.0, 0.78, 0.5), 1.3, 2.6)
 	for i: int in _choices.size():
 		_build_branch(i, stone)
-	_build_scenery(outdoor)
+	_build_scenery(place)
 	for i: int in _choices.size():
 		_place_prop(i, props[_choices[i]])
 	visible = true
@@ -223,13 +224,13 @@ func _build_signpost() -> void:
 	_add_piece(post)
 
 
-## Zone 1 : quelques petits sapins. Ensuite : des cartons du garage.
-func _build_scenery(outdoor: bool) -> void:
+## Au stand : quelques petits sapins. Au garage : des cartons. Dans la serre : des pots.
+func _build_scenery(place: StringName) -> void:
 	for spot: Vector3 in [Vector3(0.0, 0.34, 0.0), Vector3(-0.28, 0.24, -0.35), Vector3(0.3, 0.28, -0.3), Vector3(-0.62, 0.26, 1.75), Vector3(0.66, 0.3, 1.8)]:
 		var tall: float = spot.y  # y sert de taille
 		var node := Node3D.new()
 		node.position = Vector3(spot.x, 0, spot.z)
-		if outdoor:
+		if place == &"stand":
 			_add_box(node, Vector3(0.04, 0.08, 0.04), Vector3(0, 0.04, 0), Color(0.3, 0.2, 0.12))
 			for level: int in 3:
 				var cone := CylinderMesh.new()
@@ -241,6 +242,13 @@ func _build_scenery(outdoor: bool) -> void:
 				leaves.mesh = cone
 				leaves.position.y = 0.07 + tall * (0.3 + 0.32 * level)
 				node.add_child(leaves)
+		elif place == &"greenhouse":
+			Props.tube(node, tall * 0.42, tall * 0.3, tall * 0.55, Vector3(0, tall * 0.28, 0), Props.plain(Color(0.72, 0.36, 0.22)))
+			Props.ring(node, tall * 0.36, tall * 0.48, Vector3(0, tall * 0.55, 0), Props.plain(Color(0.78, 0.42, 0.27)))
+			for i: int in 6:
+				var blade: MeshInstance3D = Props.ball(node, tall * 0.42, Vector3(cos(i * 1.05) * tall * 0.26, tall * (0.85 + 0.08 * (i % 2)), sin(i * 1.05) * tall * 0.26), Props.plain(Color(0.24, 0.5, 0.24).lightened(0.08 * (i % 3))), Vector3(0.28, 1.0, 0.12))
+				blade.rotation = Vector3(0.0, -i * 1.05, -0.55)
+			Props.ink(node, 0.008)
 		else:
 			_add_box(node, Vector3(tall, tall * 0.75, tall), Vector3(0, tall * 0.375, 0), Color(0.55, 0.4, 0.24))
 			_add_box(node, Vector3(tall * 0.2, 0.004, tall), Vector3(0, tall * 0.75 + 0.002, 0), Color(0.75, 0.62, 0.42))

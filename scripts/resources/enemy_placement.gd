@@ -17,3 +17,7 @@ extends Resource
 ## Vrai : `card` est posée en version corrompue (+1 ATK, +1 PV, nom inquiétant).
 ## Ce sont les cartes des zones précédentes (zones 2 à 7).
 @export var corrupted: bool = false
+
+## Vrai : une des cartes que le joueur n'a pas gardées après le mini-boss précédent, en
+## version corrompue. `card` ne sert que si on n'en a pas retenu (partie commencée ici).
+@export var left_behind: bool = false

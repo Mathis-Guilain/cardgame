@@ -8,6 +8,7 @@
 script = ExtResource("1_script")
 id = &"golden_trash"
 display_name = "Ordure dorée"
+instrument = &"cans"
 attack = 0
 health = 1
 sacrifice_cost = 0

@@ -1,0 +1,355 @@
+"""Compose et fabrique la musique du jeu (audio/music).
+
+Usage, depuis le dossier du projet :
+    python tools/make_music.py <dossier temporaire>
+    godot --headless --path . --script res://tools/pack_music.gd -- <dossier temporaire>
+
+Une valse bancale en la mineur, à 100 à la noire. Toutes les pistes ont la même grille
+d'accords (16 mesures) et jouent en même temps, au même endroit :
+  - 3 pistes longues (80 mesures, 2 min 24) : base, goofy (la mélodie), dark (le malaise) ;
+  - une piste de 16 mesures par instrument de carte (CardData.instrument).
+Le jeu monte ou baisse le volume de chaque piste (scripts/ui/music.gd).
+Aucune bibliothèque à installer. Chaque piste peut être remplacée : audio/music/<nom>.ogg
+passe avant le fichier fabriqué ici (garder le tempo et la durée).
+"""
+import array, math, os, random, sys, wave
+from multiprocessing import Pool
+
+RATE = 22050
+BEAT = 13230  # 0,6 s
+BAR = 3 * BEAT
+GRID = 16
+SECTIONS = 5
+TAU = 2 * math.pi
+
+NAMES = {"C": 0, "C#": 1, "D": 2, "Eb": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#": 8, "A": 9, "Bb": 10, "B": 11}
+# Basse, puis les trois notes de l'accord.
+CHORDS = {
+    "Am": ("A2", "A3 C4 E4"), "Dm": ("D2", "A3 D4 F4"), "E7": ("E2", "G#3 D4 E4"), "F": ("F2", "A3 C4 F4"),
+    "C": ("C2", "G3 C4 E4"), "Bb": ("Bb2", "Bb3 D4 F4"),
+}
+PROGRESSION = "Am Am Dm Am E7 E7 Am Am F C Dm Am Bb E7 Am E7".split()
+
+THEME = [
+    "E5:1 C5:.5 B4:.5 A4:1", "E4:1 A4:1 -:1", "F5:1 D5:.5 E5:.5 F5:1", "E5:2 -:1",
+    "D5:1 B4:.5 G#4:.5 B4:1", "E4:1 G#4:1 B4:1", "C5:.5 B4:.5 A4:1 E4:1", "A4:2 -:1",
+    "A4:.5 C5:.5 F5:1 C5:1", "E5:1 G5:.5 E5:.5 C5:1", "F5:.5 E5:.5 D5:1 A4:1", "C5:1 A4:1 -:1",
+    "D5:.5 F5:.5 Bb5:1 F5:1", "E5:1 D5:.5 B4:.5 G#4:1", "A4:1 E4:.5 G#4:.5 A4:1", "-:3",
+]
+ANSWER = [
+    "-:1 A3:.5 C4:.5 E4:1", "C4:1.5 B3:.5 A3:1", "-:1 D4:.5 F4:.5 A4:1", "G#4:1 A4:2",
+    "-:1 E4:.5 G#4:.5 B4:1", "D5:1.5 B4:.5 G#4:1", "A4:1 C5:1 B4:.5 A4:.5", "E4:2 -:1",
+    "-:1 F4:.5 A4:.5 C5:1", "G4:1.5 E4:.5 C4:1", "D4:.5 E4:.5 F4:1 A4:1", "E4:2 -:1",
+    "F4:1 D4:1 Bb3:1", "B3:.5 D4:.5 E4:1 G#4:1", "A4:.5 -:.5 A4:.5 -:.5 A3:1", "-:2 E4:.5 G#4:.5",
+]
+
+
+def midi(name):
+    return NAMES[name[:-1]] + 12 * (int(name[-1]) + 1)
+
+
+def hz(note):
+    return 440.0 * 2 ** ((note - 69) / 12)
+
+
+def chord(bar):
+    bass, notes = CHORDS[PROGRESSION[bar % GRID]]
+    return midi(bass), [midi(n) for n in notes.split()]
+
+
+# --- Instruments : (fréquence, secondes) → échantillons --------------------------
+
+def shape(n, i, attack, release):
+    return min(i / (attack * RATE), 1.0) * min((n - i) / (release * RATE), 1.0)
+
+
+def partials(freq, seconds, weights, decay=0.0, attack=0.01, release=0.05, vibrato=0.0, ratios=None, faster=0.0):
+    """Somme d'harmoniques. `faster` : les harmoniques hautes s'éteignent plus vite."""
+    n = int(seconds * RATE)
+    out = [0.0] * n
+    for k, weight in enumerate(weights):
+        f = freq * (ratios[k] if ratios else k + 1)
+        if f > 5500 or weight == 0:
+            continue
+        step, d, phase = TAU * f / RATE, decay * (1 + faster * k), 0.0
+        for i in range(n):
+            t = i / RATE
+            phase += step * (1 + vibrato * math.sin(TAU * 5.3 * t)) if vibrato else step
+            out[i] += weight * math.sin(phase) * (math.exp(-d * t) if d else 1.0)
+    return [v * shape(n, i, attack, release) for i, v in enumerate(out)]
+
+
+def string(freq, seconds, bright=0.5, damp=0.996):
+    """Corde pincée (Karplus-Strong)."""
+    size = max(2, int(RATE / freq))
+    rng = random.Random(size)
+    line, last = [], 0.0
+    for _ in range(size):
+        last += bright * (rng.uniform(-1, 1) - last)
+        line.append(last)
+    out, n = [], int(seconds * RATE)
+    for i in range(n):
+        j = i % size
+        v = line[j]
+        line[j] = damp * 0.5 * (v + line[(j + 1) % size])
+        out.append(v * min((n - i) / 600, 1.0))
+    return out
+
+
+def hiss(seconds, low, high, decay, seed=1):
+    rng, out, a, b = random.Random(seed), [], 0.0, 0.0
+    ka, kb = 1 - math.exp(-TAU * high / RATE), 1 - math.exp(-TAU * low / RATE)
+    for i in range(int(seconds * RATE)):
+        a += ka * (rng.uniform(-1, 1) - a)
+        b += kb * (a - b)
+        out.append((a - b) * math.exp(-decay * i / RATE))
+    return out
+
+
+def slide(start, end, seconds, decay=4.0, weights=(1, 0.3, 0.1)):
+    out, phase, n = [], 0.0, int(seconds * RATE)
+    for i in range(n):
+        x = i / n
+        phase += TAU * start * (end / start) ** x / RATE
+        out.append(sum(w * math.sin((k + 1) * phase) for k, w in enumerate(weights)) * math.exp(-decay * i / RATE) * shape(n, i, 0.01, 0.04))
+    return out
+
+
+def layer(*parts):
+    out = [0.0] * max(len(p) for p, _ in parts)
+    for samples, volume in parts:
+        for i, v in enumerate(samples):
+            out[i] += v * volume
+    return out
+
+
+INSTRUMENTS = {
+    "bass": lambda f, s: string(f, min(s, 1.1), 0.35, 0.992),
+    "reed": lambda f, s: partials(f, s, (1, 0.55, 0.42, 0.2, 0.16, 0.07), attack=0.03, release=0.05, vibrato=0.0025),
+    "clarinet": lambda f, s: partials(f, s, (1, 0.04, 0.5, 0.03, 0.22, 0.02, 0.08), attack=0.03, release=0.05, vibrato=0.002),
+    "whistle": lambda f, s: layer((partials(f, s, (1, 0.08), attack=0.04, release=0.06, vibrato=0.006), 1), (hiss(s, 900, 2600, 6), 0.12)),
+    "box": lambda f, s: partials(f, 1.3, (1, 0.35, 0.12), decay=4.5, attack=0.002, release=0.2, ratios=(1, 3.01, 6.2), faster=1.2),
+    "bell": lambda f, s: partials(f, 2.6, (1, 0.6, 0.4, 0.25), decay=1.4, attack=0.004, release=0.6, ratios=(1, 2.76, 4.1, 5.4), faster=0.8),
+    "pad": lambda f, s: partials(f, s, (1, 0.6, 0.35, 0.25, 0.12), attack=0.7, release=0.7),
+    "mallet": lambda f, s: partials(f, 0.6, (1, 0.25, 0.1), decay=9, attack=0.002, release=0.05, ratios=(1, 3.9, 9.2), faster=1.5),
+    "harp": lambda f, s: string(f, 1.5, 0.45, 0.997),
+    "pizz": lambda f, s: string(f, 0.4, 0.4, 0.97),
+    "tuba": lambda f, s: partials(f, s, (1, 0.7, 0.45, 0.22, 0.1), decay=1.2, attack=0.035, release=0.08),
+    "bassoon": lambda f, s: partials(f, s, (0.7, 1, 0.75, 0.4, 0.3, 0.12, 0.08), decay=1.0, attack=0.025, release=0.05, vibrato=0.002),
+    "kazoo": lambda f, s: [math.tanh(2.2 * v) for v in partials(f, s, (1, 0.7, 0.6, 0.5, 0.35, 0.25), attack=0.03, release=0.05, vibrato=0.008)],
+    "theremin": lambda f, s: partials(f, s, (1, 0.18, 0.05), attack=0.16, release=0.2, vibrato=0.012),
+}
+_notes = {}
+
+
+def note(instrument, pitch, seconds):
+    key = (instrument, round(pitch, 2), round(seconds, 3))
+    if key not in _notes:
+        _notes[key] = INSTRUMENTS[instrument](hz(pitch), seconds)
+    return _notes[key]
+
+
+class Track:
+    """Une piste qui boucle : ce qui dépasse à la fin revient au début."""
+
+    def __init__(self, bars, seed):
+        self.data = [0.0] * (bars * BAR)
+        self.rng = random.Random(seed)
+
+    def put(self, samples, bar, beat, volume, sloppy=0.006):
+        size = len(self.data)
+        start = int(bar * BAR + beat * BEAT + self.rng.uniform(-sloppy, sloppy) * RATE)
+        for i, v in enumerate(samples):
+            self.data[(start + i) % size] += v * volume
+
+    def play(self, instrument, pitch, bar, beat, beats, volume, sloppy=0.006):
+        self.put(note(instrument, pitch, beats * BEAT / RATE), bar, beat, volume * self.rng.uniform(0.88, 1.06), sloppy)
+
+    def tune(self, lines, instrument, first_bar, volume, shift=0, short=0.92):
+        for bar, line in enumerate(lines):
+            beat = 0.0
+            for word in line.split():
+                name, beats = word.split(":")
+                if name != "-":
+                    self.play(instrument, midi(name) + shift, first_bar + bar, beat, float(beats) * short, volume)
+                beat += float(beats)
+
+
+# --- Les trois pistes longues ------------------------------------------------------
+
+def base():
+    """Contrebasse pincée et petits accords : « poum tchac tchac »."""
+    t = Track(GRID * SECTIONS, 1)
+    for bar in range(GRID * SECTIONS):
+        root, notes = chord(bar)
+        section = bar // GRID
+        fifth = root + (7 if PROGRESSION[bar % GRID] != "E7" else 4)
+        t.play("bass", root if bar % 2 == 0 else fifth - (12 if fifth > 46 else 0), bar, 0, 1.6, 1.0)
+        if section == 3:  # section qui boite : les accords arrivent en retard
+            if bar % 2 == 0:
+                for n in notes:
+                    t.play("pizz", n, bar, 1.12, 0.4, 0.3)
+            continue
+        for beat in (1, 2):
+            if section == 1 and beat == 2 and bar % 4 == 3:
+                continue
+            for n in notes:
+                t.play("pizz" if section in (1, 4) else "reed", n, bar, beat, 0.28, 0.42 if section in (1, 4) else 0.11)
+        if section in (2, 4) and bar % 4 == 3:  # petite remontée de basse
+            for k, step in enumerate((0, 2, 4)):
+                t.play("bass", root + step, bar, 1.5 + 0.5 * k, 0.5, 0.6)
+    return t.data
+
+
+def goofy():
+    """La mélodie : accordéon, clarinette, sifflet… et une section où elle se trompe."""
+    t = Track(GRID * SECTIONS, 2)
+    t.tune(THEME, "reed", 0, 0.34)
+    t.tune(ANSWER, "clarinet", GRID, 0.5)
+    t.tune(THEME, "whistle", 2 * GRID, 0.42)
+    t.tune(ANSWER, "pizz", 2 * GRID, 0.4, short=0.6)
+    # Section 4 : il manque des bouts, et des notes glissent d'un demi-ton.
+    for bar in range(0, GRID, 2):
+        beat = 0.0
+        for k, word in enumerate(THEME[bar].split()):
+            name, beats = word.split(":")
+            if name != "-":
+                t.play("clarinet", midi(name) - 12 - (1 if (bar + k) % 5 == 4 else 0), 3 * GRID + bar, beat + 0.08 * k, float(beats) * 1.1, 0.36)
+            beat += float(beats)
+    t.tune(ANSWER, "box", 4 * GRID, 0.45, shift=12)
+    t.tune(THEME[8:], "reed", 4 * GRID + 8, 0.26)
+    return t.data
+
+
+def dark():
+    """Le malaise : nappe grave qui bat, boîte à musique désaccordée, cloche, cœur."""
+    t = Track(GRID * SECTIONS, 3)
+    thump = slide(74, 38, 0.32, 9, (1, 0.2))
+    for bar in range(GRID * SECTIONS):
+        root, notes = chord(bar)
+        section = bar // GRID
+        for detune in (0, 0.13):
+            t.play("pad", root - 12 + detune if root > 40 else root + detune, bar, 0, 4.0, 0.3)
+        if section in (1, 3):
+            t.play("pad", notes[0] + 0.1, bar, 0, 3.8, 0.13)
+            t.play("pad", notes[1] - 0.12, bar, 0, 3.8, 0.1)
+        if section in (0, 2, 3):
+            t.put(thump, bar, 0, 0.5)
+            t.put(thump, bar, 0.42, 0.32)
+        if bar % 8 == 7:
+            t.play("bell", root + 12 - 0.2, bar, 0, 3, 0.34)
+        if bar % 8 == 4:  # un souffle qui passe derrière
+            breath = hiss(2.6, 150, 700, 0, bar)
+            t.put([v * math.sin(math.pi * i / len(breath)) for i, v in enumerate(breath)], bar, 0, 0.5)
+    # La mélodie du début, deux fois plus lente, sur une boîte à musique fatiguée.
+    for start in (GRID, 3 * GRID):
+        for bar in range(GRID):
+            _, notes = chord(bar)
+            for beat, n in enumerate((notes[2], notes[1], notes[0])):
+                if (bar + beat) % 4 != 3:
+                    t.play("box", n + 12 - 0.18 - 0.02 * beat, start + bar, beat, 1, 0.3, 0.03)
+    return t.data
+
+
+# --- Un instrument par famille de cartes (16 mesures) -------------------------------
+
+def card_track(name):
+    t = Track(GRID, name)
+    cans = [slide(f, f * 0.9, 0.16, 26, (1, 0.7, 0.4)) for f in (410, 530, 330)]
+    for bar in range(GRID):
+        root, notes = chord(bar)
+        low, mid, high = notes
+        if name == "pan":  # casserole : un « clang » grave sur le temps, un petit sur le 3
+            clang = partials(233, 0.7, (1, 0.7, 0.5, 0.3), decay=7, attack=0.002, ratios=(1, 2.32, 3.87, 5.1), faster=0.5)
+            t.put(clang, bar, 0, 0.55)
+            if bar % 2:
+                t.put(partials(311, 0.4, (1, 0.6, 0.4), decay=12, attack=0.002, ratios=(1, 2.32, 3.87)), bar, 2, 0.35)
+        elif name == "chime":  # magie : arpège qui monte en triolets
+            if bar % 2 == 0:
+                for k, n in enumerate((low, mid, high, low + 12, mid + 12, high + 12)):
+                    t.play("box", n + 12, bar, k / 3, 1, 0.42)
+        elif name == "pizzicato":  # pas de chat : croches à contretemps
+            for k, n in enumerate((low, high, mid)):
+                t.play("pizz", n + 12, bar, k + 0.5, 0.5, 0.75)
+        elif name == "bassoon":  # quelqu'un marche sur la pointe des pieds
+            for k, step in enumerate((0, 7, 3 if PROGRESSION[bar] in ("Am", "Dm") else 4)):
+                t.play("bassoon", root + step + (0 if root > 40 else 12), bar, k, 0.4, 0.34)
+        elif name == "harp":
+            for k, n in enumerate((low - 12, mid - 12, high - 12, low, mid, high)):
+                t.play("harp", n, bar, k * 0.5, 1, 0.55)
+        elif name == "kazoo":  # réponse moqueuse
+            if bar % 4 in (1, 3):
+                for beat, beats, n in ((0.5, 0.4, high), (1, 0.4, high), (1.5, 0.9, mid if bar % 4 == 1 else low)):
+                    t.play("kazoo", n + 12, bar, beat, beats, 0.13)
+        elif name == "cans":  # vieilles boîtes de conserve
+            for beat, which in ((0, 2), (1, 0), (1.5, 1), (2, 0), (2.5, 1)) if bar % 2 else ((0, 2), (1, 0), (2, 1)):
+                t.put(cans[which], bar, beat, 0.4)
+        elif name == "flute":  # l'hermine : une ligne haute, un peu hautaine
+            if bar % 4 < 3:
+                t.play("whistle", high + 12, bar, 0, 1.4, 0.36)
+                t.play("whistle", mid + 12, bar, 1.5, 0.4, 0.3)
+                t.play("whistle", (high if bar % 2 else low + 12) + 12, bar, 2, 0.9, 0.34)
+        elif name == "march":  # tambour de petit soldat
+            roll = layer((hiss(0.14, 300, 3200, 26, 5), 1.0), (slide(190, 150, 0.12, 24), 0.4))
+            for beat, volume in ((0, 0.8), (1, 0.45), (1.5, 0.35), (2, 0.6), (2.25, 0.3), (2.5, 0.35), (2.75, 0.3)):
+                t.put(roll, bar, beat, volume * (0.55 if bar % 2 and beat > 2 else 0.9), 0.003)
+        elif name == "music_box":  # manège du stand
+            for k, n in enumerate((high, mid, low, mid, high, low + 12)):
+                t.play("box", n + 12, bar, k * 0.5, 1, 0.36)
+        elif name == "tuba":
+            t.play("tuba", root if root >= 40 else root + 12, bar, 0, 0.8, 0.55)
+            if bar % 2:
+                t.play("tuba", (root if root >= 40 else root + 12) + 7, bar, 2, 0.6, 0.45)
+        elif name == "anvil":  # outils : enclume et cliquet
+            t.put(partials(415, 0.5, (1, 0.6, 0.35), decay=11, attack=0.001, ratios=(1, 2.71, 5.15)), bar, 1, 0.42)
+            for k in range(5):
+                t.put(hiss(0.03, 700, 3500, 90, k), bar, 2 + k * 0.17, 0.75)
+        elif name == "rubber":  # « boing »
+            t.put(slide(hz(low - 12), hz(high - 12), 0.4, 5, (1, 0.5, 0.25)), bar, 0.5 if bar % 2 else 0, 0.45)
+            if bar % 2 == 0:
+                t.put(slide(hz(high - 12), hz(low - 12), 0.35, 6, (1, 0.5, 0.25)), bar, 2, 0.4)
+        elif name == "theremin":
+            t.play("theremin", (high if bar % 2 else mid) + 12, bar, 0, 3.05, 0.2)
+        elif name == "marimba":  # la serre : gouttes et bois
+            for k, n in enumerate((low, high, mid, low + 12, mid, high)):
+                if (bar + k) % 5 != 4:
+                    t.play("mallet", n, bar, k * 0.5, 1, 0.6)
+    return t.data
+
+
+CARD_TRACKS = ["pan", "chime", "pizzicato", "bassoon", "harp", "kazoo", "cans", "flute", "march", "music_box",
+    "tuba", "anvil", "rubber", "theremin", "marimba"]
+LONG = {"base": base, "goofy": goofy, "dark": dark}
+CUT = {"base": 2600, "goofy": 2600, "dark": 1100}
+# Niveau moyen voulu, sans dépasser PEAK : une nappe et un tambour s'entendent autant.
+LOUD = {"base": 0.085, "goofy": 0.06, "dark": 0.085}
+PEAK = 0.5
+
+
+def make(name, folder):
+    samples = LONG[name]() if name in LONG else card_track(name)
+    # Deux tours de filtre pour que la boucle se referme sans clic.
+    k, a = 1 - math.exp(-TAU * CUT.get(name, 2800) / RATE), 0.0
+    for v in samples[-4000:]:
+        a += k * (v - a)
+    out = []
+    for v in samples:
+        a += k * (v - a)
+        out.append(a)
+    rms = math.sqrt(sum(v * v for v in out) / len(out))
+    volume = 32000 * min(LOUD.get(name, 0.042) / rms, PEAK / max(abs(v) for v in out))
+    with wave.open(os.path.join(folder, name + ".wav"), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(RATE)
+        f.writeframes(array.array("h", [int(v * volume) for v in out]).tobytes())
+    return "%-10s %6.1f s  niveau moyen %.3f" % (name, len(out) / RATE, rms * volume / 32000)
+
+
+if __name__ == "__main__":
+    folder = sys.argv[1]
+    os.makedirs(folder, exist_ok=True)
+    names = sys.argv[2:] or list(LONG) + CARD_TRACKS
+    with Pool(max(2, (os.cpu_count() or 4) - 2)) as pool:
+        for line in pool.starmap(make, [(n, folder) for n in names]):
+            print(line)

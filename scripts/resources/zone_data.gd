@@ -72,6 +72,16 @@ extends Resource
 ## combat dans un couloir libre côté ennemi. Null = pas d'obstacle.
 @export var start_obstacle: CardData
 
+## Spécificité de la zone 3 (« Terre fertile ») : nombre de cases fertiles par camp, tirées
+## au hasard à chaque combat. Une carte y gagne 1 PV par tour, 3 au plus.
+@export_range(0, 4) var fertile_cells: int = 0
+
+## La musique de la zone, de 0 (drôle) à 1 (très sombre). Un boss l'assombrit encore.
+@export_range(0.0, 1.0) var darkness: float = 0.0
+
+## La pièce où se passe la zone (voir Room) : vide = le stand ou le garage.
+@export var place: StringName = &""
+
 ## Zone suivante (null = pas encore créée).
 @export var next_zone: ZoneData
 
@@ -83,3 +93,8 @@ extends Resource
 
 ## Bonbons fixes gagnés à chaque victoire, en plus de money_earned() du combat.
 @export_range(0, 99) var win_bonus: int = 0
+
+
+## La pièce à montrer (voir Room).
+func place_name() -> StringName:
+	return place if place != &"" else (&"stand" if outdoor else &"garage")

@@ -21,6 +21,24 @@ static func impact(parent: Node3D, at: Vector3, strength: float = 1.0) -> void:
 	_burst(parent, at + Vector3(0, 0.15, 0), 26, 3.2 * strength, 0.035, 0.7, -7.0, [Color(1.0, 0.8, 0.3), Color(1.0, 0.45, 0.2)], true)
 
 
+## Piquants rouges (Rancunier) : ils sortent autour de `from`, puis filent vers `to`.
+static func spikes(parent: Node3D, from: Vector3, to: Vector3, wait: float, flight: float) -> void:
+	var material: StandardMaterial3D = Props.glowing(Color(1.0, 0.16, 0.38), 1.8)
+	for i: int in 9:
+		var angle: float = TAU * i / 9.0
+		var start: Vector3 = from + Vector3(cos(angle) * 0.42, 0.2, sin(angle) * 0.55)
+		var goal: Vector3 = to + Vector3(cos(angle) * 0.14, 0.12, sin(angle) * 0.18)
+		var spike: MeshInstance3D = Props.tube(parent, 0.0, 0.045, 0.3, start, material, 6)
+		spike.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		spike.quaternion = Quaternion(Vector3.UP, (goal - start).normalized())
+		spike.scale = Vector3.ONE * 0.01
+		var fly: Tween = spike.create_tween()
+		fly.tween_property(spike, "scale", Vector3.ONE, wait * 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		fly.tween_interval(wait * 0.4 + 0.012 * i)
+		fly.tween_property(spike, "position", goal, flight).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		fly.tween_callback(spike.queue_free)
+
+
 ## Pluie de confettis après une victoire.
 static func confetti(parent: Node3D) -> void:
 	for x: float in [-2.2, 0.0, 2.2]:

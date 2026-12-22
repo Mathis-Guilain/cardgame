@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="SigilData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"double_strike"
+display_name = "Attaque double"
+description = "Attaque les deux couloirs en diagonale au lieu de celui d'en face."

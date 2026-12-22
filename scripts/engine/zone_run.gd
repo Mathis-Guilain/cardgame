@@ -165,6 +165,8 @@ func create_combat(trash_card: CardData) -> Combat:
 	combat_deck.cards = deck.duplicate()
 	var combat := Combat.new(combat_deck, trash_card, rng, current_enemy())
 	combat.start_obstacle = zone.start_obstacle
+	combat.fertile_cells = zone.fertile_cells
+	combat.left_behind = left_behind.duplicate()
 	return combat
 
 

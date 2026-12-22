@@ -28,6 +28,10 @@ extends Resource
 @export var sacrifice_lines: Array[String] = []
 @export var upgrade_lines: Array[String] = []
 
+## L'instrument que la carte ajoute à la musique quand elle est en jeu (voir Music).
+## Vide = choisi d'après son nom.
+@export var instrument: StringName = &""
+
 ## L'objet en 3D qui tombe du ciel avant de devenir cette carte (vide = la carte tombe).
 @export var falling_model: PackedScene
 

@@ -17,6 +17,8 @@ const PAN_DEPTH: float = 0.45
 
 ## Plateaux de la balance : [ennemi, joueur].
 var pans: Array[Node3D] = []
+## Zones 3 et 4 : la monnaie est faite de dents (GAME_DESIGN.md, « Monnaie »).
+var teeth: bool = false
 ## Points déjà montrés en bonbons : [ennemi, joueur].
 var shown_points: Array[int] = [0, 0]
 
@@ -121,6 +123,16 @@ static func setup_solid(body: CollisionObject3D) -> void:
 	body.input_ray_pickable = false
 
 
+## Une dent : une couronne et deux racines. Même poids et même taille qu'un bonbon.
+func _add_tooth(body: RigidBody3D, index: int) -> void:
+	var ivory: Material = Props.plain([Color(0.97, 0.93, 0.82), Color(0.93, 0.86, 0.68), Color(0.98, 0.96, 0.9)][index % 3], 0.3)
+	Props.ball(body, RADIUS, Vector3(0.018, 0, 0), ivory, Vector3(0.75, 0.95, 0.95))
+	for side: float in [-1.0, 1.0]:
+		Props.ball(body, RADIUS * 0.5, Vector3(0.035, side * 0.018, 0), ivory, Vector3(0.9, 0.8, 1.4))
+		var root: MeshInstance3D = Props.tube(body, 0.006, RADIUS * 0.45, 0.065, Vector3(-0.035, side * 0.018, 0), ivory, 10)
+		root.rotation.z = PI / 2.0 + side * 0.16
+
+
 ## Un bonbon emballé : une boule colorée et deux papillotes.
 func _make_candy(index: int) -> RigidBody3D:
 	var material := StandardMaterial3D.new()
@@ -143,6 +155,9 @@ func _make_candy(index: int) -> RigidBody3D:
 	shape.shape = capsule
 	shape.rotation_degrees.z = 90.0
 	candy.add_child(shape)
+	if teeth:
+		_add_tooth(candy, index)
+		return candy
 	var ball := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = RADIUS

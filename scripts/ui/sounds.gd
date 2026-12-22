@@ -97,6 +97,11 @@ static func hush() -> void:
 		_current.voice = &""
 
 
+## Quelqu'un marmonne en ce moment ?
+static func is_talking() -> bool:
+	return _current != null and _current._voice_left > 0.0
+
+
 static func has_voice(who: StringName) -> bool:
 	return ResourceLoader.exists(VOICE_PATH % [who, 1])
 

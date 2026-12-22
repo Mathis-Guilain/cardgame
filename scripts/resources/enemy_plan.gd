@@ -23,6 +23,11 @@ extends Resource
 ## Rien ne tombe s'il y a déjà ce nombre d'obstacles sur le plateau.
 @export_range(1, 8) var max_obstacles: int = 2
 
+## Boss (zone 3, la plante géante) : si ce nombre est au-dessus de 0, toutes les cases sont
+## fertiles, et ses cartes gagnent ce nombre de PV par tour, au plus `growth_cap`.
+@export_range(0, 9) var boss_growth: int = 0
+@export_range(0, 99) var growth_cap: int = 6
+
 @export var placements: Array[EnemyPlacement] = []
 
 

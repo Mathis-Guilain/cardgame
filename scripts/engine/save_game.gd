@@ -202,6 +202,7 @@ static func _card_from_dict(data: Dictionary) -> CardData:
 		card.summoned_card = model.summoned_card
 		card.sacrifice_lines = model.sacrifice_lines
 		card.upgrade_lines = model.upgrade_lines
+		card.instrument = model.instrument
 	return card
 
 

@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="ZoneData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/zone_data.gd" id="1_zone"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_plan.gd" id="2_plan"]
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="3_card"]
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="4_item"]
+[ext_resource type="Texture2D" path="res://art/icons/tooth.svg" id="5_tooth"]
+[ext_resource type="Resource" path="res://data/enemies/zone3_hedgehog.tres" id="zone3_hedgehog"]
+[ext_resource type="Resource" path="res://data/enemies/zone3_bird.tres" id="zone3_bird"]
+[ext_resource type="Resource" path="res://data/enemies/zone3_mole.tres" id="zone3_mole"]
+[ext_resource type="Resource" path="res://data/enemies/zone3_hedgehog_and_bird.tres" id="zone3_hedgehog_and_bird"]
+[ext_resource type="Resource" path="res://data/enemies/zone3_moles.tres" id="zone3_moles"]
+[ext_resource type="Resource" path="res://data/enemies/zone3_giant_plant.tres" id="zone3_giant_plant"]
+[ext_resource type="Resource" path="res://data/cards/leaky_can.tres" id="leaky_can"]
+[ext_resource type="Resource" path="res://data/cards/hasty_snail.tres" id="hasty_snail"]
+[ext_resource type="Resource" path="res://data/cards/scarecrow.tres" id="scarecrow"]
+[ext_resource type="Resource" path="res://data/cards/secateur.tres" id="secateur"]
+[ext_resource type="Resource" path="res://data/cards/carnivorous_plant.tres" id="carnivorous_plant"]
+[ext_resource type="Resource" path="res://data/cards/grumpy_pumpkin.tres" id="grumpy_pumpkin"]
+[ext_resource type="Resource" path="res://data/cards/golden_trash.tres" id="golden_trash"]
+[ext_resource type="Resource" path="res://data/cards/garden_gnome.tres" id="garden_gnome"]
+[ext_resource type="Resource" path="res://data/cards/hedgehog.tres" id="hedgehog"]
+[ext_resource type="Resource" path="res://data/cards/bird.tres" id="bird"]
+[ext_resource type="Resource" path="res://data/cards/mole.tres" id="mole"]
+[ext_resource type="Resource" path="res://data/dialogues/gnome_meeting.tres" id="meeting"]
+[ext_resource type="Resource" path="res://data/dialogues/gnome_return.tres" id="return"]
+[ext_resource type="Resource" path="res://data/items/scissors.tres" id="scissors"]
+[ext_resource type="Resource" path="res://data/items/trash_bag.tres" id="trash_bag"]
+[ext_resource type="Resource" path="res://data/items/big_candy.tres" id="big_candy"]
+
+[resource]
+script = ExtResource("1_zone")
+display_name = "La serre"
+currency_name = "dents"
+currency_icon = ExtResource("5_tooth")
+encounters = Array[ExtResource("2_plan")]([ExtResource("zone3_hedgehog"), ExtResource("zone3_bird"), ExtResource("zone3_mole"), ExtResource("zone3_hedgehog_and_bird"), ExtResource("zone3_moles")])
+boss = ExtResource("zone3_giant_plant")
+merchant_cards = Array[ExtResource("3_card")]([ExtResource("leaky_can"), ExtResource("hasty_snail"), ExtResource("scarecrow"), ExtResource("secateur"), ExtResource("carnivorous_plant"), ExtResource("grumpy_pumpkin")])
+items = Array[ExtResource("4_item")]([ExtResource("scissors"), ExtResource("trash_bag"), ExtResource("big_candy")])
+shop_line = "Une grenouille dépasse d'un arrosoir : « Crôa. Tout est frais, sauf moi. »"
+golden_trash_card = ExtResource("golden_trash")
+defeat_resets_zone = true
+ally_card = ExtResource("garden_gnome")
+ally_dialogue = ExtResource("meeting")
+ally_return_dialogue = ExtResource("return")
+boss_choice_cards = Array[ExtResource("3_card")]([ExtResource("hedgehog"), ExtResource("bird"), ExtResource("mole")])
+fertile_cells = 2
+darkness = 0.6
+place = &"greenhouse"
+intro_text = "Au fond du garage, derrière une bâche, il y a une porte vitrée.
+
+Il fait chaud. Ça sent la terre mouillée.
+Dans ta poche, les bonbons ont changé. Ce sont des dents."

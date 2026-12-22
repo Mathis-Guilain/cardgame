@@ -25,6 +25,7 @@ func _ready() -> void:
 
 func _build() -> void:
 	add_child(Sounds.new())
+	add_child(Music.new())
 	theme = Style.theme()
 	Style.apply(get_tree())
 	_build_background()
@@ -72,7 +73,7 @@ func _build_background() -> void:
 	add_child(_world)
 	var room := Room.new()
 	_world.add_child(room)
-	room.build(true)
+	room.build(&"stand")
 	var camera := Camera3D.new()
 	camera.fov = 50.0
 	_world.add_child(camera)

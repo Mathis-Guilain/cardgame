@@ -36,7 +36,7 @@ corrupted = true
 
 [sub_resource type="Resource" id="placement_4"]
 script = ExtResource("2_placement")
-turn = 4
+turn = 3
 lane = 0
 card = ExtResource("3_neighbor")
 
@@ -49,13 +49,13 @@ corrupted = true
 
 [sub_resource type="Resource" id="placement_6"]
 script = ExtResource("2_placement")
-turn = 5
+turn = 4
 lane = 3
 card = ExtResource("3_furious_mechanic")
 
 [sub_resource type="Resource" id="placement_7"]
 script = ExtResource("2_placement")
-turn = 7
+turn = 6
 lane = 1
 card = ExtResource("3_mechanic")
 

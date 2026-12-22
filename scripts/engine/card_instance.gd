@@ -21,6 +21,9 @@ var max_health: int
 ## Vrai tant que la carte est planquée : elle ne tape pas et ne prend pas de dégâts.
 var hidden: bool = false
 
+## PV gagnés grâce à la terre fertile (compris dans `max_health`). Perdus à la défausse.
+var grown: int = 0
+
 ## Nombre de phases de son camp pendant lesquelles la carte est gelée (n'agit pas).
 var frozen_phases: int = 0
 
@@ -64,9 +67,20 @@ func heal(amount: int) -> int:
 	return health - before
 
 
+## Terre fertile : gagne `amount` PV, au plus `cap` en tout. Renvoie les PV gagnés.
+func grow(amount: int, cap: int) -> int:
+	var gained: int = clampi(cap - grown, 0, amount)
+	grown += gained
+	max_health += gained
+	health += gained
+	return gained
+
+
 ## La carte quitte la défausse pour la pioche : elle retrouve ses PV et n'est plus gelée.
 ## Elle garde l'attaque gagnée (Bagarreur, Susceptible), qui dure tout le combat.
 func restore() -> void:
+	max_health -= grown
+	grown = 0
 	health = max_health
 	frozen_phases = 0
 	hidden = false
@@ -83,6 +97,7 @@ func make_weak(weak_name: String, weak_sigils: Array[SigilData]) -> CardInstance
 	weak_data.sacrifice_cost = data.sacrifice_cost
 	weak_data.sigils = weak_sigils
 	weak_data.art = data.weak_art if data.weak_art != null else data.art
+	weak_data.instrument = data.instrument
 	var weak := CardInstance.new(weak_data)
 	weak.is_token = true
 	weak.is_weak_copy = true

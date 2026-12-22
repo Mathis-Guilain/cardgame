@@ -4,6 +4,6 @@ extends Sigil
 ## Le renvoi n'est pas une attaque : il ne déclenche pas de nouveau renvoi.
 
 
-func on_hit_by_attack(board: Board, _card: CardInstance, side: int, _lane: int,
+func on_hit_by_attack(board: Board, card: CardInstance, side: int, lane: int,
 		_attacker: CardInstance, attacker_lane: int, damage: int) -> void:
-	board.deal_damage(Board.opponent(side), attacker_lane, damage)
+	board.strike_back(side, lane, card, attacker_lane, damage)

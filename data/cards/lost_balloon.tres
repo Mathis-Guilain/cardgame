@@ -10,6 +10,7 @@
 script = ExtResource("1_script")
 id = &"lost_balloon"
 display_name = "Ballon perdu"
+instrument = &"harp"
 attack = 1
 health = 1
 sacrifice_cost = 1

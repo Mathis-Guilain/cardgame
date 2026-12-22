@@ -10,6 +10,7 @@
 script = ExtResource("1_script")
 id = &"ice_cream_seller"
 display_name = "Marchande de glaces"
+instrument = &"music_box"
 attack = 1
 health = 2
 sacrifice_cost = 0

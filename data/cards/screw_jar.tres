@@ -10,6 +10,7 @@
 script = ExtResource("1_script")
 id = &"screw_jar"
 display_name = "Bocal de vis"
+instrument = &"anvil"
 attack = 1
 health = 3
 sacrifice_cost = 1

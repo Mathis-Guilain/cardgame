@@ -1,11 +1,12 @@
 """Fabrique tous les sons du jeu (audio/sfx) et les voix marmonnées (audio/voices).
 
 Usage, depuis le dossier du projet :  python tools/make_sounds.py
+Avec --missing : seulement ceux qui n'existent pas encore.
 Aucune bibliothèque à installer. Pour remplacer un son par un vrai enregistrement,
 il suffit de mettre un fichier .wav du même nom à sa place (et de ne plus relancer
 ce script, qui l'écraserait).
 """
-import array, math, os, random, wave
+import array, math, os, random, sys, wave
 
 RATE = 22050
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "audio")
@@ -73,6 +74,8 @@ def metal(freq, seconds, decay):
 
 
 def save(folder, name, samples, volume=0.7):
+    if "--missing" in sys.argv and os.path.exists(os.path.join(ROOT, folder, name + ".wav")):
+        return  # ne touche pas aux sons qui existent déjà
     peak = max(abs(v) for v in samples) or 1.0
     data = array.array("h", [int(v / peak * volume * 32000) for v in samples])
     os.makedirs(os.path.join(ROOT, folder), exist_ok=True)
@@ -117,6 +120,7 @@ def make_sfx():
         "summon": (mix((tone(98, 0.3, 4, end=233, wave_shape="soft"), 0, 0.8), (wood(196), 0.24, 0.9), (crumple(0.15), 0.2, 0.3)), 0.55),
         "freeze": (mix(*[(tone(f, 0.35, 11), 0.05 * i, 0.5) for i, f in enumerate([523, 659, 784, 587])]), 0.35),
         "move": (swell(noise(0.22, 100, 700, 0)), 0.5),
+        "spite": (mix((noise(0.3, 400, 1200, 4, end_high=3200, attack=0.12), 0, 0.7), (tone(98, 0.4, 5, end=185, wave_shape="saw"), 0, 0.5), (metal(262, 0.2, 18), 0.26, 0.5)), 0.55),
         "sacrifice": (mix((noise(0.28, 300, 900, 5, end_high=2400), 0, 0.8), (tone(165, 0.35, 7, end=65), 0.05, 0.7)), 0.55),
         "mutate": (swell(mix((tone(70, 1.3, 0, end=52, wave_shape="saw"), 0, 0.6), (tone(74.5, 1.3, 0, end=50, wave_shape="saw"), 0, 0.6), (tone(220, 1.3, 0, end=140), 0, 0.12))), 0.65),
         # La « cloche » est un petit gong de bois : deux coups sourds et une résonance grave.
@@ -196,6 +200,16 @@ def meow(pitch, seconds):
     return out
 
 
+def chirp(pitch, seconds):
+    """Pépiement rauque (l'oiseau) : trois petites montées."""
+    return mix(*[(tone(pitch * (1 + 0.15 * i), seconds / 3, 14, end=pitch * (1.5 + 0.1 * i), wave_shape="soft"), i * seconds / 3.4, 0.7) for i in range(3)])
+
+
+def creeper(pitch, seconds):
+    """La plante géante : un bois qui se tord, très grave."""
+    return swell(mix((tone(pitch, seconds, 0, end=pitch * 0.7, wave_shape="saw"), 0, 0.8), (tone(pitch * 1.03, seconds, 0, end=pitch * 0.68, wave_shape="saw"), 0, 0.8), (noise(seconds, 60, 500, 0), 0, 0.6)))
+
+
 def engine(pitch, seconds):
     n, phase, low, out = int(seconds * RATE), 0.0, 0.0, []
     for i in range(n):
@@ -226,6 +240,12 @@ def voices():
         "furious_mechanic": person(125, 0.12, ["a", "o", "a", "e"], growl=0.75, breath=0.25, mumble=1500, bend=2.0),
         "cat": [meow(330, 0.42), meow(370, 0.34), meow(290, 0.5)],
         "neighbor_and_cat": neighbor[:3] + [meow(370, 0.34)],
+        "hedgehog": person(190, 0.1, ["i", "e", "a", "i"], growl=0.5, breath=0.3, mumble=1600, bend=1.5),
+        "bird": [chirp(300, 0.3), chirp(350, 0.24), chirp(260, 0.36)],
+        "mole": person(95, 0.17, ["ou", "eu", "o", "ou"], throat=0.9, breath=0.2, mumble=900),
+        "hedgehog_and_bird": person(190, 0.1, ["i", "e", "a"], growl=0.5, breath=0.3, mumble=1600) + [chirp(330, 0.26)],
+        "giant_plant": [creeper(52, 0.6), creeper(44, 0.75), creeper(61, 0.5)],
+        "garden_gnome": person(200, 0.12, ["e", "a", "ou", "e"], throat=1.1, mumble=1600, bend=0.7),
         "car": [engine(34, 0.55), engine(42, 0.4), engine(29, 0.7)],
     }
 

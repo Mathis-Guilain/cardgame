@@ -560,6 +560,16 @@ func lunge(reach: Vector3) -> Tween:
 	return tween
 
 
+## Rancunier : la carte se cabre et vire au rouge avant de rendre le coup.
+func bristle() -> void:
+	if instant:
+		return
+	shake(Color(1.0, 0.1, 0.35))
+	var swell: Tween = create_tween().set_trans(Tween.TRANS_BACK)
+	swell.tween_property(self, "scale", Vector3.ONE * 1.18, Tempo.of(0.14)).set_ease(Tween.EASE_OUT)
+	swell.tween_property(self, "scale", Vector3.ONE, Tempo.of(0.24)).set_ease(Tween.EASE_IN_OUT)
+
+
 ## Tremblement quand la carte est touchée, avec un éclair de couleur.
 func shake(flash_color: Color = Color(1, 0.3, 0.3)) -> Tween:
 	if instant:

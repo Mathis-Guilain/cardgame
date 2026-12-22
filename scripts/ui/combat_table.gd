@@ -84,6 +84,11 @@ const TALK_POS := Vector3(0, 0.29, -2.15)
 const LISTEN_POS := Vector3(0, 0.17, -2.45)
 const TALK_SPACING: float = 0.95
 const FIGURE_EYE := Vector3(0, 2.35, 1.15)
+## Quand le joueur lève les yeux : d'où il regarde, vers quoi, et de combien la souris
+## tourne la tête (gauche-droite, haut-bas, en radians).
+const LOOK_EYE := Vector3(0, 2.25, 2.35)
+const LOOK_AT := Vector3(0, 1.0, -3.1)
+const LOOK_TURN := Vector2(0.5, 0.16)
 const COUNTER_POS := Vector3(0, 0, -0.55)
 const COUNTER_TOP: float = 0.3
 const COUNTER_SLOTS_X: Array[float] = [-1.42, -0.72, -0.02]
@@ -135,6 +140,13 @@ var _outro_done: bool = false
 ## Zone 1 : la nuit tombe d'un coup à la première carte étrange, et elle reste.
 var _night_fallen: bool = false
 var _pause: PauseMenu
+var _music: Music
+## Le joueur lève les yeux de la table pour regarder son adversaire (touche Z).
+var _looking: bool = false
+var _look_tween: Tween
+var _look_button: Button
+## Terre fertile (zone 3) : la terre et les pousses de chaque case, { camp : [Node3D] }.
+var _soils: Dictionary = { P: [] as Array[Node3D], E: [] as Array[Node3D] }
 
 var run: ZoneRun
 var combat: Combat
@@ -287,6 +299,8 @@ func _ready() -> void:
 	Style.apply(get_tree())
 	get_viewport().physics_object_picking = true
 	add_child(Sounds.new())
+	_music = Music.new()
+	add_child(_music)
 	_build_world()
 	_build_hud()
 	_pause = PauseMenu.new()
@@ -414,6 +428,15 @@ func _ready() -> void:
 		run.encounter_index = run.zone.encounters.size()
 		instant = false
 		_new_combat()
+	elif args.has("--demo-zone3") or args.has("--demo-plant"):
+		# La serre : premier combat, ou la plante géante.
+		var third: ZoneData = ZONE_1.next_zone.next_zone
+		run.deck.append_array([ZONE_1.reward_card, ZONE_1.next_zone.ally_card])
+		_new_run(third, run.deck, 8, ZONE_1.next_zone.boss_choice_cards.slice(0, 2))
+		if args.has("--demo-plant"):
+			run.encounter_index = third.encounters.size()
+		instant = false
+		_new_combat()
 	elif args.has("--demo-ally") or args.has("--demo-choice"):
 		# Zone 2 : on gagne d'office le combat 4 (Sergent Boulon) ou la voiture (choix d'une carte).
 		run.deck.append(ZONE_1.reward_card)
@@ -481,8 +504,10 @@ func _demo_skip_event() -> void:
 	_new_combat()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_update_raised_card()
+	if _looking:
+		_follow_mouse(delta)
 	var pulse: float = 0.5 + 0.18 * sin(Time.get_ticks_msec() / 420.0)
 	for glow: MeshInstance3D in [_deck_glow, _bell_glow]:
 		(glow.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = pulse
@@ -517,6 +542,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if input == null or _busy:
 		return
+	if _look_event(event):
+		get_viewport().set_input_as_handled()
+		return
 	var click := event as InputEventMouseButton
 	var right_click: bool = click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT
 	if not right_click and not event.is_action_pressed("ui_cancel"):
@@ -540,13 +568,73 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+# --- Lever les yeux --------------------------------------------------------------
+
+## On peut regarder l'adversaire pendant son tour, quand rien ne bouge.
+func _can_look() -> bool:
+	return run != null and run.stage == ZoneRun.Stage.COMBAT and not _busy and _figure.visible and _aimed_item == null
+
+
+## Z, flèche du haut ou molette vers le haut : lever les yeux. S, flèche du bas, molette
+## vers le bas, clic droit ou Échap : revenir à la table. (Touches à leur place sur le
+## clavier : Z et S en AZERTY, W et S en QWERTY.)
+func _look_event(event: InputEvent) -> bool:
+	var up: bool = false
+	var down: bool = false
+	var key := event as InputEventKey
+	var click := event as InputEventMouseButton
+	if key != null and key.pressed and not key.echo:
+		up = key.physical_keycode == KEY_W or key.keycode == KEY_UP
+		down = key.physical_keycode == KEY_S or key.keycode in [KEY_DOWN, KEY_ESCAPE]
+	elif click != null and click.pressed:
+		up = click.button_index == MOUSE_BUTTON_WHEEL_UP
+		down = click.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_RIGHT]
+	if up and not _looking and _can_look():
+		_look(true)
+		return true
+	if down and _looking:
+		_look(false)
+		return true
+	return false
+
+
+func _look(up: bool) -> void:
+	if _looking == up:
+		return
+	_looking = up
+	if _look_tween != null:
+		_look_tween.kill()
+		_look_tween = null
+	if instant:
+		_camera.transform = _look_view(Vector2.ZERO) if up else _camera_home
+	elif not up:
+		_look_tween = create_tween()
+		_look_tween.tween_property(_camera, "transform", _camera_home, Tempo.of(0.3)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_refresh_hud()
+
+
+## La vue quand on lève les yeux. `turn` : la souris, de -1 à 1 dans les deux sens.
+func _look_view(turn: Vector2) -> Transform3D:
+	var view: Transform3D = Transform3D(Basis(), LOOK_EYE).looking_at(LOOK_AT, Vector3.UP)
+	view.basis = Basis(Vector3.UP, -turn.x * LOOK_TURN.x) * view.basis * Basis(Vector3.RIGHT, -turn.y * LOOK_TURN.y)
+	return view
+
+
+## La tête suit la souris, en douceur.
+func _follow_mouse(delta: float) -> void:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var turn: Vector2 = (get_viewport().get_mouse_position() / screen * 2.0 - Vector2.ONE).clamp(-Vector2.ONE, Vector2.ONE)
+	_camera.transform = _camera.transform.interpolate_with(_look_view(turn), 1.0 - exp(-7.0 * delta))
+
+
 # --- Combat --------------------------------------------------------------------
 
 ## Recommence la zone depuis le début, avec le deck de départ.
 ## `zone` : la zone à jouer. `cards` / `money` : ce que le joueur garde de la zone
 ## précédente (vide = deck de départ). L'argent est gardé d'une zone à l'autre, même
-## quand la monnaie change de nom (GAME_DESIGN.md, « Monnaie »).
-func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int = 0) -> void:
+## quand la monnaie change de nom (GAME_DESIGN.md, « Monnaie »). `left_behind` : les cartes
+## refusées après le mini-boss, que les ennemis joueront corrompues.
+func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int = 0, left_behind: Array[CardData] = []) -> void:
 	var deck: DeckData = STARTER_DECK
 	if not cards.is_empty():
 		deck = DeckData.new()
@@ -555,6 +643,7 @@ func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int =
 	# Après une défaite (zones 2 à 6), le deck est complété avec des cartes de départ.
 	run.starter_cards = STARTER_DECK.cards.duplicate()
 	run.money = money
+	run.left_behind = left_behind.duplicate()
 	_zone_done_panel.visible = false
 	_close_paths()
 	_close_shop()
@@ -664,6 +753,7 @@ func _new_combat() -> void:
 	_queue.clear()
 	_strange_seen = false
 	_aimed_item = null
+	_look(false)
 	_hide_fall_shadow()
 	if _fallen_object != null:
 		_fallen_object.queue_free()
@@ -681,13 +771,16 @@ func _new_combat() -> void:
 	_room.instant = instant
 	_purse.instant = instant
 	_arrow.instant = instant
-	_room.build(run.zone.outdoor)
+	_room.build(run.zone.place_name())
 	_room.day = 0.0 if _night_fallen else 1.0
+	_candies.teeth = run.zone.currency_name == "dents"
 	_room.set_focus(0.0, 0.5)
 	_arrow.point_to(P)
 	_figure.arrive(run.current_enemy().look)
 	var started: Combat = combat
 	combat.start()
+	_show_soils()
+	_refresh_music()
 	if not instant:
 		await _play_opening()
 		if combat != started:
@@ -718,6 +811,8 @@ func _speak(line: String, delay: float = 0.0) -> float:
 		return 0.0
 	var hold: float = clampf(line.length() * 0.028, 1.1, 2.8)
 	var view := Transform3D(Basis(), FIGURE_EYE).looking_at(FIGURE_POS + OpponentFigure.FACE, Vector3.UP)
+	if _look_tween != null:
+		_look_tween.kill()
 	_speech_tween = create_tween()
 	_speech_tween.tween_interval(Tempo.of(delay))
 	_speech_tween.tween_property(_camera, "transform", view, Tempo.of(0.5)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -986,6 +1081,7 @@ func _show_zone_done() -> void:
 	if run.zone.reward_card != null:
 		lines.append("%s rejoint ton deck." % run.zone.reward_card.display_name)
 	var has_next: bool = run.zone.next_zone != null
+	_next_zone_button.text = "Pousser la porte vitrée" if has_next and run.zone.next_zone.place == &"greenhouse" else "Entrer dans le garage"
 	if not has_next:
 		lines.append("La suite n'existe pas encore : elle arrive bientôt !")
 	_next_zone_button.visible = has_next
@@ -1019,9 +1115,10 @@ func _on_next_zone_pressed() -> void:
 
 ## Le joueur garde son deck et son argent.
 func _enter_next_zone() -> void:
-	var left_behind: Array[CardData] = run.left_behind
-	_new_run(run.zone.next_zone, run.deck, run.money)
-	run.left_behind = left_behind
+	var items: Array[ItemData] = run.items
+	_new_run(run.zone.next_zone, run.deck, run.money, run.left_behind)
+	run.items = items  # les objets de la table suivent le joueur
+	_refresh_hud()
 	_autosave()
 
 
@@ -1037,7 +1134,7 @@ func _open_paths(delay: float = 0.0) -> void:
 	_set_room_light(false)
 	_room.instant = instant
 	_room.set_focus(1.0, 0.9)  # tout s'éteint sauf le chemin
-	_paths.open(run.event_choices, props, run.zone.outdoor)
+	_paths.open(run.event_choices, props, run.zone.place_name())
 	if not instant:
 		_busy = true
 		_refresh_hud()
@@ -2034,6 +2131,8 @@ func _connect_engine_signals() -> void:
 	board.card_died.connect(_on_card_died)
 	board.card_healed.connect(_on_card_healed)
 	board.attack_raised.connect(_on_attack_raised)
+	board.struck_back.connect(_on_struck_back)
+	board.card_grown.connect(_on_card_grown)
 	board.card_frozen.connect(_on_card_frozen)
 	board.balance.changed.connect(_on_balance_changed)
 	combat.combat_ended.connect(_on_combat_ended)
@@ -2201,7 +2300,7 @@ func _on_card_hovered(node: Card3D, is_over: bool) -> void:
 func _update_raised_card() -> void:
 	var wanted: Card3D = null
 	if is_instance_valid(_hovered_card) and not _hovered_card.is_queued_for_deletion() \
-			and not _busy and _aimed_item == null and input.mode == PlayInput.Mode.NONE:
+			and not _busy and not _looking and _aimed_item == null and input.mode == PlayInput.Mode.NONE:
 		wanted = _hovered_card
 	if is_instance_valid(_raised_card) and _raised_card != wanted:
 		_raised_card.lower()
@@ -2452,6 +2551,7 @@ func _on_card_died(_side: int, _lane: int, card: CardInstance) -> void:
 		if node == null:
 			return 0.0
 		_nodes.erase(card)
+		_refresh_music()
 		node.die()
 		_sfx(&"die")
 		return 0.4)
@@ -2483,6 +2583,49 @@ func _on_attack_raised(side: int, lane: int, card: CardInstance, _amount: int) -
 		node.pop_attack()
 		_sfx(&"attack_up")
 		return 0.35)
+
+
+## Rancunier : la carte rougit et ses piquants filent vers l'attaquant, qui encaisse. Même
+## morte du coup, elle se venge : les piquants partent de sa case.
+func _on_struck_back(side: int, lane: int, card: CardInstance, attacker: CardInstance, amount: int) -> void:
+	var other: int = Board.opponent(side)
+	var attack: int = combat.board.attack_of(other, combat.board.lane_of(other, attacker))
+	var health: int = maxi(attacker.health - amount, 0)
+	_queue.append(func() -> float:
+		var node: Card3D = _nodes.get(card)
+		if node != null:
+			node.bristle()
+		_sfx(&"spite")
+		if instant:
+			return 0.0
+		var target: Card3D = _nodes.get(attacker)
+		var to: Vector3 = target.position if target != null else _slot_pos(other, lane)
+		Effects.spikes(self, _slot_pos(side, lane), to, Tempo.of(0.3), Tempo.of(0.22))
+		return 0.42)
+	_queue.append(func() -> float:
+		var node: Card3D = _nodes.get(attacker)
+		if node == null:
+			return 0.0
+		node.show_card(attacker, other, combat.player_cards.is_trash(attacker), attack, health)
+		node.shake(Color(1.0, 0.2, 0.45))
+		_sfx(&"hit")
+		return 0.35)
+
+
+## Terre fertile : une pousse sort de la case, la carte gagne des PV.
+func _on_card_grown(side: int, lane: int, card: CardInstance, _amount: int) -> void:
+	var attack: int = combat.board.attack_of(side, lane)
+	var health: int = card.health
+	_queue.append(func() -> float:
+		var node: Card3D = _nodes.get(card)
+		if node == null:
+			return 0.0
+		node.show_card(card, side, combat.player_cards.is_trash(card), attack, health)
+		node.shake(Color(0.55, 1.0, 0.35))
+		if not instant:
+			Effects.sparkle(self, _slot_pos(side, lane), Color(0.5, 0.95, 0.3))
+		_sfx(&"grow")
+		return 0.18)
 
 
 func _on_card_frozen(_side: int, _lane: int, card: CardInstance) -> void:
@@ -2555,6 +2698,8 @@ func _on_combat_ended(outcome: int) -> void:
 func _run_queue() -> void:
 	if _busy:
 		return
+	if not _queue.is_empty():
+		_look(false)  # on ne rate rien de ce qui se passe sur la table
 	_busy = true
 	_refresh_hud()
 	while not _queue.is_empty():
@@ -2682,6 +2827,8 @@ func _animate_balance(value: int, points: Array[int] = []) -> float:
 	var zoom_in: float = 0.45
 	var candy_time: float = _candies.add(points, zoom_in)
 	var hold: float = maxf(1.3, candy_time + 0.4)
+	if _look_tween != null:
+		_look_tween.kill()
 	var zoom := create_tween()
 	zoom.tween_property(_camera, "transform", Transform3D(Basis(), SCALE_ZOOM_EYE).looking_at(SCALE_ZOOM_TARGET, Vector3.UP), Tempo.of(zoom_in)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	zoom.tween_interval(Tempo.of(hold))
@@ -2768,6 +2915,9 @@ func _refresh_hud() -> void:
 	_bell_glow.visible = _can_ring()
 	_bell.visible = run.stage == ZoneRun.Stage.COMBAT
 	_bell_area.input_ray_pickable = _bell.visible
+	_look_button.visible = _can_look() or _looking
+	_look_button.text = "Revenir à la table (S)" if _looking else "Regarder en face (Z)"
+	_refresh_music()
 	_leave_button.visible = _altar_choice.is_open or _shop.is_open or _upgrade_choice.is_open
 	_refresh_lights()
 	_show_journal()
@@ -2812,8 +2962,32 @@ func _hint() -> String:
 ## vieux monsieur parle).
 func _darken_room() -> void:
 	_night_fallen = true
+	_refresh_music()
 	_room.day = 0.0
 	_room.set_mood(Room.Mood.STRANGE, 2.2)
+
+
+## La musique suit l'histoire (zone, nuit, boss) et les cartes du joueur en jeu.
+func _refresh_music() -> void:
+	var dark: float = run.zone.darkness
+	if _night_fallen and run.zone.outdoor:
+		dark = maxf(dark, 0.5)
+	if run.stage == ZoneRun.Stage.COMBAT and run.is_boss_fight():
+		dark += 0.25
+	_music.darkness = minf(dark, 1.0)
+	var playing: Array[CardData] = []
+	if run.stage == ZoneRun.Stage.COMBAT and combat.phase != Combat.Phase.ENDED:
+		for card: CardInstance in combat.board.cards_of(P):
+			if _nodes.has(card):  # pas avant qu'on la voie sur la table
+				playing.append(card.data)
+	_music.set_cards(playing)
+
+
+## Zone 3 : montre la terre sur les cases fertiles de ce combat.
+func _show_soils() -> void:
+	for side: int in [P, E]:
+		for lane: int in Board.LANE_COUNT:
+			(_soils[side][lane] as Node3D).visible = combat.is_fertile(side, lane)
 
 
 ## Lumière normale (false) ou sombre (true), sans animation.
@@ -2972,6 +3146,7 @@ func _make_slot(side: int, lane: int) -> MeshInstance3D:
 	slot.position = _slot_pos(side, lane) + Vector3(0, 0.0055, 0)
 	add_child(slot)
 	var chalk: MeshInstance3D = Props.decal(slot, CHALK_CARD, plane.size, Vector3(0, 0.001, 0), Color(CHALK, CHALK_FAINT))
+	(_soils[side] as Array[Node3D]).append(_make_soil(slot, plane.size, side * 4 + lane))
 	if side == P:
 		_slot_chalks.append(chalk)
 	if side == P:
@@ -2987,6 +3162,33 @@ func _make_slot(side: int, lane: int) -> MeshInstance3D:
 				_on_slot_clicked(lane))
 		slot.add_child(area)
 	return slot
+
+
+## Terre fertile : un carré de terre retournée, des pousses et des cailloux tout autour
+## (la carte posée au milieu ne les cache pas). Caché hors de la serre.
+func _make_soil(slot: Node3D, size: Vector2, seed_value: int) -> Node3D:
+	var soil := Node3D.new()
+	soil.visible = false
+	slot.add_child(soil)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 40 + seed_value
+	var earth: Material = Props.speckle(Color(0.3, 0.18, 0.1), Color(0.2, 0.115, 0.07), 5.0, 60.0)
+	Props.box(soil, Vector3(size.x + 0.02, 0.006, size.y + 0.02), Vector3(0, 0.0005, 0), earth)
+	var leaf: Material = Props.plain(Color(0.42, 0.72, 0.26), 0.7)
+	var young: Material = Props.plain(Color(0.62, 0.86, 0.36), 0.7)
+	for i: int in 16:
+		var along: float = rng.randf_range(-0.5, 0.5)
+		var edge: float = (0.5 if i % 2 == 0 else -0.5) * rng.randf_range(0.95, 1.0)
+		var at := Vector3(along * size.x, 0.0, edge * size.y) if i % 4 < 2 else Vector3(edge * size.x, 0.0, along * size.y)
+		Props.ball(soil, rng.randf_range(0.018, 0.034), at + Vector3(0, 0.004, 0), earth, Vector3(1.3, 0.6, 1.0))
+		if i % 3 == 2:
+			continue
+		var tall: float = rng.randf_range(0.05, 0.1)
+		Props.tube(soil, 0.004, 0.006, tall, at + Vector3(0, tall / 2.0, 0), leaf, 6)
+		for turn: float in [-1.0, 1.0]:  # deux petites feuilles
+			var blade: MeshInstance3D = Props.ball(soil, 0.026, at + Vector3(turn * 0.02, tall, 0), young, Vector3(1.0, 0.25, 0.55))
+			blade.rotation = Vector3(0, i * 0.9, turn * 0.5)
+	return soil
 
 
 func _make_pile(key: String, at: Vector3, look: StringName) -> void:
@@ -3368,17 +3570,20 @@ func _build_bench() -> void:
 	vise.position = Vector3(-0.75, BENCH_TOP + 0.07, -0.38)
 	_bench.add_child(vise)
 	# Le marteau tourne autour de l'axe Z, au bout de son manche (à droite de la carte) :
-	# levé, sa tête monte ; baissé, elle tombe sur le centre de la carte.
+	# levé, sa tête monte ; baissé, sa face plate tombe sur le centre de la carte.
 	_hammer = Node3D.new()
-	_hammer.position = Vector3(0.68, BENCH_TOP + 0.08, 0)
+	_hammer.position = Vector3(0.68, BENCH_TOP + Card3D.THICKNESS + 0.17, 0)
 	_hammer.rotation_degrees.z = HAMMER_UP
 	_bench.add_child(_hammer)
 	var handle := _box(Vector3(0.62, 0.06, 0.06), Color(0.75, 0.52, 0.28))
 	handle.position = Vector3(-0.31, 0, 0)
 	_hammer.add_child(handle)
-	var head := _box(Vector3(0.17, 0.16, 0.32), Color(0.38, 0.4, 0.44))
-	head.position = Vector3(-0.66, 0.0, 0)
-	_hammer.add_child(head)
+	# La tête est en travers du manche : face plate en bas, panne pointue en haut.
+	var steel: StandardMaterial3D = Props.plain(Color(0.38, 0.4, 0.44), 0.4, 0.5)
+	Props.box(_hammer, Vector3(0.15, 0.16, 0.15), Vector3(-0.66, 0.0, 0), steel)
+	Props.tube(_hammer, 0.07, 0.07, 0.05, Vector3(-0.66, -0.1, 0), steel)
+	Props.tube(_hammer, 0.1, 0.1, 0.05, Vector3(-0.66, -0.145, 0), steel)
+	Props.tube(_hammer, 0.012, 0.085, 0.16, Vector3(-0.66, 0.16, 0), steel, 4)
 	for stat: int in [ZoneRun.UpgradeStat.ATTACK, ZoneRun.UpgradeStat.HEALTH]:
 		_stat_buttons.append(_make_stat_button(stat))
 
@@ -3557,6 +3762,22 @@ func _build_hud() -> void:
 	for label: Label in [_opponent_label, _hint_label, _subtitle_label]:
 		label.add_theme_constant_override("outline_size", 8)
 		label.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.03))
+
+	_look_button = Button.new()
+	_look_button.flat = true
+	_look_button.focus_mode = Control.FOCUS_NONE
+	_look_button.add_theme_font_size_override("font_size", 16)
+	_look_button.modulate.a = 0.65
+	_look_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_look_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_look_button.offset_top = 12
+	_look_button.offset_right = -96
+	_look_button.offset_left = -330
+	_look_button.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_look_button.pressed.connect(func() -> void:
+		if _looking or _can_look():
+			_look(not _looking))
+	root.add_child(_look_button)
 
 	_journal_panel = _panel()
 	_journal_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)

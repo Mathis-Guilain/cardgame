@@ -10,6 +10,7 @@
 script = ExtResource("1_script")
 id = &"mechanic"
 display_name = "Mécano"
+instrument = &"bassoon"
 attack = 3
 health = 2
 sacrifice_cost = 2

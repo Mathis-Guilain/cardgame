@@ -10,6 +10,7 @@
 script = ExtResource("1_script")
 id = &"trainee_healer"
 display_name = "Soigneur stagiaire"
+instrument = &"harp"
 attack = 0
 health = 3
 sacrifice_cost = 0

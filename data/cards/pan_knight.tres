@@ -10,6 +10,7 @@
 script = ExtResource("1_script")
 id = &"pan_knight"
 display_name = "Chevalier à la casserole"
+instrument = &"pan"
 attack = 1
 health = 3
 sacrifice_cost = 0

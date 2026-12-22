@@ -11,6 +11,7 @@
 script = ExtResource("1_script")
 id = &"birthday_magician"
 display_name = "Magicien d'anniversaire"
+instrument = &"chime"
 attack = 2
 health = 2
 sacrifice_cost = 1

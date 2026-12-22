@@ -10,6 +10,7 @@
 script = ExtResource("1_script")
 id = &"neighbors_cat"
 display_name = "Chat du voisin"
+instrument = &"pizzicato"
 attack = 2
 health = 2
 sacrifice_cost = 1

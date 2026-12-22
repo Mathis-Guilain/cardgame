@@ -62,6 +62,21 @@ func arrive(new_look: StringName) -> void:
 		_build_car()
 		for part: Node3D in _body.get_children():
 			part.position.y -= 0.4
+	elif look == &"hedgehog":
+		_build_hedgehog(_body)
+	elif look == &"bird":
+		_build_bird(_body)
+	elif look == &"hedgehog_and_bird":
+		_build_hedgehog(_body)
+		var bird := Node3D.new()
+		bird.scale = Vector3.ONE * 0.45
+		bird.position = Vector3(0.95, 0.75, 0.1)
+		_body.add_child(bird)
+		_build_bird(bird)
+	elif look == &"mole":
+		_build_mole()
+	elif look == &"giant_plant":
+		_build_plant()
 	Props.ink(_body, INK)
 	visible = _body.get_child_count() > 0
 	if instant or not visible:
@@ -467,6 +482,182 @@ func _build_car() -> void:
 	_body.add_child(plate)
 	for spot: Vector3 in [Vector3(-0.55, 1.1, 0.02), Vector3(0.72, 0.62, 0.17), Vector3(1.2, 0.55, 0.24)]:
 		_flat(_ball(_body, spot, Vector3(0.11, 0.06, 0.02), Color(0.42, 0.2, 0.1)))
+
+
+# --- Les bêtes de la serre -----------------------------------------------------------
+
+## Vexé, des piquants plein le dos, une pomme plantée dessus.
+func _build_hedgehog(parent: Node3D) -> void:
+	var fur := Color(0.5, 0.34, 0.23)
+	var skin := Color(0.94, 0.8, 0.62)
+	var head := Vector3(0, 1.2, 0.18)
+	_lathe(parent, Vector3(0, 0, -0.05), [Vector2(0.56, -0.5), Vector2(0.64, 0.1), Vector2(0.58, 0.5), Vector2(0.42, 0.85), Vector2(0.28, 1.05)], 0.8, fur)
+	_ball(parent, Vector3(0, 0.42, 0.3), Vector3(0.36, 0.5, 0.22), skin)
+	for ring: int in 4:  # les piquants, en éventail derrière la tête
+		for i: int in 13:
+			var angle: float = -0.35 + (PI + 0.7) * i / 12.0 + 0.1 * (ring % 2)
+			var way := Vector3(cos(angle), sin(angle), -0.5 * ring + 0.35).normalized()
+			var foot: Vector3 = head + Vector3(0, 0.02, -0.12) + way * Vector3(0.46, 0.42, 0.4)
+			var spike: MeshInstance3D = _cone(parent, foot + way * 0.14, 0.06, 0.4, Color(0.33, 0.21, 0.14) if ring % 2 else Color(0.68, 0.53, 0.37))
+			spike.quaternion = Quaternion(Vector3.UP, way)
+	for side: float in [-1.0, 1.0]:
+		for i: int in 4:
+			var out := Vector3(side, 0.25, -0.2).normalized()
+			var spike: MeshInstance3D = _cone(parent, Vector3(side * 0.66, 0.2 + 0.2 * i, -0.1), 0.06, 0.34, Color(0.33, 0.21, 0.14))
+			spike.quaternion = Quaternion(Vector3.UP, out)
+		_ball(parent, head + Vector3(side * 0.38, 0.24, 0.02), Vector3(0.12, 0.13, 0.06), fur)
+		_limb(parent, Vector3(side * 0.4, 0.6, 0.22), Vector3(side * 0.36, 0.14, 0.72), 0.1, fur)
+		_ball(parent, Vector3(side * 0.36, 0.1, 0.8), Vector3(0.14, 0.09, 0.14), skin)
+	_ball(parent, head, Vector3(0.46, 0.4, 0.38), fur)
+	_ball(parent, head + Vector3(0, -0.06, 0.12), Vector3(0.4, 0.32, 0.32), skin)
+	_ball(parent, head + Vector3(0, -0.1, 0.42), Vector3(0.17, 0.14, 0.22), skin)
+	_ball(parent, head + Vector3(0, -0.06, 0.64), Vector3(0.085, 0.075, 0.07), DARK)
+	_eyes(parent, head + Vector3(0, 0.1, 0.34), 0.17, 0.105, Color(0.45, 0.28, 0.14), skin, 0.5)
+	_animal_brows(parent, head + Vector3(0, 0.26, 0.4), 0.17, Color(0.33, 0.21, 0.14), 0.4)
+	_beak_mouth(parent, head + Vector3(0, -0.27, 0.4), 0.1, -1.0, Color(0.4, 0.22, 0.16))
+	_ball(parent, head + Vector3(-0.34, 0.62, -0.05), Vector3(0.17, 0.155, 0.17), Color(0.84, 0.24, 0.2))
+	_limb(parent, head + Vector3(-0.34, 0.75, -0.05), head + Vector3(-0.3, 0.88, -0.05), 0.014, Color(0.35, 0.22, 0.14))
+	_ball(parent, head + Vector3(-0.23, 0.84, -0.05), Vector3(0.09, 0.035, 0.05), Color(0.42, 0.66, 0.28))
+
+
+## Rond, blasé, un nœud papillon et le regard de côté.
+func _build_bird(parent: Node3D) -> void:
+	var blue := Color(0.3, 0.52, 0.72)
+	var dark: Color = blue.darkened(0.3)
+	var beak := Color(0.95, 0.65, 0.23)
+	var head := Vector3(0, 1.3, 0.12)
+	_lathe(parent, Vector3(0, 0, -0.05), [Vector2(0.4, -0.5), Vector2(0.6, 0.1), Vector2(0.64, 0.4), Vector2(0.54, 0.75), Vector2(0.42, 1.0), Vector2(0.36, 1.12)], 0.86, blue)
+	_ball(parent, Vector3(0, 0.5, 0.3), Vector3(0.42, 0.52, 0.27), Color(0.95, 0.89, 0.72))
+	for row: int in 3:
+		for i: int in 3 - row % 2:
+			_flat(_limb(parent, Vector3(-0.16 + 0.16 * i + 0.08 * (row % 2), 0.66 - 0.17 * row, 0.555), Vector3(-0.12 + 0.16 * i + 0.08 * (row % 2), 0.6 - 0.17 * row, 0.56), 0.012, Color(0.75, 0.62, 0.42)))
+	_ball(parent, head, Vector3(0.47, 0.44, 0.42), blue)
+	for side: float in [-1.0, 1.0]:
+		for i: int in 4:  # les ailes, posées sur la table comme des coudes
+			var feather: MeshInstance3D = _ball(parent, Vector3(side * (0.62 + 0.05 * i), 0.62 - 0.13 * i, 0.08 + 0.16 * i), Vector3(0.12, 0.32 - 0.03 * i, 0.2), dark if i % 2 else blue)
+			feather.rotation = Vector3(0.5, 0, side * 0.35)
+		_ball(parent, head + Vector3(side * 0.27, -0.1, 0.3), Vector3(0.09, 0.06, 0.05), Color(0.95, 0.6, 0.55))
+		var bow: MeshInstance3D = _cone(parent, Vector3(side * 0.12, 0.96, 0.42), 0.1, 0.22, Color(0.8, 0.22, 0.25))
+		bow.rotation.z = side * PI / 2.0
+	_ball(parent, Vector3(0, 0.96, 0.44), Vector3.ONE * 0.06, Color(0.65, 0.15, 0.18))
+	for i: int in 3:  # la houppette
+		var plume: MeshInstance3D = _ball(parent, head + Vector3((i - 1) * 0.1, 0.52 - 0.04 * absi(i - 1), -0.02), Vector3(0.05, 0.2, 0.05), dark)
+		plume.rotation.z = (1 - i) * 0.5
+	_eyes(parent, head + Vector3(0, 0.08, 0.31), 0.19, 0.14, Color(0.85, 0.6, 0.2), dark, 0.62)
+	var top: MeshInstance3D = _cone(parent, head + Vector3(0, -0.08, 0.55), 0.13, 0.36, beak)
+	top.rotation.x = PI / 2.0
+	var jaw := Node3D.new()
+	parent.add_child(jaw)
+	_jaw = jaw
+	var low: MeshInstance3D = _cone(jaw, head + Vector3(0, -0.15, 0.5), 0.1, 0.24, beak.darkened(0.2))
+	low.rotation.x = PI / 2.0
+
+
+## Elle sort de la table, casque de mineur sur la tête et lunettes en cul de bouteille.
+func _build_mole() -> void:
+	var fur := Color(0.31, 0.27, 0.33)
+	var pink := Color(0.92, 0.65, 0.62)
+	var earth := Color(0.36, 0.23, 0.15)
+	var head := Vector3(0, 1.2, 0.12)
+	_lathe(_body, Vector3(0, 0, -0.04), [Vector2(0.62, -0.5), Vector2(0.64, 0.2), Vector2(0.6, 0.7), Vector2(0.52, 1.1), Vector2(0.36, 1.45), Vector2(0.12, 1.6)], 0.82, fur)
+	for i: int in 11:  # la motte de terre qu'elle a soulevée
+		var angle: float = PI * i / 10.0
+		_ball(_body, Vector3(cos(angle) * 0.8, 0.04, 0.35 + sin(angle) * 0.42), Vector3(0.17 + 0.04 * (i % 3), 0.12 + 0.05 * (i % 2), 0.16), earth.lightened(0.05 * (i % 3)))
+	_ball(_body, head + Vector3(0, -0.12, 0.34), Vector3(0.29, 0.2, 0.24), pink)
+	_ball(_body, head + Vector3(0, -0.03, 0.58), Vector3(0.12, 0.09, 0.08), Color(0.85, 0.36, 0.36))
+	_eyes(_body, head + Vector3(0, 0.14, 0.33), 0.2, 0.075, Color(0.2, 0.15, 0.18), fur, 0.2)
+	for side: float in [-1.0, 1.0]:
+		var glass := head + Vector3(side * 0.2, 0.14, 0.45)
+		_ring(_body, glass, 0.13, 0.18, Color(0.75, 0.58, 0.28)).rotation.x = PI / 2.0
+		_limb(_body, glass + Vector3(side * 0.16, 0, 0), head + Vector3(side * 0.5, 0.1, 0.0), 0.02, Color(0.75, 0.58, 0.28))
+		for i: int in 3:
+			_limb(_body, head + Vector3(side * 0.2, -0.12, 0.5), head + Vector3(side * 0.62, -0.2 + 0.09 * i, 0.44), 0.006, CREAM)
+		_limb(_body, Vector3(side * 0.56, 0.72, 0.1), Vector3(side * 0.66, 0.2, 0.62), 0.13, fur)
+		var paw := Vector3(side * 0.62, 0.12, 0.76)
+		_ball(_body, paw, Vector3(0.2, 0.09, 0.17), pink)
+		for i: int in 4:  # de grosses griffes
+			var claw: MeshInstance3D = _cone(_body, paw + Vector3((i - 1.5) * 0.095, -0.01, 0.23), 0.036, 0.2, CREAM)
+			claw.rotation.x = PI / 2.0
+	_limb(_body, head + Vector3(-0.07, 0.14, 0.46), head + Vector3(0.07, 0.14, 0.46), 0.022, Color(0.75, 0.58, 0.28))
+	_jaw = Node3D.new()
+	_body.add_child(_jaw)
+	_flat(_ball(_jaw, head + Vector3(0, -0.29, 0.42), Vector3(0.13, 0.035, 0.05), Color(0.35, 0.12, 0.14)))
+	for x: float in [-0.035, 0.035]:
+		_flat(_box(_body, head + Vector3(x, -0.275, 0.51), Vector3(0.06, 0.09, 0.02), CREAM))
+	var helmet := Color(0.95, 0.74, 0.22)
+	_ball(_body, head + Vector3(0, 0.36, -0.02), Vector3(0.47, 0.32, 0.44), helmet)
+	_ball(_body, head + Vector3(0, 0.33, 0.06), Vector3(0.56, 0.05, 0.54), helmet.darkened(0.12))
+	_cylinder(_body, head + Vector3(0, 0.5, 0.38), 0.12, 0.12, STEEL).rotation.x = PI / 2.0
+	var lamp: MeshInstance3D = _flat(_ball(_body, head + Vector3(0, 0.5, 0.44), Vector3(0.095, 0.095, 0.04), Color(1.0, 0.95, 0.7)))
+	var glow := lamp.mesh.surface_get_material(0) as StandardMaterial3D
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.9, 0.55)
+	glow.emission_energy_multiplier = 1.6
+
+
+## La plante géante : une gueule en fleur, des lianes, des boutons qui regardent.
+func _build_plant() -> void:
+	var stem := Color(0.27, 0.47, 0.24)
+	var petal := Color(0.76, 0.2, 0.34)
+	var flesh := Color(0.42, 0.07, 0.15)
+	var head := Vector3(0, 1.45, 0.05)
+	_cylinder(_body, Vector3(0, -0.15, -0.35), 0.85, 0.5, Color(0.66, 0.33, 0.21))
+	_ring(_body, Vector3(0, 0.1, -0.35), 0.78, 0.98, Color(0.74, 0.4, 0.26))
+	var before := Vector3(0, 0.05, -0.35)
+	for i: int in range(1, 7):  # le tronc tordu
+		var t: float = i / 6.0
+		var at := Vector3(0.16 * sin(t * 5.0), 0.05 + 1.2 * t, -0.35 + 0.18 * t)
+		_limb(_body, before, at, 0.22 - 0.06 * t, stem)
+		_ball(_body, at, Vector3.ONE * (0.225 - 0.06 * t), stem)
+		before = at
+	for i: int in 11:  # les pétales, en couronne
+		var angle: float = TAU * i / 11.0 + 0.2
+		var way := Vector3(cos(angle), sin(angle), 0)
+		var leaf: MeshInstance3D = _ball(_body, head + way * 0.68 + Vector3(0, 0, -0.1 - 0.06 * (i % 2)), Vector3(0.2, 0.4, 0.07), petal if i % 2 else petal.lightened(0.14))
+		leaf.rotation.z = angle - PI / 2.0
+		_flat(_ball(_body, head + way * 0.72 + Vector3(0, 0, -0.02), Vector3(0.045, 0.045, 0.02), Color(0.98, 0.78, 0.6)))
+	_ball(_body, head + Vector3(0, 0, -0.08), Vector3(0.56, 0.54, 0.3), petal.darkened(0.25))
+	_flat(_ball(_body, head + Vector3(0, -0.1, 0.13), Vector3(0.4, 0.28, 0.13), flesh))
+	_jaw = Node3D.new()
+	_body.add_child(_jaw)
+	for i: int in 9:
+		var t: float = (i - 4) / 4.0
+		var up: MeshInstance3D = _cone(_body, head + Vector3(t * 0.36, 0.09 - 0.15 * t * t, 0.25 - 0.06 * t * t), 0.045, 0.17, CREAM)
+		up.rotation.z = PI
+		_cone(_jaw, head + Vector3(t * 0.31, -0.32 + 0.14 * t * t, 0.24 - 0.06 * t * t), 0.042, 0.15, CREAM)
+	_ball(_jaw, head + Vector3(0.05, -0.24, 0.25), Vector3(0.14, 0.05, 0.13), Color(0.93, 0.48, 0.55))
+	_eyes(_body, head + Vector3(0, 0.3, 0.2), 0.21, 0.12, Color(0.72, 0.8, 0.2), petal, 0.4)
+	_animal_brows(_body, head + Vector3(0, 0.46, 0.27), 0.21, stem.darkened(0.3), 0.5)
+	for side: float in [-1.0, 1.0]:
+		# De grosses lianes rampent jusque sur la table ; à leur bout, un bouton-œil.
+		var last := Vector3(side * 0.2, 0.25, -0.3)
+		for i: int in range(1, 11):
+			var t: float = i / 10.0
+			var at := Vector3(side * (0.2 + 1.25 * sin(t * 1.9)), 0.25 + 0.85 * sin(t * PI) * (1.0 - 0.35 * t) - 0.12 * t, -0.3 + 1.05 * t)
+			_limb(_body, last, at, 0.085 - 0.035 * t, stem.lightened(0.06 * (i % 2)))
+			_ball(_body, at, Vector3.ONE * (0.09 - 0.035 * t), stem)
+			if i % 3 == 1:
+				var leaf: MeshInstance3D = _ball(_body, at + Vector3(side * 0.12, 0.1, 0), Vector3(0.15, 0.03, 0.08), Color(0.42, 0.66, 0.3))
+				leaf.rotation.z = side * 0.6
+			last = at
+		_ball(_body, last + Vector3(0, 0.05, 0.05), Vector3.ONE * 0.12, Color(0.5, 0.66, 0.3))
+		_flat(_ball(_body, last + Vector3(0, 0.08, 0.13), Vector3(0.075, 0.075, 0.05), CREAM))
+		_flat(_ball(_body, last + Vector3(0, 0.08, 0.17), Vector3(0.03, 0.05, 0.02), DARK))
+
+
+func _animal_brows(parent: Node3D, center: Vector3, gap: float, color: Color, tilt: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		var brow: MeshInstance3D = _ball(parent, center + Vector3(side * gap, 0, 0), Vector3(0.13, 0.035, 0.05), color)
+		brow.rotation.z = side * tilt
+
+
+## Une petite bouche en arc, sur la mâchoire qui bouge.
+func _beak_mouth(parent: Node3D, center: Vector3, width: float, mood: float, color: Color) -> void:
+	_jaw = Node3D.new()
+	parent.add_child(_jaw)
+	for i: int in 5:
+		var t: float = (i - 2) / 2.0
+		_flat(_ball(_jaw, center + Vector3(t * width, 0.03 * mood * t * t, -0.02 * t * t), Vector3(0.032, 0.014, 0.016), color))
 
 
 # --- Formes ------------------------------------------------------------------------

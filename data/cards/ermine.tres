@@ -8,6 +8,7 @@
 script = ExtResource("1_script")
 id = &"ermine"
 display_name = "Hermine"
+instrument = &"flute"
 attack = 1
 health = 2
 sacrifice_cost = 0

@@ -10,6 +10,7 @@
 script = ExtResource("1_script")
 id = &"rusty_mower"
 display_name = "Tondeuse rouillée"
+instrument = &"anvil"
 attack = 4
 health = 2
 sacrifice_cost = 2

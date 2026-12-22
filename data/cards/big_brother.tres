@@ -10,6 +10,7 @@
 script = ExtResource("1_script")
 id = &"big_brother"
 display_name = "Grand frère costaud"
+instrument = &"tuba"
 attack = 3
 health = 2
 sacrifice_cost = 2

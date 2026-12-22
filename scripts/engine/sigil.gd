@@ -72,6 +72,12 @@ func choose_target_lane(_board: Board, _card: CardInstance, _side: int, lane: in
 	return lane
 
 
+## Couloirs adverses attaqués À LA PLACE du couloir visé (Attaque double) : une attaque
+## complète pour chacun. Vide = une seule attaque, normale.
+func split_lanes(_aim_lane: int) -> Array[int]:
+	return []
+
+
 ## Malus d'attaque infligé aux cartes adverses en face de cette carte et de ses deux voisines.
 func opposing_attack_malus() -> int:
 	return 0

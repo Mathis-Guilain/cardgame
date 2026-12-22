@@ -10,6 +10,7 @@
 script = ExtResource("1_script")
 id = &"pinata"
 display_name = "Piñata"
+instrument = &"kazoo"
 attack = 1
 health = 3
 sacrifice_cost = 1

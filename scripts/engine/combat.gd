@@ -32,6 +32,10 @@ enum Step { PLAYER_ATTACK, ENEMY_TURN }
 const P: int = Board.Side.PLAYER
 const E: int = Board.Side.ENEMY
 
+## Terre fertile : PV gagnés par tour, et au plus.
+const GROWTH: int = 1
+const GROWTH_CAP: int = 3
+
 var board: Board = Board.new()
 var player_cards: CombatDeck
 
@@ -45,6 +49,16 @@ var outcome: int = Balance.Outcome.NONE
 ## Obstacle posé au début du combat dans un couloir libre côté ennemi, au hasard
 ## (zone 2, « Établi encombré » : la Boîte à outils). Null = pas d'obstacle.
 var start_obstacle: CardData = null
+
+## Terre fertile (zone 3) : nombre de cases fertiles par camp, puis les couloirs tirés au
+## hasard au début du combat : { camp : [couloirs] }.
+var fertile_cells: int = 0
+var fertile_lanes: Dictionary = { P: [] as Array[int], E: [] as Array[int] }
+
+## Cartes que le joueur n'a pas gardées après le mini-boss précédent : l'ennemi les joue
+## corrompues (EnemyPlacement.left_behind).
+var left_behind: Array[CardData] = []
+var _left_behind_used: int = 0
 
 ## Case visée par le prochain objet qui tombe : { side, lane }, vide si aucun.
 var announced_fall: Dictionary = {}
@@ -71,6 +85,7 @@ func start() -> void:
 	if phase != Phase.NOT_STARTED:
 		return
 	player_cards.draw_starting_hand()
+	_pick_fertile_lanes()
 	_enemy_places_cards(0)
 	if start_obstacle != null:
 		place_obstacle(E, start_obstacle)
@@ -164,6 +179,7 @@ func end_turn() -> bool:
 		return true
 	turn += 1
 	board.revive_pending()
+	_grow_cards()
 	turn_started.emit(turn)
 	_update_falling_obstacle()
 	_set_phase(Phase.DRAW)
@@ -208,8 +224,12 @@ func _enemy_places_cards(for_turn: int) -> void:
 			var strange: CardData = StrangeCards.pick(_player_deck, board.rng)
 			if strange != null:
 				_pending_enemy.append(EnemyPlan.new().add(placement.turn, placement.lane, strange).placements[0])
-		elif placement.card != null and placement.corrupted:
-			var corrupted: CardData = StrangeCards.corrupt(placement.card)
+		elif placement.card != null and (placement.corrupted or placement.left_behind):
+			var model: CardData = placement.card
+			if placement.left_behind and not left_behind.is_empty():
+				model = left_behind[_left_behind_used % left_behind.size()]
+				_left_behind_used += 1
+			var corrupted: CardData = StrangeCards.corrupt(model)
 			_pending_enemy.append(EnemyPlan.new().add(placement.turn, placement.lane, corrupted).placements[0])
 		elif placement.card != null:
 			_pending_enemy.append(placement)
@@ -218,6 +238,30 @@ func _enemy_places_cards(for_turn: int) -> void:
 		if not board.place_card(E, placement.lane, CardInstance.new(placement.card)):
 			still_waiting.append(placement)
 	_pending_enemy = still_waiting
+
+
+func is_fertile(side: int, lane: int) -> bool:
+	return (fertile_lanes[side] as Array[int]).has(lane)
+
+
+## Tire les cases fertiles des deux camps (toutes, contre la plante géante).
+func _pick_fertile_lanes() -> void:
+	var count: int = Board.LANE_COUNT if _enemy_plan.boss_growth > 0 else fertile_cells
+	for side: int in [P, E]:
+		var lanes: Array[int] = []
+		var pool: Array = range(Board.LANE_COUNT)
+		while lanes.size() < count and not pool.is_empty():
+			lanes.append(pool.pop_at(board.rng.randi_range(0, pool.size() - 1)))
+		lanes.sort()
+		fertile_lanes[side] = lanes
+
+
+## Début d'un tour (sauf le premier) : les cartes posées sur la terre fertile poussent.
+func _grow_cards() -> void:
+	for side: int in [P, E]:
+		var boss: bool = side == E and _enemy_plan.boss_growth > 0
+		for lane: int in fertile_lanes[side]:
+			board.grow_card(side, lane, _enemy_plan.boss_growth if boss else GROWTH, _enemy_plan.growth_cap if boss else GROWTH_CAP)
 
 
 ## Pose un obstacle dans un couloir libre de `side`, au hasard. Renvoie le couloir,

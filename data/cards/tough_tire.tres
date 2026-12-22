@@ -10,6 +10,7 @@
 script = ExtResource("1_script")
 id = &"tough_tire"
 display_name = "Pneu increvable"
+instrument = &"rubber"
 attack = 1
 health = 5
 sacrifice_cost = 1

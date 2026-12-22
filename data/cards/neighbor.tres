@@ -11,6 +11,7 @@
 script = ExtResource("1_script")
 id = &"neighbor"
 display_name = "Voisin"
+instrument = &"tuba"
 attack = 2
 health = 3
 sacrifice_cost = 1

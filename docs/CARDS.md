@@ -1,6 +1,6 @@
 # Liste des cartes (v1)
 
-Source : liste préparée avec Claude sur claude.ai, ajoutée au projet à l'étape 6. Les cartes de la zone 1 (boutique, coffres) sont dans `GAME_DESIGN.md`, « Zone 1 : détails ». En cas de différence, `GAME_DESIGN.md` fait foi.
+Source : liste préparée avec Claude sur claude.ai, ajoutée au projet à l'étape 6. Les cartes de boutique et de coffre des zones 1, 2 et 3 sont dans `GAME_DESIGN.md`, « Zone 1 / 2 / 3 : détails ». En cas de différence, `GAME_DESIGN.md` fait foi.
 
 Format stats : attaque/PV. « ? » = jamais fixé avec Mathis, à définir ou équilibrer (ne pas inventer sans demander).
 Les mini-boss de zone (voiture, plante géante, bonhomme de neige, grand miroir, tourne-disque géant) sont du **décor, pas des cartes**.
@@ -30,7 +30,7 @@ Cartes d'invocation (boutique et coffres des zones 1 et 2 ; cartes inventées pa
 |---|---|---|---|---|
 | 1 | Hermine | ? | ? | Parle, fait avancer l'histoire. Jamais perdue ni sacrifiable. |
 | 2 | Sergent Boulon (peluche) | 1/3, coût 1 | Chef de bande | Pas de prénom à taper (Mathis, étape 6). Se sacrifie en zone 6. |
-| 3 | Naine de jardin | ? | ? | Trahit à l'entrée de la zone 5 si elle est encore dans le deck. Libérée, jamais récupérée. |
+| 3 | Naine de jardin | 2/3, coût 1 | Attaque double | Trahit à l'entrée de la zone 5 si elle est encore dans le deck. Libérée, jamais récupérée. |
 | 4 | Personnage de glace | 1/4 | Givrant | |
 | 5 | Poupée de chiffon | ? | Rapiécée | |
 | 6 | Boîte à musique (avec sa ballerine) | 1/3 | Berceuse | |
@@ -42,9 +42,9 @@ Cartes d'invocation (boutique et coffres des zones 1 et 2 ; cartes inventées pa
 | 2 | Voisin | 2/3, coût 1 | Fils à papa |
 | 2 | Mécano | 3/2, coût 2 | Bagarreur |
 | 2 | Mécano furieux (version forte) | 4/3, coût 2 | Incontrôlable |
-| 3 | Hérisson | ? | ? |
-| 3 | Oiseau | ? | ? |
-| 3 | Taupe | ? | ? |
+| 3 | Hérisson | 1/4, coût 1 | Rancunier |
+| 3 | Oiseau | 2/2, coût 1 | Fantôme |
+| 3 | Taupe | 3/2, coût 2 | Planqué |
 | 4 | Poulet congelé | ? | ? |
 | 4 | Homard | ? | ? |
 | 4 | Œuf | ? | ? |
@@ -71,5 +71,5 @@ Le « voisin » et le « mécano » de la zone 2 sont de vraies personnes transf
 | Cartes des zones précédentes corrompues | Zones 3 à 7 | Dosage ~60 % / 25 % / ≤10 %. Zone 7 : égal entre toutes. |
 
 ## 6. Sigils utilisés par ces cartes
-Bouclier humain, Maladroit, Invocateur, Parrain, Fêtard, Crabe, Planqué, Infirmier, Chef de bande, Givrant, Rapiécée, Berceuse, Lent, Tourbillon, Fouineur, Incontrôlable.
-Définitions dans `GAME_DESIGN.md` section 4. Sigils sans carte attribuée pour l'instant : Fils à papa, Rancunier, Fantôme, Radin.
+Bouclier humain, Maladroit, Invocateur, Parrain, Fêtard, Crabe, Planqué, Infirmier, Chef de bande, Givrant, Rapiécée, Berceuse, Lent, Tourbillon, Fouineur, Incontrôlable, Bagarreur, Susceptible, Attaque double, Fils à papa, Rancunier, Fantôme, Radin.
+Définitions dans `GAME_DESIGN.md` section 4.

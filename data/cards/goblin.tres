@@ -8,6 +8,7 @@
 script = ExtResource("1_script")
 id = &"goblin"
 display_name = "Gobelin"
+instrument = &"kazoo"
 attack = 1
 health = 1
 sacrifice_cost = 0

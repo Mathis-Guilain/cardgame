@@ -10,6 +10,7 @@
 script = ExtResource("1_script")
 id = &"clumsy_archer"
 display_name = "Archer maladroit"
+instrument = &"pizzicato"
 attack = 2
 health = 1
 sacrifice_cost = 1

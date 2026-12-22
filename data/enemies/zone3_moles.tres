@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="EnemyPlan" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_plan.gd" id="1_plan"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://data/cards/bird.tres" id="3_bird"]
+[ext_resource type="Resource" path="res://data/cards/grumpy_grandpa.tres" id="3_grumpy_grandpa"]
+[ext_resource type="Resource" path="res://data/cards/hedgehog.tres" id="3_hedgehog"]
+[ext_resource type="Resource" path="res://data/cards/mechanic.tres" id="3_mechanic"]
+[ext_resource type="Resource" path="res://data/cards/mole.tres" id="3_mole"]
+[ext_resource type="Resource" path="res://data/cards/neighbors_cat.tres" id="3_neighbors_cat"]
+
+[sub_resource type="Resource" id="placement_0"]
+script = ExtResource("2_placement")
+turn = 0
+lane = 0
+card = ExtResource("3_mole")
+
+[sub_resource type="Resource" id="placement_1"]
+script = ExtResource("2_placement")
+turn = 0
+lane = 2
+card = ExtResource("3_hedgehog")
+
+[sub_resource type="Resource" id="placement_2"]
+script = ExtResource("2_placement")
+turn = 0
+lane = 3
+card = ExtResource("3_bird")
+
+[sub_resource type="Resource" id="placement_3"]
+script = ExtResource("2_placement")
+turn = 2
+lane = 1
+card = ExtResource("3_mole")
+
+[sub_resource type="Resource" id="placement_4"]
+script = ExtResource("2_placement")
+turn = 3
+lane = 2
+card = ExtResource("3_mechanic")
+left_behind = true
+
+[sub_resource type="Resource" id="placement_5"]
+script = ExtResource("2_placement")
+turn = 4
+lane = 3
+card = ExtResource("3_mole")
+
+[sub_resource type="Resource" id="placement_6"]
+script = ExtResource("2_placement")
+turn = 5
+lane = 0
+card = ExtResource("3_neighbors_cat")
+left_behind = true
+
+[sub_resource type="Resource" id="placement_7"]
+script = ExtResource("2_placement")
+turn = 6
+lane = 1
+card = ExtResource("3_grumpy_grandpa")
+corrupted = true
+
+[sub_resource type="Resource" id="placement_8"]
+script = ExtResource("2_placement")
+turn = 7
+lane = 2
+card = ExtResource("3_mole")
+
+[resource]
+script = ExtResource("1_plan")
+opponent_name = "La taupe, encore"
+look = &"mole"
+opening_lines = Array[String](["« J'ai creusé jusqu'ici exprès. Tu pourrais faire semblant d'être surpris. »"])
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8")])

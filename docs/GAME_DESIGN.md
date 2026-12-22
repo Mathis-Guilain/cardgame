@@ -119,6 +119,7 @@ Se pioche dans la pile d'Ordures (illimitée), ne fait pas partie du deck. Une O
 | Berceuse | Apaise : tant qu'elle est en vie, les cartes ennemies en face d'elle et de ses deux voisines ont −1 d'attaque (jamais sous 0). Plusieurs Berceuses se cumulent |
 | Incontrôlable | Attaque le couloir en face ou un couloir voisin, au hasard (chances égales ; au bord, 2 choix seulement). Réservé aux cartes agressives les plus fortes (première : Mécano furieux) |
 | Bagarreur | Chaque fois que son attaque touche une **carte**, il gagne +1 d'attaque jusqu'à la fin du combat (pas quand il tape dans la balance), Mathis. |
+| Attaque double | N'attaque **pas** en face : frappe les **deux couloirs en diagonale**, avec toute sa force à chaque fois. Diagonale vide : les dégâts vont dans la balance. Au bord du plateau, une seule attaque (Mathis, 5e partie) |
 | Susceptible | Chaque fois qu'elle est touchée par une attaque et qu'elle survit, la carte gagne +1 d'attaque jusqu'à la fin du combat, Mathis. |
 
 Précisions de mise en œuvre :
@@ -282,7 +283,7 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Difficulté** (Mathis, 2e partie : « un peu trop facile ») : chaque adversaire de la zone commence avec 2 ou 3 cartes, et ses renforts arrivent un tour plus tôt qu'avant.
 
-**Difficulté, suite** (Mathis, 4e partie) : le Mécano furieux et la voiture sont « un peu plus durs » (renforts plus nombreux ou plus tôt ; à régler encore après test).
+**Difficulté, suite** (Mathis, 4e partie) : le Mécano furieux et la voiture sont « un peu plus durs » (renforts plus nombreux ou plus tôt ; à régler encore après test). 5e partie : Mécano furieux **encore un peu plus dur** (ses renforts arrivent plus tôt).
 
 **Obstacle « Boîte à outils »** : au début de chaque combat de la zone 2, une Boîte à outils est posée dans un couloir libre **côté ennemi**, au hasard. Elle se comporte comme une carte à **0 ATK, 3 PV** : elle n'attaque pas, prend les coups dans son couloir à la place de la balance et disparaît à 0 PV. Elle ne peut être ni sacrifiée ni déplacée.
 
@@ -290,6 +291,37 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 - La case est tirée au hasard parmi les 8, des deux côtés, **même occupée** : la carte écrasée **meurt** et va à la défausse (l'hermine aussi ; elles reviennent au combat suivant).
 - Rapiécée et Fils à papa : la case est déjà prise par l'obstacle quand la carte meurt. Le « junior » n'apparaît donc pas, et une Rapiécée ne revient que si la case s'est libérée.
 - Si la case a déjà un obstacle, rien ne tombe. Aucune nouvelle chute n'est annoncée tant qu'il y a **2 obstacles** sur le plateau (celui du début compte).
+
+### Zone 3 : détails (Mathis, 5e partie)
+
+**Structure** : comme la zone 2 : **5 combats** avec le choix de 2 événements entre chacun, la **Naine de jardin** libérée après le combat 4, puis la plante géante. Après elle, le joueur garde **une carte sur 3** (hérisson, oiseau, taupe).
+
+**Terre fertile** : à chaque combat, **2 cases par camp**, tirées au hasard, sont de la terre avec des pousses. Une carte posée dessus gagne **+1 PV par tour**, jusqu'à **+3**. Les PV gagnés disparaissent quand la carte quitte le plateau.
+
+**La plante géante (boss)** : **toutes les cases** sont fertiles, et ses propres cartes gagnent **+2 PV par tour**, jusqu'à **+6**. Elle est du décor, pas une carte.
+
+| Carte | Attaque/PV | Coût | Sigil | Où |
+|---|---|---|---|---|
+| Naine de jardin | 2/3 | 1 | Attaque double | alliée (trahira en zone 5, pas encore codé) |
+| Hérisson | 1/4 | 1 | Rancunier | ennemi |
+| Oiseau | 2/2 | 1 | Fantôme | ennemi |
+| Taupe | 3/2 | 2 | Planqué | ennemie |
+| Arrosoir percé | 0/4 | 0 | Infirmier | boutique, 3 dents |
+| Escargot pressé | 3/3 | 1 | Lent | boutique, 3 dents |
+| Épouvantail | 0/6 | 1 | Bouclier humain | boutique, 4 dents |
+| Citrouille grognon | 1/5 | 1 | Susceptible | boutique, 4 dents |
+| Sécateur | 2/2 | 1 | Attaque double | boutique, 5 dents |
+| Plante carnivore | 2/3 | 1 | Bagarreur | boutique, 5 dents |
+
+**Boutique** : tenue par **une grenouille dans un arrosoir** (« Crôa. Tout est frais, sauf moi. »). La monnaie devient des **dents** (section 2, « Monnaie »), sur la balance aussi.
+
+**Adversaires** (brouillon de Claude, à équilibrer après test) : « Le hérisson », « L'oiseau », « La taupe », « Le hérisson et l'oiseau », « La taupe, encore ». Ils jouent aussi des cartes corrompues : d'abord **les deux cartes que le joueur n'a pas gardées** après la voiture, plus quelques cartes de la zone 1.
+
+**Indice** : une petite pancarte plantée au sol porte un nom **gratté, illisible** (le nom de l'enfant n'est pas encore choisi). Personne n'en parle.
+
+**Dialogues** de la Naine (brouillons de Claude) : `gnome_meeting.tres` et `gnome_return.tres`. Trop gentille, trop souriante ; l'hermine se méfie d'elle.
+
+**Entre deux zones**, les objets du joueur sont gardés (c'était un bug).
 
 ### Zone 1 : détails (propositions de Claude validées par Mathis, étape 4)
 
@@ -317,11 +349,15 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Rythme** (Mathis) : jeu ralenti pour mettre en valeur les animations et aider à comprendre ; **aucun message** de tour, de victoire ou de défaite (Mathis, 3e partie) : une **flèche** sur la table se tourne vers celui qui joue (dorée : le joueur, rouge : l'adversaire), les cartes qui attaquent s'illuminent, une victoire envoie des confettis et une lumière chaude, une défaite éteint à moitié la lampe, qui devient rouge.
 
-**Table et décor** (Mathis, 3e partie ; style de Claude) : zone 1 dehors au crépuscule devant le garage, zone 2 dans le garage. L'argent est dans une **bourse** sur la table. Entre deux combats, les couloirs disparaissent et la pièce s'assombrit : seul le chemin est éclairé. Un coup d'**au moins 5 dégâts** fait trembler la table, avec une onde de choc et un son lourd. Une carte soulevée n'a plus d'ombre. Les bonus d'attaque d'une voisine s'affichent dès qu'ils changent.
+**Table et décor** (Mathis, 3e partie ; style de Claude) : zone 1 dehors au crépuscule devant le garage, zone 2 dans le garage, zone 3 dans une serre la nuit. L'argent est dans une **bourse** sur la table. Entre deux combats, les couloirs disparaissent et la pièce s'assombrit : seul le chemin est éclairé. Un coup d'**au moins 5 dégâts** fait trembler la table, avec une onde de choc et un son lourd. Une carte soulevée n'a plus d'ombre. Les bonus d'attaque d'une voisine s'affichent dès qu'ils changent.
 
 **Dessins des cartes** (Claude, à la demande de Mathis) : `tools/make_art.py` dessine toutes les cartes (`art/cards/`) et leurs cadres (`art/frames/`). Chaque image peut être remplacée.
 
-**Sons** (Mathis, 2e partie) : un bruitage par action, en combat et hors combat, et des **voix marmonnées** qui suivent le texte, avec un ton par personnage (sons graves plutôt qu'aigus, Mathis, 3e partie ; hermine rapide, Sergent bourru, vieux monsieur lent et très grave…). Le narrateur n'a pas de voix. Volume réglable dans le menu. Les sons sont provisoires : fabriqués par `tools/make_sounds.py`, chaque fichier `.wav` de `audio/` peut être remplacé. **Musique** : à définir.
+**Sons** (Mathis, 2e partie) : un bruitage par action, en combat et hors combat, et des **voix marmonnées** qui suivent le texte, avec un ton par personnage (sons graves plutôt qu'aigus, Mathis, 3e partie ; hermine rapide, Sergent bourru, vieux monsieur lent et très grave…). Le narrateur n'a pas de voix. Volume réglable dans le menu. Les sons sont provisoires : fabriqués par `tools/make_sounds.py`, chaque fichier `.wav` de `audio/` peut être remplacé.
+
+**Musique** (Mathis, 5e partie) : une **longue boucle** (2 min 24), goofy au départ et **de plus en plus sombre** (nuit, zones suivantes, boss). En combat, **chaque carte du joueur en jeu ajoute son instrument** ; il s'arrête quand elle quitte le plateau. L'instrument est dans la carte (`instrument`) ; une carte créée par le joueur en reçoit un d'après son nom. Volume réglable à part. Fabriquée par `tools/make_music.py` et `tools/pack_music.gd` ; chaque piste de `audio/music/` peut être remplacée.
+
+**Regarder l'adversaire** (Mathis, 5e partie) : pendant son tour, le joueur peut lever les yeux de la table (Z, flèche du haut, molette ou bouton) ; la souris tourne la tête. La vue revient seule sur la table dès qu'il s'y passe quelque chose.
 
 **Personnages en face de la table** (Mathis) : une silhouette par adversaire (formes provisoires, en attendant les dessins de Mathis). Combat normal : zoom et **une seule phrase courte** au début (un visiteur qui revient dit autre chose ; brouillons dans `data/enemies/`). Vieux monsieur : zoom aussi sur ses phrases importantes (révélation des cartes étranges). Une **carte qui parle** passe au premier plan. Quand **deux cartes discutent**, elles restent toutes les deux à l'écran et celle qui parle se soulève (Mathis).
 
@@ -353,5 +389,5 @@ Les easter eggs (nom au pied de la plante, photo du garage, reflet dans le miroi
 - ~~Changement de monnaie entre zones~~ : on garde le montant (Mathis).
 - Nom de l'enfant, nom du jeu, noms des personnages secondaires.
 - Détails des combats bonus (naine corrompue, apparition du vieux monsieur, PV de la carte de l'enfant, deck du boss final).
-- Scènes d'histoire à écrire, équilibrage, musique, dialogues.
+- Scènes d'histoire à écrire, équilibrage, dialogues.
 - ~~Définitions précises de plusieurs sigils~~ : toutes définies (étape 1.6). Restent à confirmer : les choix marqués « provisoire » en section 4.

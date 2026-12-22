@@ -10,6 +10,7 @@
 script = ExtResource("1_script")
 id = &"tape_roll"
 display_name = "Rouleau de scotch"
+instrument = &"rubber"
 attack = 0
 health = 5
 sacrifice_cost = 0

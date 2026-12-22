@@ -30,6 +30,7 @@
 [ext_resource type="Resource" path="res://data/items/scissors.tres" id="22_scissors"]
 [ext_resource type="Resource" path="res://data/items/trash_bag.tres" id="22_trash_bag"]
 [ext_resource type="Resource" path="res://data/items/big_candy.tres" id="22_big_candy"]
+[ext_resource type="Resource" path="res://data/zones/zone_3.tres" id="30_zone_3"]
 
 [resource]
 script = ExtResource("1_zone")
@@ -40,6 +41,8 @@ merchant_cards = Array[ExtResource("3_card")]([ExtResource("5_wrench"), ExtResou
 items = Array[ExtResource("21_item")]([ExtResource("22_scissors"), ExtResource("22_trash_bag"), ExtResource("22_big_candy")])
 shop_line = "Une souris sort la tête d'un vieux bidon d'huile : « Psst ! Des trucs tombés de l'établi, pas chers ! »"
 golden_trash_card = ExtResource("5_golden_trash")
+darkness = 0.4
+next_zone = ExtResource("30_zone_3")
 defeat_resets_zone = true
 ally_card = ExtResource("6_sergeant")
 ally_dialogue = ExtResource("6_meeting")

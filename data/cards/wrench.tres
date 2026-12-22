@@ -10,6 +10,7 @@
 script = ExtResource("1_script")
 id = &"wrench"
 display_name = "Clé à molette"
+instrument = &"anvil"
 attack = 2
 health = 2
 sacrifice_cost = 0

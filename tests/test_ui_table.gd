@@ -1303,3 +1303,130 @@ func test_full_screen_is_remembered() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Sounds.settings_path))
 	Sounds.settings_path = before
 	Sounds._apply_volume(Sounds.volume())
+
+
+# --- 5e partie : musique, regard, serre --------------------------------------------
+
+func press(key_code: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.physical_keycode = key_code
+	event.keycode = key_code
+	event.pressed = true
+	return event
+
+
+func test_look_at_the_opponent_and_back() -> void:
+	var table := open_table()
+	table._opening = false
+	table._on_draw_pressed()
+	var home: Transform3D = table._camera_home
+	check(table._look_button.visible, "le bouton pour lever les yeux est là")
+	table._unhandled_input(press(KEY_W))
+	check(table._looking and table._camera.transform != home, "Z : on lève les yeux")
+	table._unhandled_input(press(KEY_ESCAPE))
+	check(not table._looking and not table._pause.is_open(), "Échap : retour à la table, sans pause")
+	check(table._camera.transform.is_equal_approx(home), "la caméra est revenue")
+	table._look(true)
+	table._on_end_turn_pressed()
+	check(not table._looking, "on revient à la table quand il s'y passe quelque chose")
+	table.queue_free()
+
+
+func test_no_look_outside_a_fight() -> void:
+	var table := open_table()
+	table.combat.board.balance.add_player_damage(Balance.WIN_GAP)
+	table.combat._check_end()
+	table._run_queue()
+	table._on_continue_pressed()
+	table._unhandled_input(press(KEY_W))
+	check(not table._looking, "pas d'adversaire à regarder entre deux combats")
+	check(not table._look_button.visible, "pas de bouton non plus")
+	table.queue_free()
+
+
+func test_music_follows_the_cards_in_play() -> void:
+	var table := open_table()
+	table._opening = false
+	check_eq(table._music._playing.size(), 0, "plateau du joueur vide : aucun instrument en plus")
+	var card := CardInstance.new(load("res://data/cards/goblin.tres") as CardData)
+	table.combat.board.place_card(P, 2, card)
+	table._run_queue()
+	var track: StringName = Music.instrument_of(card.data)
+	check(table._music.wanted_volume(track) > 0.0, "la carte posée joue son instrument")
+	table.combat.board.deal_damage(P, 2, 99)
+	table._run_queue()
+	check_eq(table._music.wanted_volume(track), 0.0, "elle s'en va : l'instrument s'arrête")
+	table.queue_free()
+
+
+func test_music_gets_darker() -> void:
+	var table := open_table()
+	table._opening = false
+	check_eq(table._music.darkness, 0.0, "début : tout va bien")
+	table._darken_room()
+	check(table._music.darkness >= 0.5, "la nuit : plus sombre")
+	var second: ZoneData = (table.ZONE_1 as ZoneData).next_zone
+	table._new_run(second.next_zone)
+	var third: float = table._music.darkness
+	check(third > second.darkness, "la serre est plus sombre que le garage")
+	table.run.encounter_index = table.run.zone.encounters.size()
+	table._new_combat()
+	check(table._music.darkness > third, "le boss encore plus")
+	table.queue_free()
+
+
+func test_every_card_has_an_instrument() -> void:
+	for file: String in ResourceLoader.list_directory("res://data/cards"):
+		var card := load("res://data/cards/" + file) as CardData
+		check(Music.INSTRUMENTS.has(card.instrument), "%s : instrument connu" % file)
+	for track: StringName in Music.LONG_TRACKS + Music.INSTRUMENTS:
+		check(ResourceLoader.exists(Music.PATH % [track, "res"]), "la piste %s existe" % track)
+	var made := CardData.new()
+	made.display_name = "Ma carte"
+	check(Music.INSTRUMENTS.has(Music.instrument_of(made)), "une carte créée a un instrument")
+
+
+func test_music_volume_is_remembered() -> void:
+	var before: String = Sounds.settings_path
+	Sounds.settings_path = "user://test_settings_music.cfg"
+	check_eq(Music.volume(), Music.DEFAULT_VOLUME, "volume par défaut")
+	Music.set_volume(0.2)
+	Sounds.set_volume(0.9)
+	check(is_equal_approx(Music.volume(), 0.2), "gardé à part du volume des sons")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Sounds.settings_path))
+	Sounds.settings_path = before
+	Sounds._apply_volume(Sounds.volume())
+	Music._apply_volume(Music.volume())
+
+
+func test_greenhouse_shows_its_fertile_soil() -> void:
+	var table := open_table()
+	table._opening = false
+	check(not (table._soils[P][0] as Node3D).visible, "pas de terre au stand")
+	var third: ZoneData = (table.ZONE_1 as ZoneData).next_zone.next_zone
+	table._new_run(third)
+	check_eq(table._room._place, &"greenhouse", "on est dans la serre")
+	check(table._candies.teeth, "la balance reçoit des dents")
+	for side: int in [P, E]:
+		var shown: int = 0
+		for lane: int in Board.LANE_COUNT:
+			var soil: Node3D = table._soils[side][lane]
+			check_eq(soil.visible, table.combat.is_fertile(side, lane), "la terre se voit là où elle agit")
+			shown += int(soil.visible)
+		check_eq(shown, 2, "2 cases par camp")
+	table.run.encounter_index = third.encounters.size()
+	table._new_combat()
+	for lane: int in Board.LANE_COUNT:
+		check((table._soils[P][lane] as Node3D).visible and (table._soils[E][lane] as Node3D).visible, "plante géante : tout est fertile")
+	table.queue_free()
+
+
+func test_every_opponent_has_a_figure() -> void:
+	var table := open_table()
+	var zone: ZoneData = table.ZONE_1
+	while zone != null:
+		for plan: EnemyPlan in zone.encounters + [zone.boss]:
+			table._figure.arrive(plan.look)
+			check(table._figure.visible, "%s a un visage" % plan.opponent_name)
+		zone = zone.next_zone
+	table.queue_free()

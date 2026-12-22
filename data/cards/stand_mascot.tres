@@ -10,6 +10,7 @@
 script = ExtResource("1_script")
 id = &"stand_mascot"
 display_name = "Mascotte du stand"
+instrument = &"music_box"
 attack = 0
 health = 4
 sacrifice_cost = 0

@@ -94,6 +94,15 @@ Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur dé
 - [x] Menu pause, réglages et plein écran.
 - [x] Décors et personnages plus détaillés, au trait noir comme les dessins des cartes.
 
+## Étape 6 sexies — Retours de Mathis après la 5e partie, et zone 3
+
+- [x] Musique : longue boucle qui s'assombrit, et un instrument par carte en jeu.
+- [x] Regarder son adversaire ; décors un peu plus détaillés.
+- [x] Marteau de l'établi remis dans le bon sens ; animation du Rancunier quand il contre-attaque.
+- [x] Sigil **Attaque double** ; Mécano furieux un peu plus dur.
+- [x] **Zone 3, la serre** : terre fertile, 3 ennemis, 6 cartes de boutique, Naine de jardin, plante géante.
+- [ ] Après test de Mathis : régler la difficulté de la zone 3, réécrire les dialogues, choisir le nom sur la pancarte.
+
 ## Conseils
 
 - Si Claude Code te demande de choisir, réponds avec ce que dit GAME_DESIGN.md ; en cas de doute, demande-moi à moi (ou à lui de te poser la question).

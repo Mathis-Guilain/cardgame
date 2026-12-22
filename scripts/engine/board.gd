@@ -27,6 +27,10 @@ signal attack_redirected(side: int, from_lane: int, shield_lane: int)
 signal card_healed(side: int, lane: int, card: CardInstance, amount: int)
 signal attack_raised(side: int, lane: int, card: CardInstance, amount: int)
 signal card_damaged(side: int, lane: int, card: CardInstance, amount: int)
+## La carte vient de renvoyer un coup à son attaquant (Rancunier), juste avant les dégâts.
+signal struck_back(side: int, lane: int, card: CardInstance, attacker: CardInstance, amount: int)
+## La carte a poussé (terre fertile) : elle a gagné `amount` PV.
+signal card_grown(side: int, lane: int, card: CardInstance, amount: int)
 signal card_frozen(side: int, lane: int, card: CardInstance)
 signal card_died(side: int, lane: int, card: CardInstance)
 ## Une carte vient d'être créée pendant le combat (juste après son `card_placed`).
@@ -277,6 +281,26 @@ func deal_damage(side: int, lane: int, amount: int) -> void:
 		_kill(side, lane, card)
 
 
+## La carte du couloir `lane` renvoie `amount` dégâts à celle qui vient de la frapper.
+func strike_back(side: int, lane: int, card: CardInstance, attacker_lane: int, amount: int) -> void:
+	var attacker: CardInstance = get_card(opponent(side), attacker_lane)
+	if attacker == null or amount <= 0:
+		return
+	struck_back.emit(side, lane, card, attacker, amount)
+	deal_damage(opponent(side), attacker_lane, amount)
+
+
+## Terre fertile : la carte gagne `amount` PV (elle peut dépasser ses PV de départ), sans
+## jamais gagner plus de `cap` PV de cette façon. Rien ne pousse sur un obstacle.
+func grow_card(side: int, lane: int, amount: int, cap: int) -> void:
+	var card: CardInstance = get_card(side, lane)
+	if card == null or not card.data.can_be_moved:
+		return
+	var gained: int = card.grow(amount, cap)
+	if gained > 0:
+		card_grown.emit(side, lane, card, gained)
+
+
 ## Prévoit le retour d'une carte morte dans son couloir au début du tour suivant.
 func schedule_revival(side: int, lane: int, card: CardInstance) -> void:
 	_pending_revivals.append({ "side": side, "lane": lane, "card": card })
@@ -315,13 +339,28 @@ func closest_human_shield(side: int, lane: int) -> int:
 
 func _attack_from(side: int, lane: int, attacker: CardInstance) -> void:
 	var damage: int = attack_of(side, lane)
-	target_lane = lane
+	var aim_lane: int = lane
+	if not attacker.attacks_through():
+		for sigil: Sigil in attacker.sigils:
+			aim_lane = sigil.choose_target_lane(self, attacker, side, aim_lane)
+	# Attaque double : plusieurs attaques complètes au lieu d'une, de gauche à droite.
+	var aims: Array[int] = [aim_lane]
+	for sigil: Sigil in attacker.sigils:
+		var split: Array[int] = sigil.split_lanes(aim_lane)
+		if not split.is_empty():
+			aims = split
+	for aim: int in aims:
+		if lane_of(side, attacker) == -1:
+			return  # morte pendant sa première attaque (Rancunier)
+		_attack_lane(side, lane, attacker, aim, damage)
+
+
+## Une attaque complète vers le couloir `aim_lane`.
+func _attack_lane(side: int, lane: int, attacker: CardInstance, aim_lane: int, damage: int) -> void:
+	target_lane = aim_lane
 	if attacker.attacks_through():
 		_damage_balance(side, lane, damage)  # Fantôme : traverse tout
 		return
-	var aim_lane: int = lane
-	for sigil: Sigil in attacker.sigils:
-		aim_lane = sigil.choose_target_lane(self, attacker, side, aim_lane)
 	_strike(side, lane, attacker, aim_lane, damage)
 	# Frappes secondaires (Tourbillon), seulement si l'attaquant a survécu.
 	for sigil: Sigil in attacker.sigils:

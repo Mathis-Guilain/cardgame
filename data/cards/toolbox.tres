@@ -9,6 +9,7 @@
 script = ExtResource("1_script")
 id = &"toolbox"
 display_name = "Boîte à outils"
+instrument = &"anvil"
 attack = 0
 health = 3
 sacrifice_cost = 0
