@@ -81,5 +81,7 @@ script = ExtResource("1_plan")
 opponent_name = "La voiture"
 look = &"car"
 opening_lines = Array[String](["« … Vroum. »"])
+beaten_lines = Array[String](["« Teuf. … Teuf. … Pschhht. »"])
+winning_lines = Array[String](["« Tut tut. »"])
 falling_obstacle = ExtResource("4_toolbox")
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9"), SubResource("placement_10")])

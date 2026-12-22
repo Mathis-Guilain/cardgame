@@ -114,6 +114,7 @@ Se pioche dans la pile d'Ordures (illimitée), ne fait pas partie du deck. Une O
 | Fouineur | Ignore Planqué et Bouclier humain : touche toujours la carte en face, même Planqué. Le Fouineur est lui-même toujours attaquable |
 | Lent | Posée au tour N, attaque pour la première fois au tour N+1 |
 | Givrant | Quand c'est son tour d'agir, gèle la carte ennemie en face, puis attaque normalement. Une carte gelée n'agit pas (ni attaque ni sigil) pendant la prochaine phase de son camp. Ne gèle que des ennemies |
+| Attrapeur | À partir de son **2e** tour d'attaque : si une carte est en face, elle disparaît et cette carte passe dans son camp, dans le même couloir, avec ses PV du moment, jusqu'à la fin du combat. Personne en face : elle attend. N'attrape pas les obstacles, une carte planquée ni la carte de l'enfant. La carte qui attrape revient dans le deck au combat suivant (Mathis, 8e partie) |
 | Rapiécée | À sa mort, la carte se recoud : elle revient dans son couloir au début du tour suivant avec 1 PV, si le couloir est libre. Une seule fois par combat |
 | Tourbillon | Tornade : attaque normalement le couloir visé, puis frappe aussi les cartes des deux couloirs voisins avec la même force. Les frappes sur les voisins ne touchent que des cartes : couloir vide ou carte Planqué = rien, et pas de dégâts en trop dans la balance (choix provisoire de Claude) |
 | Berceuse | Apaise : tant qu'elle est en vie, les cartes ennemies en face d'elle et de ses deux voisines ont −1 d'attaque (jamais sous 0). Plusieurs Berceuses se cumulent |
@@ -134,7 +135,7 @@ Variantes d'Infirmier proposées par Mathis (noms provisoires) :
 - **Infirmier à mi-temps** : un tour sur deux, soigne 1 PV à la voisine la plus blessée ;
 - **Infirmier en chef** : soigne 1 PV à toutes les cartes alliées.
 
-**La mécanique « Cage » a été refusée. Ne pas l'implémenter.**
+**La mécanique « Cage » a été refusée. Ne pas l'implémenter.** (L'Attrapeur est une autre mécanique, décidée par Mathis à la 8e partie.)
 Tous les sigils sont définis. Pour un **nouveau** sigil, demande sa définition à Mathis avant de le coder.
 
 ## 5. Structure d'une zone (zones 1 à 6)
@@ -193,16 +194,16 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 - **Toutes les cartes** peuvent être améliorées, hermine comprise. L'amélioration ne vaut que pour **l'exemplaire choisi** (pas pour les autres exemplaires de la même carte, Mathis).
 - Une **version étrange** d'une carte améliorée garde l'amélioration.
 - Affichage : un **établi de garage** sur la table ; la carte s'y pose, un marteau la frappe, le chiffre amélioré grossit.
-- Une carte améliorée ou greffée se reconnaît partout (Mathis, après test) : **sigil greffé en doré** sur sa propre ligne, **petit losange doré** dans le coin ; l'infobulle indique « Améliorée : +1 ATK » et « (greffé) ».
+- Une carte améliorée ou greffée se reconnaît partout (Mathis, après test) : **sigil greffé en doré** sur sa propre ligne, **petite étoile dorée** dans le coin (Mathis, 8e partie), et des **dorures sur le dessin**, de plus en plus riches avec le nombre d'améliorations et de greffes (4 niveaux) ; l'infobulle indique « Améliorée : +1 ATK » et « (greffé) ».
 - Une stat améliorée à l'établi **reste normale** : le vert est réservé aux bonus reçus **pendant un combat** (Mathis, après partie complète).
 - Sur le plateau, une **attaque augmentée par une carte voisine** (ex. Chef de bande) s'affiche **en vert**, une attaque baissée par une carte adverse (ex. Berceuse) **en rouge** (affichage seulement, Mathis).
 - **Boutique sur la table** (Mathis, après test) : les cartes à vendre et l'Ordure dorée sont posées sur un comptoir, chacune avec une étiquette de prix ; un clic achète. Le deck est étalé devant le stand : on choisit une carte, un clic sur la **poubelle** la jette. **Pas de menu** (ni ici ni à l'établi) : un bouton « Partir » est posé sur la table.
 - **Carte** (Mathis, 2e partie) : le nom, la place du **dessin**, les sigils, puis l'**attaque** à gauche et les **PV** à droite (chiffres seuls). Entre les deux, une **tête de mort par sacrifice**. L'explication des sigils n'apparaît qu'au survol. Le dessin se met dans le champ `art` de la carte (format 3:2).
-- **Prix** : autant de **logos de bonbons** que le prix ; en haut à gauche de l'écran, le logo et le nombre.
+- **Prix** : autant de **logos de bonbons** que le prix ; l'argent du joueur est écrit devant la bourse, sur la table.
 - **Établi et création de carte** : la stat (ou les sigils) à choisir est **surélevée** sur la carte.
 - **Survol d'une carte** (Mathis, après partie complète) : la carte **se soulève de la table** vers la caméra, sans deuxième carte à côté. Chaque sigil y est écrit avec son explication. Pendant une animation, les cartes restent posées.
 - **Plus de boutons en combat** (Mathis, après partie complète) : on **pioche** en cliquant le deck, on **finit son tour** en sonnant une **cloche de comptoir** (elle sert aussi à passer à la suite après le combat), on **annule** avec un clic droit, Échap ou en recliquant la carte. Une lueur montre ce qui est cliquable.
-- **Journal du combat** : caché, la touche **Tab** le montre ou le cache.
+- **Pas de texte en combat** (Mathis, 8e partie) : plus de titre ni de conseils en haut à gauche, plus de journal. Une seule ligne en bas, quand une action est refusée, pendant un sacrifice ou un choix, ou quand une règle de zone arrive.
 - **Deck et défausse** : un clic droit sur le deck (ou un clic sur la défausse) étale ses cartes sur un tapis (regroupées, ordre de pioche caché).
 
 ### Garantie « un autel et une amélioration avant le boss »
@@ -321,6 +322,8 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Adversaires** (brouillon de Claude, à équilibrer après test) : « Le hérisson », « L'oiseau », « La taupe », « Le hérisson et l'oiseau », « La taupe, encore ». Ils jouent aussi des cartes corrompues : d'abord **les deux cartes que le joueur n'a pas gardées** après la voiture, plus quelques cartes de la zone 1.
 
+**Difficulté** (Mathis, 8e partie) : la **fin** de la zone 3 est un peu plus compliquée (« Le hérisson et l'oiseau », « La taupe, encore » et la plante géante, dont les cartes poussent plus vite, jusqu'à +6). À régler encore après test.
+
 **Indice** : une petite pancarte plantée au sol porte un nom **gratté, illisible** (le nom de l'enfant n'est pas encore choisi). Personne n'en parle.
 
 **Dialogues** de la Naine (brouillons de Claude) : `gnome_meeting.tres` et `gnome_return.tres`. Trop gentille, trop souriante ; l'hermine se méfie d'elle.
@@ -345,6 +348,7 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 | Yaourt périmé | 2/3 | 1 | Rancunier | boutique, 4 dents |
 | Boîte de sardines | 1/3 | 1 | Fêtard | boutique, 4 dents |
 | Glaçon | 1/4 | 1 | Givrant | boutique, 5 dents |
+| Pince à peluches | 0/2 | 1 | Attrapeur | boutique, 5 dents (Mathis, 8e partie) |
 | Gigot | 5/4 | 2 | Lent | boutique, 6 dents |
 
 **Boutique** : tenue par **un manchot en tablier et bonnet** (« Fermez la porte, vous faites entrer le chaud ! »). La monnaie reste les dents.
@@ -465,6 +469,14 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 **Rythme** (Mathis) : jeu ralenti pour mettre en valeur les animations et aider à comprendre ; **aucun message** de tour, de victoire ou de défaite (Mathis, 3e partie) : une **flèche** sur la table se tourne vers celui qui joue (dorée : le joueur, rouge : l'adversaire), les cartes qui attaquent s'illuminent, une victoire envoie des confettis et une lumière chaude, une défaite éteint à moitié la lampe, qui devient rouge.
 
 **Table et décor** (Mathis, 3e partie ; style de Claude) : zone 1 dehors au crépuscule devant le garage, zone 2 dans le garage, zone 3 dans une serre la nuit, zone 4 dans une chambre froide, zone 5 dans un grenier, zone 6 dans un petit cinéma. L'argent est dans une **bourse** sur la table. Entre deux combats, les couloirs disparaissent et la pièce s'assombrit : seul le chemin est éclairé. Un coup d'**au moins 5 dégâts** fait trembler la table, avec une onde de choc et un son lourd. Une carte soulevée n'a plus d'ombre. Les bonus d'attaque d'une voisine s'affichent dès qu'ils changent.
+
+**8e partie** (Mathis ; styles et textes : brouillons de Claude) :
+- La **table** change avec la zone : comptoir rayé, établi, planches moussues, inox givré, malle et dentelle, laque et velours, bois délavé qui s'effrite.
+- Les **lumières d'avancée** s'allument discrètement : pas de mouvement de caméra, pas de son.
+- Chaque adversaire dit une **phrase de fin** quand on le bat, et une autre quand il gagne (zones 2 à 6). Un clic la passe.
+- **Défaite** : une musique à part, et les cartes qui ont du caractère (Sergent Boulon, Naine de jardin, Esquimau trouillard, Poupée de chiffon, Boîte à musique) disent **adieu** avant de partir. L'hermine, qui ne part jamais, commente.
+- **Fantôme** : le double de la carte traverse celle d'en face. **Attrapeur** : une pince de fête foraine descend et déplace la carte.
+- **La voiture** a l'air d'une vraie voiture ; elle « parle » avec ses phares.
 
 **Dessins des cartes** (Claude, à la demande de Mathis) : `tools/make_art.py` dessine toutes les cartes (`art/cards/`) et leurs cadres (`art/frames/`). Chaque image peut être remplacée.
 

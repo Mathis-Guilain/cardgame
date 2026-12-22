@@ -17,5 +17,6 @@ sacrifice_cost = 1
 sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_sigil")])
 sacrifice_lines = Array[String](["Oh… c'est pour ton bien, j'imagine.", "Je repousserai. Comme toujours.", "Tu as de jolies mains, quand tu coupes."])
 upgrade_lines = Array[String](["Pour moi ? Je m'en souviendrai. Vraiment.", "Tu prends soin de moi. C'est rare, ici.", "Plus forte ! Tu es sûr de toi ?"])
+farewell_lines = Array[String](["Oh. Je m'en souviendrai. De tout.", "Je t'attendrai. Je suis très forte pour attendre.", "Tu avais promis de m'arroser."])
 art = ExtResource("9_art")
 strange_art = ExtResource("11_strange")

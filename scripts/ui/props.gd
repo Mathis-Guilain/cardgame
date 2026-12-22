@@ -149,3 +149,49 @@ static func light(parent: Node3D, at: Vector3, color: Color, energy: float, reac
 	lamp.omni_range = reach
 	parent.add_child(lamp)
 	return lamp
+
+
+## Une forme lisse tendue entre des anneaux de points (tous le même nombre), fermée aux deux
+## bouts : carrosserie, sac…
+static func loft(parent: Node3D, rings: Array[PackedVector3Array], material: Material) -> MeshInstance3D:
+	var count: int = rings[0].size()
+	var faces := PackedVector3Array()
+	for i: int in rings.size() - 1:
+		for k: int in count:
+			var next: int = (k + 1) % count
+			faces.append_array([rings[i][k], rings[i + 1][k], rings[i + 1][next], rings[i][k], rings[i + 1][next], rings[i][next]])
+	for side: int in 2:
+		var ring: PackedVector3Array = rings[0] if side == 0 else rings[-1]
+		var middle := Vector3.ZERO
+		for point: Vector3 in ring:
+			middle += point / count
+		for k: int in count:
+			faces.append_array([middle, ring[k], ring[(k + 1) % count]] if side == 0 else [middle, ring[(k + 1) % count], ring[k]])
+	# Godot veut les faces dans le sens des aiguilles d'une montre : volume négatif.
+	var volume: float = 0.0
+	for i: int in range(0, faces.size(), 3):
+		volume += faces[i].dot(faces[i + 1].cross(faces[i + 2]))
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0)
+	for i: int in range(0, faces.size(), 3):
+		for k: int in ([0, 1, 2] if volume < 0.0 else [0, 2, 1]):
+			tool.add_vertex(faces[i + k])
+	tool.generate_normals()
+	tool.set_material(material)
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	parent.add_child(node)
+	return node
+
+
+## Un anneau pour `loft` : un rectangle aux coins ronds (`square` : 2 = ovale, 6 = presque
+## carré), posé debout face à nous (`flat` faux) ou à plat (`flat` vrai).
+static func loop(center: Vector3, half: Vector2, square: float = 3.0, flat: bool = false, count: int = 40) -> PackedVector3Array:
+	var ring := PackedVector3Array()
+	for k: int in count:
+		var angle: float = TAU * k / count
+		var a: float = signf(cos(angle)) * pow(absf(cos(angle)), 2.0 / square) * half.x
+		var b: float = signf(sin(angle)) * pow(absf(sin(angle)), 2.0 / square) * half.y
+		ring.append(center + (Vector3(a, 0, b) if flat else Vector3(a, b, 0)))
+	return ring

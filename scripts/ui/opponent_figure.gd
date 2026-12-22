@@ -6,6 +6,7 @@ extends Node3D
 
 ## Là où regarde la caméra quand il parle, au-dessus de ses mains.
 const FACE := Vector3(0, 1.3, 0)
+const LAMP_GLOW: float = 0.7
 
 ## Épaisseur du trait noir.
 const INK: float = 0.013
@@ -36,6 +37,8 @@ var _tween: Tween
 ## Paupières (cachées sauf pendant un clin d'œil) et mâchoire (s'ouvre quand il parle).
 var _lids: Array[MeshInstance3D] = []
 var _jaw: Node3D
+## Les phares de la voiture : elle fait des appels de phares quand elle « parle ».
+var _headlamps: Array[StandardMaterial3D] = []
 ## Le disque de la platine géante (zone 6), qui tourne sans arrêt.
 var _record: Node3D
 ## Vrai pendant que la projection brûle.
@@ -51,6 +54,7 @@ func arrive(new_look: StringName) -> void:
 		_body.queue_free()
 	_lids.clear()
 	_jaw = null
+	_headlamps.clear()
 	_record = null
 	_burning = false
 	look = new_look
@@ -216,6 +220,8 @@ func _process(delta: float) -> void:
 	var blink: bool = fmod(_time, 3.7) < 0.13
 	for lid: MeshInstance3D in _lids:
 		lid.visible = blink
+	for lamp: StandardMaterial3D in _headlamps:
+		lamp.emission_energy_multiplier = LAMP_GLOW + (2.4 * maxf(sin(_time * 11.0), 0.0) if _talk_left > 0.0 else 0.0)
 	if _jaw != null:
 		_jaw.position.y = -0.075 * absf(sin(_time * 13.0)) if _talk_left > 0.0 else 0.0
 
@@ -537,55 +543,93 @@ func _build_cat(parent: Node3D) -> void:
 # --- La voiture --------------------------------------------------------------------
 
 ## Ses phares font les yeux, sa calandre la bouche.
+## Une vieille citadine toute ronde, un peu cabossée. Rien d'un monstre : elle « parle » en
+## faisant des appels de phares.
 func _build_car() -> void:
-	var paint := Color(0.66, 0.16, 0.13)
-	var chrome := Color(0.78, 0.78, 0.76)
-	_box(_body, Vector3(0, 0.78, -0.65), Vector3(2.7, 0.66, 1.6), paint)
-	_ball(_body, Vector3(0, 1.08, -0.45), Vector3(1.3, 0.2, 0.68), paint.lightened(0.06))  # le capot bombé
-	_box(_body, Vector3(0, 1.5, -1.0), Vector3(2.05, 0.74, 1.0), paint.darkened(0.08))
-	_ball(_body, Vector3(0, 1.88, -1.0), Vector3(1.08, 0.13, 0.56), paint.darkened(0.08))
-	_flat(_box(_body, Vector3(0, 1.5, -0.485), Vector3(1.82, 0.54, 0.03), Color(0.14, 0.2, 0.28)))
-	for x: float in [-0.5, 0.25]:  # reflets et essuie-glaces
-		_flat(_box(_body, Vector3(x, 1.52, -0.465), Vector3(0.09, 0.5, 0.01), Color(0.45, 0.58, 0.68))).rotation.z = -0.4
-		_limb(_body, Vector3(x, 1.24, -0.45), Vector3(x + 0.5, 1.46, -0.45), 0.014, DARK)
+	var paint := Color(0.7, 0.17, 0.13)
+	var chrome := Color(0.8, 0.8, 0.78)
+	var black := Color(0.09, 0.09, 0.1)
+	var shell: StandardMaterial3D = _paint(paint)
+	shell.roughness = 0.35
+	# La caisse, de l'arrière vers l'avant : [profondeur, demi-largeur, bas, haut].
+	var body: Array[PackedVector3Array] = []
+	for part: Array in [[-2.5, 0.95, 0.45, 0.95], [-2.4, 1.14, 0.38, 1.1], [-1.9, 1.22, 0.34, 1.2], [-1.0, 1.24, 0.34, 1.22],
+			[-0.55, 1.22, 0.34, 1.2], [-0.2, 1.15, 0.36, 1.13], [0.05, 1.04, 0.4, 1.0], [0.16, 0.9, 0.48, 0.88]]:
+		body.append(Props.loop(Vector3(0, (part[2] + part[3]) / 2.0, part[0]), Vector2(part[1], (part[3] - part[2]) / 2.0), 3.6))
+	Props.loft(_body, body, shell)
+	# L'habitacle vitré, puis le toit et les montants.
+	var glass: StandardMaterial3D = _paint(Color(0.17, 0.25, 0.31))
+	glass.roughness = 0.12
+	var cabin: Array[PackedVector3Array] = []
+	for part: Array in [[1.1, 1.06, -2.15, -0.5], [1.45, 0.97, -2.05, -0.68], [1.82, 0.84, -1.9, -0.92]]:
+		cabin.append(Props.loop(Vector3(0, part[0], (part[2] + part[3]) / 2.0), Vector2(part[1], (part[3] - part[2]) / 2.0), 5.0, true))
+	Props.loft(_body, cabin, glass)
+	var roof: Array[PackedVector3Array] = []
+	for part: Array in [[1.79, 0.88, 0.54], [1.86, 0.86, 0.52], [1.95, 0.7, 0.4], [1.985, 0.4, 0.22]]:
+		roof.append(Props.loop(Vector3(0, part[0], -1.41), Vector2(part[1], part[2]), 4.0, true))
+	Props.loft(_body, roof, shell)
 	for side: float in [-1.0, 1.0]:
-		# Ailes rondes et pneus.
-		_ball(_body, Vector3(side * 1.22, 0.72, -0.25), Vector3(0.42, 0.46, 0.55), paint)
-		_cylinder(_body, Vector3(side * 1.25, 0.32, -0.3), 0.36, 0.28, Color(0.12, 0.12, 0.13)).rotation.z = PI / 2.0
-		_box(_body, Vector3(side * 1.22, 1.32, -0.62), Vector3(0.2, 0.15, 0.1), chrome)
-		var lamp := Vector3(side * 0.95, 0.86, 0.2)
-		_ball(_body, lamp, Vector3(0.3, 0.3, 0.12), chrome)
-		var glass: MeshInstance3D = _flat(_ball(_body, lamp + Vector3(0, 0, 0.055), Vector3(0.24, 0.24, 0.1), Color(1.0, 0.9, 0.55)))
-		var glow := glass.mesh.surface_get_material(0) as StandardMaterial3D
+		_limb(_body, Vector3(side * 0.95, 1.12, -0.6), Vector3(side * 0.77, 1.84, -0.96), 0.045, paint)
+		_limb(_body, Vector3(side * 1.05, 1.12, -1.35), Vector3(side * 0.85, 1.84, -1.35), 0.04, paint)
+	# Derrière le pare-brise : le volant, le rétroviseur et ses dés en mousse.
+	_flat(_limb(_body, Vector3(-0.8, 1.2, -0.545), Vector3(0.8, 1.2, -0.545), 0.02, black))
+	var wheel: MeshInstance3D = _flat(Props.ring(_body, 0.15, 0.185, Vector3(0.42, 1.3, -0.6), _paint(black)))
+	wheel.rotation.x = PI / 2.0 - 0.45
+	_flat(_box(_body, Vector3(0, 1.72, -0.82), Vector3(0.3, 0.075, 0.03), black))
+	for i: int in 2:
+		var die: MeshInstance3D = _flat(_box(_body, Vector3(-0.05 + 0.11 * i, 1.57 - 0.05 * i, -0.72), Vector3(0.085, 0.085, 0.05), CREAM))
+		die.rotation.z = 0.3 - 0.7 * i
+	for x: float in [-0.52, 0.12]:  # les essuie-glaces
+		_flat(_limb(_body, Vector3(x, 1.17, -0.49), Vector3(x + 0.44, 1.36, -0.585), 0.013, black))
+	# Le capot : deux nervures et la jointure.
+	for side: float in [-1.0, 1.0]:
+		_flat(_limb(_body, Vector3(side * 0.5, 1.205, -0.48), Vector3(side * 0.42, 1.0, 0.08), 0.011, paint.darkened(0.35)))
+		# Les ailes, les roues et leurs enjoliveurs.
+		_ball(_body, Vector3(side * 1.13, 0.68, -0.32), Vector3(0.24, 0.42, 0.52), paint)
+		_cylinder(_body, Vector3(side * 1.16, 0.32, -0.32), 0.33, 0.24, black).rotation.z = PI / 2.0
+		_flat(_cylinder(_body, Vector3(side * 1.285, 0.32, -0.32), 0.17, 0.02, chrome)).rotation.z = PI / 2.0
+		# Les rétroviseurs extérieurs.
+		_limb(_body, Vector3(side * 1.02, 1.2, -0.62), Vector3(side * 1.27, 1.3, -0.6), 0.02, chrome)
+		_ball(_body, Vector3(side * 1.33, 1.34, -0.6), Vector3(0.12, 0.095, 0.06), paint)
+		# Les phares : un cercle de chrome, une vitre striée, une ampoule.
+		var lamp := Vector3(side * 0.76, 0.79, 0.12)
+		var bezel: MeshInstance3D = _cylinder(_body, lamp, 0.225, 0.12, chrome)
+		bezel.rotation.x = PI / 2.0
+		var lens: MeshInstance3D = _flat(_ball(_body, lamp + Vector3(0, 0, 0.05), Vector3(0.19, 0.19, 0.06), Color(1.0, 0.93, 0.7)))
+		var glow := lens.mesh.surface_get_material(0) as StandardMaterial3D
 		glow.emission_enabled = true
-		glow.emission = Color(1.0, 0.82, 0.4)
-		glow.emission_energy_multiplier = 1.1
-		_flat(_ball(_body, lamp + Vector3(-side * 0.05, -0.02, 0.145), Vector3(0.075, 0.1, 0.03), Color(0.25, 0.05, 0.03)))
-		var brow: MeshInstance3D = _ball(_body, lamp + Vector3(0, 0.24, 0.05), Vector3(0.36, 0.1, 0.14), paint.darkened(0.35))
-		brow.rotation.z = side * 0.42
-		_limb(_body, Vector3(side * 0.9, 1.98, -1.3), Vector3(side * 0.9, 1.98, -0.7), 0.03, chrome)
-	# La calandre, pleine de dents.
-	_flat(_box(_body, Vector3(0, 0.66, 0.16), Vector3(1.24, 0.42, 0.04), DARK))
-	_jaw = Node3D.new()
-	_body.add_child(_jaw)
-	for i: int in 8:
-		var x: float = (i - 3.5) * 0.15
-		var up: MeshInstance3D = _cone(_body, Vector3(x, 0.79, 0.2), 0.07, 0.17, chrome)
-		up.rotation.z = PI
-		_cone(_jaw, Vector3(x + 0.07 if i < 7 else x, 0.53, 0.2), 0.065, 0.15, chrome)
-	_box(_body, Vector3(0, 0.37, 0.24), Vector3(2.75, 0.17, 0.2), chrome)
-	_box(_body, Vector3(0, 0.38, 0.36), Vector3(0.66, 0.2, 0.02), CREAM)
+		glow.emission = Color(1.0, 0.84, 0.48)
+		glow.emission_energy_multiplier = LAMP_GLOW
+		_headlamps.append(glow)
+		for k: int in 3:
+			var x: float = (k - 1) * 0.08
+			_flat(_box(_body, lamp + Vector3(x, 0, 0.108 - 0.09 * absf(x)), Vector3(0.008, 0.28 - 0.5 * absf(x), 0.006), Color(0.8, 0.68, 0.42)))
+		_ball(_body, Vector3(side * 0.98, 0.56, 0.1), Vector3(0.08, 0.05, 0.05), Color(0.95, 0.5, 0.12))  # le clignotant
+		# Les butoirs du pare-chocs.
+		_box(_body, Vector3(side * 0.52, 0.42, 0.33), Vector3(0.08, 0.2, 0.07), chrome)
+	# La calandre : des barrettes bien droites, et l'écusson de la marque.
+	_flat(_box(_body, Vector3(0, 0.7, 0.155), Vector3(0.86, 0.26, 0.04), black))
+	for i: int in 4:
+		_flat(_box(_body, Vector3(0, 0.605 + i * 0.063, 0.18), Vector3(0.84, 0.022, 0.02), chrome))
+	for side: float in [-1.0, 1.0]:
+		_flat(_box(_body, Vector3(side * 0.43, 0.7, 0.18), Vector3(0.025, 0.28, 0.03), chrome))
+	_flat(_ball(_body, Vector3(0, 0.93, 0.13), Vector3(0.07, 0.07, 0.03), chrome))
+	# Le pare-chocs, un peu de travers, et la plaque.
+	var bumper: MeshInstance3D = _limb(_body, Vector3(-1.16, 0.4, 0.25), Vector3(1.16, 0.43, 0.25), 0.075, chrome)
+	bumper.mesh.surface_get_material(0).set("roughness", 0.3)
+	_box(_body, Vector3(0, 0.4, 0.335), Vector3(0.62, 0.16, 0.02), CREAM)
 	var plate := Label3D.new()
-	plate.text = "MIAM 38"
+	plate.text = "TUT 38"
 	plate.font = Style.title_font()
 	plate.font_size = 40
-	plate.pixel_size = 0.0032
+	plate.pixel_size = 0.0031
 	plate.modulate = DARK
 	plate.outline_size = 0
-	plate.position = Vector3(0, 0.385, 0.375)
+	plate.position = Vector3(0, 0.4, 0.35)
 	_body.add_child(plate)
-	for spot: Vector3 in [Vector3(-0.55, 1.1, 0.02), Vector3(0.72, 0.62, 0.17), Vector3(1.2, 0.55, 0.24)]:
-		_flat(_ball(_body, spot, Vector3(0.11, 0.06, 0.02), Color(0.42, 0.2, 0.1)))
+	_limb(_body, Vector3(-0.7, 1.9, -1.1), Vector3(-0.95, 2.5, -1.35), 0.01, black)  # l'antenne
+	for spot: Vector3 in [Vector3(-0.98, 0.92, -0.02), Vector3(1.3, 0.92, -0.3)]:  # un peu de rouille
+		_flat(_ball(_body, spot, Vector3(0.09, 0.05, 0.04), Color(0.45, 0.23, 0.12)))
 
 
 # --- Les bêtes de la serre -----------------------------------------------------------

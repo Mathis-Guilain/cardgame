@@ -38,6 +38,8 @@ const EDGES: Dictionary = {
 	&"weak": Color("5b6484"), &"strange": Color("0d0812"), &"created": Color("8a4fa0"),
 }
 const CORNER: float = 0.045
+## Au-delà de ce nombre d'améliorations, le dessin ne change plus.
+const MAX_FOIL: int = 4
 ## Cadre violet autour des cartes étranges.
 const COLOR_STRANGE_FRAME := Color(0.55, 0.2, 0.7)
 const TEXT_DARK := Color(0.12, 0.1, 0.08)
@@ -92,9 +94,11 @@ var _sigil_label: Label3D
 var _attack_label: Label3D
 var _health_label: Label3D
 var _graft_label: Label3D
-## Petit losange doré dans le coin : la carte a été améliorée ou greffée.
+## Petite étoile dorée dans le coin : la carte a été améliorée ou greffée.
 var _badge: MeshInstance3D
-var _badge_material: StandardMaterial3D
+## Dorures sur le dessin, de plus en plus riches (CardData.upgrade_level).
+var _foil: MeshInstance3D
+var _foil_material: ShaderMaterial
 ## États en cours, montrés par des objets posés sur la carte : le carton de Planqué (avec
 ## deux yeux qui guettent) et la glace de Gelé.
 var _box: Node3D
@@ -380,6 +384,7 @@ func _set_lift(height: float) -> void:
 ## Assombrit la carte : elle ne peut pas être choisie pour le moment.
 func set_dimmed(dimmed: bool) -> void:
 	_body_material.albedo_color = _base_color.darkened(0.55) if dimmed else _base_color
+	_foil_material.set_shader_parameter("dim", 0.4 if dimmed else 1.0)
 	if _art_material.albedo_texture != null:
 		_art_material.albedo_color = Color(0.4, 0.4, 0.4) if dimmed else Color.WHITE
 
@@ -673,6 +678,47 @@ func lunge(reach: Vector3) -> Tween:
 	return tween
 
 
+## Fantôme : un double pâle sort de la carte, traverse tout ce qu'il y a jusqu'à `way`, puis
+## s'efface ; d'autres plus faibles le suivent. La carte, elle, devient presque transparente.
+func haunt(way: Vector3) -> void:
+	if instant:
+		return
+	var fade: Tween = _tween()
+	var pale := Color(0.62, 0.8, 0.95)
+	fade.tween_property(_body_material, "albedo_color", pale, 0.12)
+	fade.tween_interval(0.35)
+	fade.tween_property(_body_material, "albedo_color", _base_color, 0.25)
+	for i: int in 4:
+		var sheet := PlaneMesh.new()
+		sheet.size = Vector2(WIDTH, LENGTH)
+		var mist := StandardMaterial3D.new()
+		mist.albedo_texture = _art_material.albedo_texture if i == 0 and _art_material.albedo_texture != null else _body_material.albedo_texture
+		if i == 0:
+			sheet.size = ART_SIZE * 1.35
+		mist.albedo_color = Color(0.7, 0.93, 1.0, 0.0)
+		mist.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mist.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mist.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mist.no_depth_test = true  # il passe à travers les cartes
+		mist.render_priority = 8 - i
+		sheet.material = mist
+		var ghost := MeshInstance3D.new()
+		ghost.mesh = sheet
+		ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		get_parent().add_child(ghost)
+		ghost.position = position + Vector3(0, 0.05, 0)
+		var strength: float = 0.85 - 0.2 * i
+		var fly: Tween = ghost.create_tween().set_speed_scale(1.0 / Tempo.FACTOR)
+		fly.tween_interval(0.05 * i)
+		fly.tween_property(mist, "albedo_color:a", strength, 0.1)
+		fly.parallel().tween_property(ghost, "position", position + Vector3(0, 0.3, 0), 0.14).set_ease(Tween.EASE_OUT)
+		fly.tween_property(ghost, "position", position + way + Vector3(0, 0.25, 0), 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		fly.parallel().tween_property(ghost, "rotation:z", 0.25 * (1.0 if i % 2 == 0 else -1.0), 0.42)
+		fly.parallel().tween_property(ghost, "scale", Vector3.ONE * 1.25, 0.42)
+		fly.tween_property(mist, "albedo_color:a", 0.0, 0.16)
+		fly.tween_callback(ghost.queue_free)
+
+
 ## Rancunier : la carte se cabre et vire au rouge avant de rendre le coup.
 func bristle() -> void:
 	if instant:
@@ -817,6 +863,9 @@ func _show_modifications(data: CardData, dark: bool) -> void:
 	_graft_label.modulate = gold
 	_graft_label.outline_modulate = gold
 	_badge.visible = data.is_modified()
+	_foil.visible = data.is_modified()
+	_foil_material.set_shader_parameter("tier", float(mini(data.upgrade_level(), MAX_FOIL)))
+	_foil_material.set_shader_parameter("dim", 1.0)
 
 
 ## Attaque changée pendant le combat (ex. Chef de bande, Bagarreur) : en vert si elle
@@ -851,6 +900,9 @@ func sink_into_shadow(delay: float = 0.0) -> Tween:
 		return null
 	var tween: Tween = _tween()
 	tween.tween_interval(delay)
+	tween.tween_callback(func() -> void:
+		_foil.visible = false
+		_badge.visible = false)
 	tween.tween_property(_body_material, "albedo_color", Color(0.03, 0.02, 0.04), 0.6)
 	tween.parallel().tween_property(_art_material, "albedo_color", Color(0.03, 0.02, 0.04), 0.6)
 	tween.parallel().tween_property(_edge_material, "albedo_color", Color(0.03, 0.02, 0.04), 0.6)
@@ -904,6 +956,17 @@ func _build() -> void:
 	_art.mesh = art_plane
 	_art.position = Vector3(0, THICKNESS + 0.001, ART_Z)
 	_visual.add_child(_art)
+	_foil_material = ShaderMaterial.new()
+	_foil_material.shader = preload("res://art/shaders/foil.gdshader")
+	var foil_plane := PlaneMesh.new()
+	foil_plane.size = ART_SIZE + Vector2(0.03, 0.03)
+	foil_plane.material = _foil_material
+	_foil = MeshInstance3D.new()
+	_foil.mesh = foil_plane
+	_foil.position = Vector3(0, THICKNESS + 0.0025, ART_Z)
+	_foil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_foil.visible = false
+	_visual.add_child(_foil)
 	_skulls = Node3D.new()
 	_skulls.position = Vector3(0, top, STAT_Z)
 	_visual.add_child(_skulls)
@@ -920,18 +983,21 @@ func _build() -> void:
 	for label: Label3D in [_attack_label, _health_label]:
 		label.offset = Vector2(0, 7)
 	_health_label.width = (WIDTH / 2.0 - 0.02) / _health_label.pixel_size
-	_badge_material = StandardMaterial3D.new()
-	_badge_material.albedo_color = Color(0.95, 0.72, 0.15)
-	_badge_material.emission_enabled = true
-	_badge_material.emission = Color(0.95, 0.72, 0.15)
-	_badge_material.emission_energy_multiplier = 0.4
 	_badge = MeshInstance3D.new()
-	var diamond := BoxMesh.new()
-	diamond.size = Vector3(0.085, 0.012, 0.085)
-	diamond.material = _badge_material
-	_badge.mesh = diamond
-	_badge.position = Vector3(-WIDTH / 2.0 + 0.07, THICKNESS + 0.006, -LENGTH / 2.0 + 0.07)
-	_badge.rotation_degrees.y = 45.0
+	_badge.mesh = _star_mesh()
+	var star_gold: StandardMaterial3D = Props.plain(Color(0.98, 0.6, 0.06), 0.35)
+	star_gold.emission_enabled = true
+	star_gold.emission = Color(0.35, 0.16, 0.0)
+	_badge.material_override = star_gold
+	# Un bord brun, pour la détacher du papier clair.
+	var rim := MeshInstance3D.new()
+	rim.mesh = _badge.mesh
+	rim.material_override = Props.plain(Color(0.3, 0.13, 0.05))
+	rim.scale = Vector3(1.32, 0.2, 1.32)
+	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_badge.add_child(rim)
+	_badge.position = Vector3(-WIDTH / 2.0 + 0.085, THICKNESS + 0.002, -LENGTH / 2.0 + 0.085)
+	_badge.rotation.y = 0.16
 	_badge.visible = false
 	_visual.add_child(_badge)
 
@@ -992,6 +1058,27 @@ static func _card_mesh(thickness: float = THICKNESS) -> ArrayMesh:
 
 
 static var _meshes: Dictionary = {}
+static var _star: ArrayMesh
+
+
+## Une étoile à cinq branches, bombée au milieu.
+static func _star_mesh() -> ArrayMesh:
+	if _star != null:
+		return _star
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(-1)  # des facettes bien nettes
+	for i: int in 10:
+		var points: Array[Vector3] = [Vector3(0, 0.022, 0)]
+		for k: int in [i, i + 1]:
+			var angle: float = k * TAU / 10.0 - PI / 2.0
+			var reach: float = 0.074 if k % 2 == 0 else 0.033
+			points.append(Vector3(cos(angle) * reach, 0.0, sin(angle) * reach))
+		for point: Vector3 in points:
+			tool.add_vertex(point)
+	tool.generate_normals()
+	_star = tool.commit()
+	return _star
 
 
 ## Une pile de cartes face cachée (deck, Ordures, défausse), épaisse de `thickness`.

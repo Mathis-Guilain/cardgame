@@ -6,7 +6,7 @@ extends Node3D
 ##
 ## Tout est construit en code (la scène ne contient qu'un nœud) :
 ## la table, la lumière, la caméra, les couloirs, les piles, la balance,
-## et une surcouche 2D (boutons, aide, journal, infobulles).
+## et une surcouche 2D (boutons, une ligne de texte en bas, infobulles).
 ##
 ## Le moteur calcule un tour entier d'un coup et émet ses signaux. La table les
 ## range dans une FILE D'ANIMATIONS puis les joue une par une ; pendant ce temps,
@@ -58,7 +58,6 @@ const SCALE_ZOOM_TARGET := Vector3(-2.35, 0.75, 0.15)
 ## L'aiguille du cadran tourne plus que le fléau, pour bien se lire.
 const SCALE_MAX_ANGLE: float = 22.0
 
-const JOURNAL_LINES: int = 6
 ## Coffre : posé au milieu de la table ; ses cartes sortent vers le joueur.
 const CHEST_POS := Vector3(0, 0, -0.5)
 const CHEST_CARD_Z: float = 0.75
@@ -199,11 +198,8 @@ var _pile_labels: Dictionary = {}
 ## Pile sous la souris (« deck », « trash », « discard » ou rien).
 var _hovered_pile: String = ""
 
-var _hint_label: Label
 ## Paroles du vendeur et résultat des achats, en bas de l'écran.
 var _subtitle_label: Label
-var _journal_label: Label
-var _journal_panel: PanelContainer
 ## Grand aperçu de la carte survolée.
 ## Carte sous la souris, et carte soulevée (la même, sauf pendant une animation).
 var _hovered_card: Card3D
@@ -216,7 +212,6 @@ var _bell_tween: Tween
 ## Lueurs qui respirent autour du deck et de la cloche quand on peut cliquer dessus.
 var _deck_glow: MeshInstance3D
 var _bell_glow: MeshInstance3D
-var _opponent_label: Label
 var _purse: Purse
 ## Le nombre écrit sur la bourse.
 var _money_label: Label3D
@@ -245,6 +240,9 @@ var _lamps: ProgressLamps
 var _dial: Node3D
 ## Décor que porte la balance en ce moment.
 var _scale_place: StringName = &""
+## La table elle-même (voir TableLook), et le lieu dont elle porte la tenue.
+var _table_top: Node3D
+var _table_place: StringName = &""
 var _chest: Node3D
 var _chest_lid: Node3D
 ## Ouverture du coffre : arrêtée si le joueur choisit avant la fin.
@@ -602,13 +600,10 @@ func _process(delta: float) -> void:
 		(glow.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = pulse
 
 
-## Tab : montre ou cache le journal du combat. Pendant la création, on tape le nom.
+## D : voir son deck. Pendant la création, on tape le nom.
 func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.keycode == KEY_TAB:
-		_journal_panel.visible = not _journal_panel.visible
-		get_viewport().set_input_as_handled()
-	elif key != null and key.pressed and not key.echo and key.keycode == KEY_D and (_can_see_deck() or _pile_display.visible):
+	if key != null and key.pressed and not key.echo and key.keycode == KEY_D and (_can_see_deck() or _pile_display.visible):
 		_toggle_deck()
 		get_viewport().set_input_as_handled()
 	elif key != null and not _busy and _creation_choice.is_naming():
@@ -871,7 +866,6 @@ func _new_combat() -> void:
 	combat = run.create_combat(TRASH_CARD)
 	input = PlayInput.new(combat)
 	journal = CombatLog.new(combat)
-	journal.changed.connect(_show_journal)
 	_connect_engine_signals()
 	journal.add("— %s —" % _encounter_title())
 	if _defeat_line != "":
@@ -883,6 +877,7 @@ func _new_combat() -> void:
 	_room.build(run.zone.place_name())
 	_room.day = 0.0 if _night_fallen else 1.0
 	_dress_scale(run.zone.place_name())
+	_dress_table(run.zone.place_name())
 	_candies.place = run.zone.place_name()
 	_candies.teeth = run.zone.currency_name == "dents"
 	_candies.fingers = run.zone.currency_name == "doigts"
@@ -978,6 +973,10 @@ func _on_continue_pressed() -> void:
 	var won: bool = combat.outcome == Balance.Outcome.PLAYER_WON
 	if won and not run.on_betrayal and not run.zone.is_empty_place:
 		journal.add(_win_money_text())
+	var ended: Combat = combat
+	await _say_goodbye(won)
+	if combat != ended:
+		return
 	var lit_before: int = run.combats_won()
 	var money_before: int = run.money
 	run.finish_combat(combat)
@@ -985,8 +984,7 @@ func _on_continue_pressed() -> void:
 	if not run.stage in [ZoneRun.Stage.COMBAT, ZoneRun.Stage.SACRIFICE, ZoneRun.Stage.CHILD, ZoneRun.Stage.ENDING]:
 		_figure.leave()
 	if run.combats_won() > lit_before:
-		if not instant:
-			await _show_progress()
+		_refresh_lights()
 		await _show_memory(run.combats_won())
 	match run.stage:
 		ZoneRun.Stage.COMBAT:
@@ -1028,22 +1026,23 @@ func _on_continue_pressed() -> void:
 			_play_outro()
 
 
-## Combat gagné : l'adversaire s'en va, la caméra lève les yeux vers le mur du fond, et une
-## lumière de plus s'allume dans le décor.
-func _show_progress() -> void:
+## Fin du combat : l'adversaire dit une dernière phrase, puis s'en va. Un clic la passe.
+func _say_goodbye(won: bool) -> void:
+	var enemy: EnemyPlan = run.current_enemy()
+	var lines: Array[String] = enemy.beaten_lines if won else enemy.winning_lines
+	if lines.is_empty() or run.on_betrayal or run.on_projection or run.on_child:
+		return
+	var line: String = lines.pick_random()
+	journal.add(line)
+	if instant:
+		return
 	_busy = true
-	_hint_label.text = "…"
-	_look_button.visible = false
-	_deck_button.visible = false
-	var glance: Tween = create_tween()
-	glance.tween_property(_camera, "transform", _look_view(Vector2(0, -0.6)), Tempo.of(0.7)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	glance.tween_interval(Tempo.of(0.25))
-	glance.tween_callback(func() -> void:
-		_sfx(&"light_on")
-		_refresh_lights())
-	glance.tween_interval(Tempo.of(0.8))
-	glance.tween_property(_camera, "transform", _camera_home, Tempo.of(0.55)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	await glance.finished
+	_opening = true
+	_look(false)
+	_refresh_hud()
+	_speak(line)
+	await _speech_tween.finished
+	_opening = false
 	_busy = false
 
 
@@ -2297,6 +2296,7 @@ func _play_defeat(lit_before: int, money_before: int) -> void:
 ## Lance les animations de la défaite ; rend leur durée (sans Tempo).
 func _animate_defeat(lit_before: int, money_before: int) -> float:
 	var lost: Array[CardData] = run.last_defeat_cards_lost
+	var speakers: Array[Card3D] = []
 	# Les cartes perdues sortent du deck, se rangent au milieu, puis sombrent.
 	for i: int in lost.size():
 		var node := Card3D.new()
@@ -2304,7 +2304,10 @@ func _animate_defeat(lit_before: int, money_before: int) -> float:
 		node.position = DECK_POS
 		node.show_card(CardInstance.new(lost[i]), P, false, lost[i].attack)
 		node.move_to(Vector3((i - (lost.size() - 1) / 2.0) * 0.8, 0.02, 0.2), 0.0, 0.4)
-		node.sink_into_shadow(0.6 + 0.15 * i)
+		if lost[i].farewell_lines.is_empty():
+			node.sink_into_shadow(0.6 + 0.15 * i)
+		else:
+			speakers.append(node)
 	# Les bonbons de la balance tombent et roulent hors de la table.
 	var candy_time: float = _empty_scale()
 	# L'argent descend petit à petit.
@@ -2313,6 +2316,27 @@ func _animate_defeat(lit_before: int, money_before: int) -> float:
 		_money_label.text = str(shown),
 		money_before, run.money, Tempo.of(1.0)).set_delay(Tempo.of(0.3))
 	var cards_time: float = 0.6 + 0.15 * lost.size() + 1.8
+	# Celles qui ont du caractère disent adieu avant de partir, chacune son tour. L'hermine,
+	# elle, ne part jamais : elle commente (sauf la première fois, où elle explique tout).
+	var farewell: float = 0.9
+	for node: Card3D in speakers:
+		farewell += _say_farewell(node, farewell)
+		node.sink_into_shadow(farewell - 0.2)
+	if not lost.is_empty() and _defeat_explained:
+		var ermine := Card3D.new()
+		add_child(ermine)
+		ermine.position = DECK_POS
+		ermine.show_card(CardInstance.new(ZONE_1.reward_card), P, false, ZONE_1.reward_card.attack)
+		ermine.visible = false
+		farewell = maxf(farewell, 1.6)
+		get_tree().create_timer(Tempo.of(farewell - 0.4), false).timeout.connect(func() -> void:
+			ermine.visible = true
+			ermine.move_to(Vector3(0, 0.02, 1.35), 0.0, 0.35))
+		farewell += _say_farewell(ermine, farewell)
+		get_tree().create_timer(Tempo.of(farewell), false).timeout.connect(func() -> void: ermine.leave_to(DECK_POS))
+		farewell += 0.3
+	if farewell > 0.9:
+		cards_time = maxf(cards_time, farewell + (1.6 if not speakers.is_empty() and not _defeat_explained else 0.0))
 	var table_time: float = maxf(candy_time, maxf(cards_time if not lost.is_empty() else 0.0, 1.4)) + 0.2
 	# Les lumières de progression s'éteignent une à une, de la dernière à la première.
 	for i: int in lit_before:
@@ -2323,14 +2347,17 @@ func _animate_defeat(lit_before: int, money_before: int) -> float:
 		get_tree().create_timer(Tempo.of(table_time + 0.7 + 0.35 * i), false).timeout.connect(_set_light.bind(bulb, false))
 	if lit_before == 0:
 		return table_time
-	# On lève les yeux pour les voir s'éteindre, puis on revient à la table.
-	var lights_time: float = 0.7 + 0.35 * lit_before + 0.3
-	var glance: Tween = create_tween()
-	glance.tween_interval(Tempo.of(table_time))
-	glance.tween_property(_camera, "transform", _look_view(Vector2(0, -0.6)), Tempo.of(0.6)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	glance.tween_interval(Tempo.of(lights_time - 0.6))
-	glance.tween_property(_camera, "transform", _camera_home, Tempo.of(0.5)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	return table_time + lights_time + 0.6
+	return table_time + 0.7 + 0.35 * lit_before + 0.3
+
+
+## Dans `delay` secondes, la carte se soulève et dit adieu. Rend la durée de sa phrase.
+func _say_farewell(node: Card3D, delay: float) -> float:
+	var line: String = node.card.data.farewell_lines.pick_random()
+	var hold: float = clampf(line.length() * 0.045, 1.6, 3.0)
+	get_tree().create_timer(Tempo.of(delay), false).timeout.connect(func() -> void:
+		node.hop()
+		_card_says(node.card.data, [line] as Array[String], hold))
+	return hold + 0.25
 
 
 func _set_light(index: int, lit: bool) -> void:
@@ -2742,6 +2769,7 @@ func _connect_engine_signals() -> void:
 	board.card_attacked.connect(_on_card_attacked)
 	board.direct_damage.connect(_on_direct_damage)
 	board.card_died.connect(_on_card_died)
+	board.card_captured.connect(_on_card_captured)
 	board.card_healed.connect(_on_card_healed)
 	board.attack_raised.connect(_on_attack_raised)
 	board.struck_back.connect(_on_struck_back)
@@ -2770,6 +2798,7 @@ func _connect_engine_signals() -> void:
 	for changed: Signal in [board.card_placed, board.card_removed, board.card_died, board.card_summoned]:
 		changed.connect(_queue_attack_refresh.unbind(3))
 	board.card_moved.connect(_queue_attack_refresh.unbind(4))
+	board.card_captured.connect(_queue_attack_refresh.unbind(4))
 	combat.turn_started.connect(_on_turn_started)
 
 
@@ -3107,14 +3136,14 @@ func _big_hit(at: Vector3, damage: int) -> void:
 
 
 ## La carte `data` dit une de ses phrases (au hasard). Rend le temps qu'il faut pour la lire.
-func _card_says(data: CardData, lines: Array[String]) -> float:
+func _card_says(data: CardData, lines: Array[String], during: float = 0.0) -> float:
 	if lines.is_empty():
 		return 0.0
 	var line: String = "%s : « %s »" % [data.display_name, lines.pick_random()]
 	journal.add(line)
 	if instant:
 		return 0.0
-	var hold: float = clampf(line.length() * 0.03, 1.3, 2.4)
+	var hold: float = during if during > 0.0 else clampf(line.length() * 0.03, 1.3, 2.4)
 	_speech = line
 	Sounds.talk(data.id, Tempo.of(hold * 0.8))
 	_refresh_hud()
@@ -3141,6 +3170,30 @@ func _on_card_removed(side: int, _lane: int, card: CardInstance) -> void:
 		node.leave_to(DISCARD_POS)
 		_sfx(&"sacrifice")
 		return 0.35)
+
+
+## Attrapeur : une pince descend, prend la carte d'en face et la repose dans l'autre camp.
+func _on_card_captured(side: int, lane: int, catcher: CardInstance, target: CardInstance) -> void:
+	var attack: int = combat.board.attack_of(side, lane)
+	var health: int = target.health
+	_queue.append(func() -> float:
+		var catcher_node: Card3D = _nodes.get(catcher)
+		if catcher_node != null:
+			_nodes.erase(catcher)
+			catcher_node.die()
+		var node: Card3D = _nodes.get(target)
+		if node == null:
+			return 0.0
+		var landed: Callable = func() -> void:
+			node.show_card(target, side, false, attack, health)
+			_sfx(&"place")
+			_refresh_music()
+		if instant:
+			node.position = _slot_pos(side, lane)
+			landed.call()
+			return 0.0
+		_sfx(&"claw", 0.2)
+		return Claw.grab(self, node, _slot_pos(side, lane), landed))
 
 
 func _on_card_moved(side: int, _from_lane: int, to_lane: int, card: CardInstance) -> void:
@@ -3179,9 +3232,17 @@ func _on_direct_damage(side: int, lane: int, amount: int) -> void:
 	var attacker: CardInstance = combat.board.get_card(side, lane)
 	var aimed: int = combat.board.target_lane
 	var reach: Vector3 = _reach(side, lane, aimed)
+	# Fantôme face à une carte : son double la traverse.
+	var through: bool = attacker != null and attacker.attacks_through() and combat.board.get_card(Board.opponent(side), aimed) != null
+	var beyond: Vector3 = _slot_pos(Board.opponent(side), aimed) - _slot_pos(side, lane)
 	_queue.append(func() -> float:
 		var node: Card3D = _nodes.get(attacker)
-		if node != null:
+		if node != null and through:
+			node.haunt(beyond + beyond.normalized() * 0.75)
+			_sfx(&"ghost")
+			if amount < BIG_HIT:
+				return 0.75
+		elif node != null:
 			node.lunge(reach)
 			_sfx(&"attack")
 		if amount >= BIG_HIT:
@@ -3534,6 +3595,7 @@ func _on_combat_ended(outcome: int) -> void:
 		if run.on_child:  # personne ne gagne
 			return 1.2
 		_room.set_mood(Room.Mood.WON if won else Room.Mood.LOST, 0.8)
+		_refresh_music()
 		_sfx(&"win" if won else &"lose")
 		if won and not instant and not run.on_betrayal and not run.zone.is_empty_place:
 			Effects.confetti(self)
@@ -3755,7 +3817,6 @@ func _needle_angle(value: int) -> float:
 
 
 func _refresh_hud() -> void:
-	_opponent_label.text = _encounter_title()
 	_purse.set_money(run.money, run.zone.currency_icon)
 	_purse.visible = not run.zone.is_empty_place
 	_refresh_items()
@@ -3768,7 +3829,6 @@ func _refresh_hud() -> void:
 	(_piles["discard"] as Node3D).visible = fighting
 	_show_pile_count("deck", combat.player_cards.draw_pile.size() if fighting and combat.phase != Combat.Phase.ENDED else run.deck.size())
 	_show_pile_count("discard", combat.player_cards.discard_pile.size())
-	_hint_label.text = "…" if _busy else _hint()
 	_subtitle_label.text = _speech
 	if _shop.is_open:
 		_subtitle_label.text = _shop.status_text
@@ -3776,6 +3836,8 @@ func _refresh_hud() -> void:
 		_subtitle_label.text = _creation_choice.hint()
 	elif _aimed_item != null:
 		_subtitle_label.text = "%s : clique une carte ennemie (clic droit : annuler)." % _aimed_item.item.display_name
+	elif _speech == "" and not _busy and not _dialogue.visible:
+		_subtitle_label.text = _help()
 	_deck_glow.visible = _can_draw()
 	_bell_glow.visible = _can_ring()
 	_bell.visible = run.stage == ZoneRun.Stage.COMBAT
@@ -3786,83 +3848,58 @@ func _refresh_hud() -> void:
 	_refresh_music()
 	_leave_button.visible = _altar_choice.is_open or _shop.is_open or _upgrade_choice.is_open
 	_refresh_lights()
-	_show_journal()
 	_autosave()
 
 
-func _hint() -> String:
-	if _dialogue.visible:
-		return "Clique sur la boîte de dialogue pour continuer."
-	match _hovered_pile:
-		"deck":
-			return "Ton deck : clique pour piocher. Pour voir tes cartes : touche D." if input.can_draw() and _bell.visible else "Ton deck : clique pour voir tes cartes (ou touche D)."
-		"discard":
-			if _bell.visible:
-				return "Ta défausse : clique pour voir les cartes."
-		"trash":
-			if _bell.visible:
-				return "Les Ordures : il y en a toujours une à piocher avec ta carte."
+## Une ligne en bas de l'écran, seulement quand on ne peut pas deviner : une action refusée,
+## un choix à faire hors combat, une règle de zone qui arrive. Le reste du temps, rien.
+func _help() -> String:
 	if _paths.visible:
 		return ""
-	if run.stage == ZoneRun.Stage.CHEST and not _chest_cards.is_empty():
-		return "Le coffre est ouvert : clique ce que tu gardes (survole pour lire)."
 	if _upgrade_choice.is_open:
 		return _upgrade_choice.hint()
 	if _altar_choice.is_open:
 		return _altar_choice.hint()
-	if _creation_choice.is_open:
-		return "Clic droit : revenir au choix précédent." if _creation_choice.picks[0] != -1 else ""
-	if _shop.is_open:
-		return ""
+	if run.stage == ZoneRun.Stage.CHEST and not _chest_cards.is_empty():
+		return "Garde une seule de ces cartes."
 	if run.stage == ZoneRun.Stage.BOSS_CHOICE:
-		return "Une seule de ces cartes vient avec toi : clique-la."
-	if run.stage == ZoneRun.Stage.CARD_CREATION:
-		return "La maison reprend ce qu'elle t'a prêté…"
-	if run.stage == ZoneRun.Stage.SHORTCUT_OFFER:
-		return "L'hermine connaît un raccourci…"
-	if run.stage in [ZoneRun.Stage.ARRIVAL, ZoneRun.Stage.CHILD, ZoneRun.Stage.ENDING]:
+		return "Une seule de ces cartes vient avec toi."
+	if run.stage != ZoneRun.Stage.COMBAT or combat.phase == Combat.Phase.ENDED:
 		return ""
-	if combat.phase != Combat.Phase.ENDED:
-		if input.message == "" and input.mode == PlayInput.Mode.NONE:
-			if input.can_draw() and combat.current_rule() != Combat.ZoneRule.NONE:
-				return _rule_hint()
-			if run.on_child:
-				return "Personne ne peut perdre ici. Prends ton temps." if input.can_draw() else "Pose des cartes en face de lui, ou pas. Puis sonne la cloche."
-			if input.can_draw() and combat.turn <= 2 and not combat.board.echoes.is_empty():
-				return _echo_hint()
-			if run.on_projection:
-				return "Tes coups passent à travers lui. Le film continue…"
-			if input.can_draw() and combat.is_disc_coming():
-				return "Le disque tourne au prochain tour : toutes les cartes glisseront d'un couloir vers la droite."
-			return "Clique ton deck pour piocher." if input.can_draw() else "Pose des cartes de ta main, puis sonne la cloche."
+	if input.message != "":
+		return input.message
+	if input.mode == PlayInput.Mode.CHOOSE_SACRIFICES:
 		return input.hint()
-	if run.on_betrayal or (run.zone.is_empty_place and combat.outcome == Balance.Outcome.PLAYER_WON):
-		return "Sonne la cloche…"
-	if combat.outcome == Balance.Outcome.PLAYER_WON:
-		return "%s. Sonne la cloche." % _win_money_text().trim_suffix(".")
-	if run.zone.defeat_resets_zone:
-		return "Sonne la cloche…"
-	return "Pas grave : sonne la cloche pour rejouer ce combat."
+	if not input.can_draw() or run.on_projection:
+		return ""
+	if combat.current_rule() != Combat.ZoneRule.NONE:
+		return _rule_hint()
+	if combat.turn == 1 and not combat.board.echoes.is_empty():
+		return _echo_hint()
+	if combat.is_disc_coming():
+		return "Le disque tourne au prochain tour : toutes les cartes glisseront d'un couloir vers la droite."
+	return ""
 
 
-## Boss final : ce que fait la règle en cours, et celle qui arrive.
+## Boss final : ce que fait la règle, le tour où elle arrive, puis celle qui suit, un tour avant.
 func _rule_hint() -> String:
-	var text: String = ["Obstacles : un objet tombe là où une ombre grandit.",
+	if combat.turns_before_rule() == 1:
+		return "Au prochain tour : %s." % RuleWheel.NAMES[combat.rule_at(combat.turn + 1)]
+	if combat.turn > 1 and combat.rule_at(combat.turn - 1) == combat.current_rule():
+		return ""
+	return ["Obstacles : un objet tombe là où une ombre grandit.",
 		"Terre fertile : une carte posée sur la terre pousse à chaque tour.",
 		"Givre : la carte posée sur la case givrée à la fin de ton tour gèle.",
 		"Écho : les cartes du couloir qui résonne attaquent deux fois.",
 		"Disque : à chaque tour, les cartes glissent d'un couloir vers la droite."][combat.current_rule()]
-	if combat.turns_before_rule() == 1:
-		return "%s Au prochain tour : %s." % [text, RuleWheel.NAMES[combat.rule_at(combat.turn + 1)]]
-	return "%s Clique ton deck pour piocher." % text
 
 
-## Les deux premiers tours, le conseil explique l'écho.
+## Au premier tour, on explique l'écho.
 func _echo_hint() -> String:
 	var lanes: Array = combat.board.echoes.map(func(lane: int) -> String: return str(lane + 1))
 	if lanes.size() == 1:
-		return "Le couloir %s résonne : ses cartes attaquent deux fois. Clique ton deck pour piocher." % lanes[0]
-	return "Les couloirs %s résonnent : leurs cartes attaquent deux fois. Clique ton deck pour piocher." % " et ".join(lanes)
+		return "Le couloir %s résonne : ses cartes attaquent deux fois." % lanes[0]
+	return "Les couloirs %s résonnent : leurs cartes attaquent deux fois." % " et ".join(lanes)
 
 
 ## Première carte étrange : le jour s'éteint d'un coup, la lumière vire au froid (puis le
@@ -3890,6 +3927,7 @@ func _refresh_music() -> void:
 			if _nodes.has(card):  # pas avant qu'on la voie sur la table
 				playing.append(card.data)
 	_music.set_cards(playing)
+	_music.lost = run.stage == ZoneRun.Stage.CARD_CREATION or _room.mood == Room.Mood.LOST
 
 
 ## Zone 3 : montre la terre sur les cases fertiles de ce combat.
@@ -3913,11 +3951,6 @@ func _refresh_lights() -> void:
 	if _room.screen != null and not run.zone.memories.is_empty():
 		_room.screen.instant = instant
 		_room.screen.show_picture(run.zone.memories[mini(won, run.zone.memories.size() - 1)])
-
-
-## Le panneau du journal est petit : on n'affiche que les dernières lignes.
-func _show_journal() -> void:
-	_journal_label.text = "\n".join(journal.lines.slice(-JOURNAL_LINES))
 
 
 ## Démonstration (option « -- --demo ») : joue quelques tours tout seul, sans animation.
@@ -4030,19 +4063,16 @@ func _build_world() -> void:
 
 ## La table : un plateau de planches, un bord, des pieds et un tapis sous les couloirs.
 func _build_table() -> void:
-	var dark: Material = Props.wood(Color(0.27, 0.165, 0.11), 0.3)
-	Props.box(self, Vector3(8.2, 0.2, 5.6), Vector3(0, -0.1, 0.3), Props.wood(Color(0.47, 0.3, 0.19), 0.56))
-	for z: float in [-2.56, 3.16]:
-		Props.box(self, Vector3(8.5, 0.27, 0.16), Vector3(0, -0.105, z), dark)
-	for x: float in [-4.17, 4.17]:
-		Props.box(self, Vector3(0.16, 0.27, 5.88), Vector3(x, -0.105, 0.3), dark)
-		for z: float in [-2.2, 2.8]:
-			Props.box(self, Vector3(0.26, 1.7, 0.26), Vector3(x * 0.93, -1.05, z), dark)
-	Props.box(self, Vector3(3.86, 0.006, 2.42), Vector3(0, 0.0, 0), Props.speckle(Color(0.13, 0.24, 0.2), Color(0.1, 0.19, 0.17), 2.0, 90.0))
-	for side: float in [-1.0, 1.0]:
-		var gold: Material = Props.plain(Color(0.72, 0.54, 0.26), 0.5, 0.3)
-		Props.box(self, Vector3(3.76, 0.008, 0.02), Vector3(0, 0.0, side * 1.16), gold)
-		Props.box(self, Vector3(0.02, 0.008, 2.34), Vector3(side * 1.88, 0.0, 0), gold)
+	_table_top = Node3D.new()
+	add_child(_table_top)
+
+
+## La table change de matière et d'ornements avec la zone.
+func _dress_table(place: StringName) -> void:
+	if place == _table_place:
+		return
+	_table_place = place
+	TableLook.dress(place, _table_top)
 
 
 func _make_slot(side: int, lane: int) -> MeshInstance3D:
@@ -4199,7 +4229,7 @@ func _make_pile(key: String, at: Vector3, look: StringName) -> void:
 func _on_pile_hovered(key: String) -> void:
 	_hovered_pile = key
 	if input != null:
-		_hint_label.text = "…" if _busy else _hint()
+		_refresh_hud()
 
 
 ## Le nombre écrit sur la pile, et une pile plus ou moins épaisse.
@@ -4657,27 +4687,6 @@ func _build_hud() -> void:
 	vignette.material = mood
 	root.add_child(vignette)
 
-	var top := VBoxContainer.new()
-	top.position = Vector2(20, 14)
-	top.custom_minimum_size = Vector2(900, 0)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(top)
-	var title_row := HBoxContainer.new()
-	title_row.add_theme_constant_override("separation", 24)
-	top.add_child(title_row)
-	_opponent_label = Label.new()
-	_opponent_label.add_theme_font_size_override("font_size", 20)
-	_opponent_label.add_theme_font_override("font", Style.title_font())
-	title_row.add_child(_opponent_label)
-	var journal_tip := Label.new()
-	journal_tip.text = "Tab : journal"
-	journal_tip.add_theme_font_size_override("font_size", 13)
-	journal_tip.modulate = Color(1, 1, 1, 0.45)
-	title_row.add_child(journal_tip)
-	_hint_label = Label.new()
-	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint_label.add_theme_color_override("font_color", COLOR_SELECTED)
-	top.add_child(_hint_label)
 	# Contour noir : le texte reste lisible devant l'auvent de la boutique.
 	_subtitle_label = Label.new()
 	_subtitle_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -4690,9 +4699,8 @@ func _build_hud() -> void:
 	_subtitle_label.add_theme_font_size_override("font_size", 20)
 	_subtitle_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_subtitle_label)
-	for label: Label in [_opponent_label, _hint_label, _subtitle_label, journal_tip]:
-		label.add_theme_constant_override("outline_size", 8)
-		label.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.03))
+	_subtitle_label.add_theme_constant_override("outline_size", 8)
+	_subtitle_label.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.03))
 
 	_look_button = Button.new()
 	_look_button.flat = true
@@ -4722,21 +4730,6 @@ func _build_hud() -> void:
 	_deck_button.offset_left = -180
 	_deck_button.pressed.connect(_toggle_deck)
 	root.add_child(_deck_button)
-
-	_journal_panel = _panel()
-	_journal_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_journal_panel.offset_top = -230
-	_journal_panel.offset_bottom = -14
-	_journal_panel.offset_left = 14
-	_journal_panel.offset_right = 284
-	_journal_panel.clip_contents = true
-	_journal_panel.visible = false
-	_journal_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_journal_panel)
-	_journal_label = Label.new()
-	_journal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_journal_label.add_theme_font_size_override("font_size", 13)
-	_journal_panel.add_child(_journal_label)
 
 	# Écran noir entre deux zones : au-dessus de tout, il bloque aussi les clics.
 	_transition = ColorRect.new()

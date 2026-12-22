@@ -83,4 +83,6 @@ script = ExtResource("1_plan")
 opponent_name = "L'œuf"
 look = &"egg"
 opening_lines = Array[String](["« Je ne sais pas encore ce que je serai. Toi, tu le sais ? »"])
+beaten_lines = Array[String](["« Je crois que je serai une omelette. »"])
+winning_lines = Array[String](["« Oh ! Je serai peut-être quelqu'un d'important. »"])
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9"), SubResource("placement_10")])

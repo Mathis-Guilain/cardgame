@@ -41,4 +41,5 @@ script = ExtResource("1_plan")
 opponent_name = "Un enfant curieux"
 look = &"child"
 opening_lines = Array[String](["« T'as vu ma carte brillante ? Non, tu peux pas la toucher. »"])
+beaten_lines = Array[String](["« C'est pas juste ! … On refait ? Non ? Bon. »"])
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4")])

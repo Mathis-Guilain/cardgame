@@ -28,6 +28,10 @@ extends Resource
 @export var sacrifice_lines: Array[String] = []
 @export var upgrade_lines: Array[String] = []
 
+## Ce qu'elle dit quand une défaite l'emporte (seulement les cartes qui ont du caractère).
+## L'hermine ne part jamais : elle, elle commente le départ des autres.
+@export var farewell_lines: Array[String] = []
+
 ## L'instrument que la carte ajoute à la musique quand elle est en jeu (voir Music).
 ## Vide = choisi d'après son nom.
 @export var instrument: StringName = &""
@@ -89,6 +93,11 @@ var original: CardData = null
 ## Vrai si la carte a été améliorée ou a reçu un sigil greffé.
 func is_modified() -> bool:
 	return attack_bonus > 0 or health_bonus > 0 or not grafted_sigils.is_empty()
+
+
+## Combien de fois la carte a été améliorée ou greffée : plus il y en a, plus son dessin brille.
+func upgrade_level() -> int:
+	return attack_bonus + health_bonus + grafted_sigils.size()
 
 
 ## Vrai si la carte possède le sigil d'identifiant `sigil_id`.

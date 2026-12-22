@@ -45,6 +45,8 @@ var _flicker: OmniLight3D
 ## La porte vers la zone suivante (null : pas encore de suite) et ce qui la cache.
 var _exit_door: Node3D
 var _exit_cover: Node3D
+## Zone 4 : le plafond, plus bas que la caméra quand on se penche sur la table.
+var _ceiling: Node3D
 var _day: float = 1.0
 var _sun: DirectionalLight3D
 var _sky: ShaderMaterial
@@ -114,6 +116,7 @@ func build(place: StringName) -> void:
 	_flies = null
 	_exit_door = null
 	_exit_cover = null
+	_ceiling = null
 	screen = null
 	_blank_ground = null
 	environment.fog_light_energy = 1.0
@@ -276,11 +279,18 @@ func _cold_door() -> void:
 	Props.light(_decor, Vector3(6.5, 0.2, EXIT_Z), Color(0.5, 0.85, 1.0), 1.0, 3.2)
 
 
+## Le plafond ne se voit que d'en dessous : sinon il passerait entre les yeux et la table.
+func show_ceiling_from(eye: Vector3) -> void:
+	if _ceiling != null:
+		_ceiling.visible = eye.y < HATCH.y - 0.2
+
+
 ## Au plafond de la chambre froide : une trappe de bois, et l'échelle du grenier au-dessus.
 func _ceiling_hatch() -> void:
 	var frame := Node3D.new()
 	frame.position = HATCH
 	_decor.add_child(frame)
+	_ceiling = frame
 	var wood: Material = Props.wood(Color(0.5, 0.33, 0.22), 0.25)
 	var panel: Material = Props.speckle(Color(0.6, 0.71, 0.78), Color(0.7, 0.81, 0.87), 0.7, 9.0)
 	for side: float in [-1.0, 1.0]:
@@ -423,6 +433,9 @@ func _apply() -> void:
 
 
 func _process(delta: float) -> void:
+	var eye: Camera3D = get_viewport().get_camera_3d() if _ceiling != null else null
+	if eye != null:
+		show_ceiling_from(eye.global_position)
 	_time += delta
 	# La lampe se balance à peine ; dans le garage, le néon clignote de temps en temps.
 	_shade.rotation.z = 0.025 * sin(_time * 0.9)

@@ -36,47 +36,55 @@ card = ExtResource("3_hedgehog")
 
 [sub_resource type="Resource" id="placement_4"]
 script = ExtResource("2_placement")
-turn = 3
+turn = 2
 lane = 2
 card = ExtResource("3_mole")
 
 [sub_resource type="Resource" id="placement_5"]
 script = ExtResource("2_placement")
-turn = 4
+turn = 3
 lane = 1
 card = ExtResource("3_mechanic")
 left_behind = true
 
 [sub_resource type="Resource" id="placement_6"]
 script = ExtResource("2_placement")
-turn = 5
+turn = 4
 lane = 3
 card = ExtResource("3_bird")
 
 [sub_resource type="Resource" id="placement_7"]
 script = ExtResource("2_placement")
-turn = 6
+turn = 5
 lane = 0
 card = ExtResource("3_mole")
 
 [sub_resource type="Resource" id="placement_8"]
 script = ExtResource("2_placement")
-turn = 7
+turn = 6
 lane = 2
 card = ExtResource("3_big_brother")
 corrupted = true
 
 [sub_resource type="Resource" id="placement_9"]
 script = ExtResource("2_placement")
-turn = 8
+turn = 7
 lane = 1
 card = ExtResource("3_mole")
+
+[sub_resource type="Resource" id="placement_10"]
+script = ExtResource("2_placement")
+turn = 8
+lane = 3
+card = ExtResource("3_hedgehog")
 
 [resource]
 script = ExtResource("1_plan")
 opponent_name = "La plante géante"
 look = &"giant_plant"
 opening_lines = Array[String](["« … (Les feuilles se tournent toutes vers toi.) »"])
+beaten_lines = Array[String](["« … (Toutes ses fleurs se ferment, l'une après l'autre.) »"])
+winning_lines = Array[String](["« … (Quelque chose digère, tranquillement.) »"])
 boss_growth = 2
 growth_cap = 6
-placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9")])
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9"), SubResource("placement_10")])

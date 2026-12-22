@@ -18,5 +18,6 @@ sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_sigil")])
 strange_name = "Poupée recousue de travers"
 sacrifice_lines = Array[String](["Je reviens tout de suite. D'où, déjà ?", "Gardez mon bouton. Celui que je… celui…", "Ça ne fait pas mal. Ou alors j'ai oublié."])
 upgrade_lines = Array[String](["Un nouveau bouton ! Il va avec… avec quoi ?", "Je me sens mieux cousue. Merci, euh… toi.", "Je ne l'oublierai jamais. De quoi on parlait ?"])
+farewell_lines = Array[String](["Au revoir… Toi. J'avais ton nom sur le bout du fil.", "On se connaît ? Dommage. Tu as l'air gentil.", "Garde mon bouton. Comme ça, je saurai où revenir."])
 art = ExtResource("9_art")
 strange_art = ExtResource("11_strange")

@@ -44,6 +44,9 @@ signal attack_echoed(side: int, lane: int, card: CardInstance)
 signal lanes_turned(moves: Array[Dictionary])
 signal card_frozen(side: int, lane: int, card: CardInstance)
 signal card_died(side: int, lane: int, card: CardInstance)
+## Attrapeur : `catcher` a disparu et `target` a changé de camp ; elle est maintenant dans le
+## couloir `lane` de `side`.
+signal card_captured(side: int, lane: int, catcher: CardInstance, target: CardInstance)
 ## Une carte vient d'être créée pendant le combat (juste après son `card_placed`).
 signal card_summoned(side: int, lane: int, card: CardInstance)
 ## L'œuf `egg` vient d'éclore (juste avant que `chick` prenne sa place).
@@ -137,6 +140,20 @@ func hatch_card(side: int, lane: int, data: CardData) -> void:
 	_lanes[side][lane] = null
 	card_hatched.emit(side, lane, egg, chick)
 	summon_card(side, lane, chick)
+
+
+## Attrapeur : la carte de `lane` disparaît, et celle d'en face prend sa place dans son camp
+## jusqu'à la fin du combat. Impossible sur un couloir vide, une carte planquée ou un obstacle.
+func capture_card(side: int, lane: int) -> bool:
+	var catcher: CardInstance = get_card(side, lane)
+	var target: CardInstance = get_card(opponent(side), lane)
+	if catcher == null or target == null or target.hidden or not target.data.can_be_moved:
+		return false
+	_lanes[opponent(side)][lane] = null
+	_lanes[side][lane] = target
+	target.is_token = true  # elle ne rejoint ni la défausse ni le deck
+	card_captured.emit(side, lane, catcher, target)
+	return true
 
 
 ## Détruit la carte d'un couloir (objet Ciseaux) : elle meurt comme au combat.

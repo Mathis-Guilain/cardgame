@@ -17,4 +17,5 @@ sacrifice_cost = 1
 sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_sigil")])
 art = ExtResource("9_art")
 upgrade_lines = Array[String](["Même pas mal ! … C'est de l'huile, dans mes yeux.", "Plus fort, le marteau ! Un sergent, ça ne couine pas. *couic*", "Avec ça, je te protège deux fois mieux. Enfin… si tu veux bien."])
+farewell_lines = Array[String](["Je couvre votre retraite, chef ! … Chef ? Vous partez vite.", "Un sergent ne dit pas adieu. Il dit… *couic*.", "Gardez-moi une place dans la boîte à outils."])
 strange_art = ExtResource("11_strange")

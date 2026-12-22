@@ -12,6 +12,11 @@ extends Resource
 ## S'il revient plus loin dans la zone, il dit la phrase suivante.
 @export var opening_lines: Array[String] = []
 
+## Ce qu'il dit à la fin : quand le joueur l'a battu, et quand c'est lui qui gagne
+## (une phrase au hasard). Vide = il s'en va sans rien dire.
+@export var beaten_lines: Array[String] = []
+@export var winning_lines: Array[String] = []
+
 ## Boss (zone 2, la voiture) : objet qui tombe du ciel pendant le combat et prend la
 ## place de la carte qui se trouve là. Null = rien ne tombe.
 @export var falling_obstacle: CardData

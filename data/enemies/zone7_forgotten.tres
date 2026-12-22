@@ -72,4 +72,5 @@ script = ExtResource("1_plan")
 opponent_name = "Ceux que tu as laissés"
 look = &"forgotten"
 opening_lines = Array[String](["« Tu te souviens de nous ? »"])
+beaten_lines = Array[String](["« Tu nous reposes ? … Merci. Pas trop loin, cette fois. »"])
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7")])

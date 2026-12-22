@@ -2,7 +2,7 @@ class_name Purse
 extends Node3D
 ## La bourse posée sur la table : elle montre l'argent du joueur. Affichage seulement.
 
-const LEATHER := Color(0.5, 0.27, 0.15)
+const VELVET := Color(0.42, 0.1, 0.2)
 ## Au-delà, on ne fait pas voler plus de pièces (le compte, lui, est toujours juste).
 const MAX_FLYING: int = 14
 
@@ -21,19 +21,46 @@ var _receiving: bool = false
 func _init() -> void:
 	_bag = Node3D.new()
 	add_child(_bag)
-	var leather: Material = Props.speckle(LEATHER, LEATHER.darkened(0.3), 9.0, 60.0)
-	Props.ball(_bag, 0.27, Vector3(0, 0.19, 0), leather, Vector3(1.05, 0.78, 0.98))
-	Props.tube(_bag, 0.15, 0.1, 0.12, Vector3(0, 0.44, 0), leather, 14)
-	Props.ring(_bag, 0.085, 0.13, Vector3(0, 0.385, 0), Props.plain(Color(0.92, 0.7, 0.28), 0.4, 0.3))
+	var velvet: Material = Props.speckle(VELVET, VELVET.darkened(0.28), 7.0, 80.0)
+	var gold: Material = Props.plain(Color(0.93, 0.7, 0.28), 0.35, 0.35)
+	# Le sac : un ventre rond un peu affaissé, froncé vers le col, qui se rouvre en corolle.
+	# [hauteur, rayon, profondeur des plis]
+	var rings: Array[PackedVector3Array] = []
+	for part: Array in [[0.0, 0.2, 0.0], [0.02, 0.27, 0.0], [0.1, 0.325, 0.004], [0.19, 0.33, 0.008], [0.28, 0.285, 0.018],
+			[0.35, 0.2, 0.022], [0.395, 0.125, 0.018], [0.42, 0.112, 0.016], [0.46, 0.15, 0.022], [0.52, 0.215, 0.034], [0.535, 0.21, 0.034],
+			[0.5, 0.14, 0.016], [0.45, 0.07, 0.0]]:
+		var ring := PackedVector3Array()
+		for k: int in 72:
+			var angle: float = TAU * k / 72.0
+			var reach: float = part[1] + part[2] * cos(angle * 9.0)
+			ring.append(Vector3(cos(angle) * reach * 1.04, part[0] + part[2] * 0.6 * cos(angle * 9.0) * float(part[0] > 0.45), sin(angle) * reach * 0.94))
+		rings.append(ring)
+	Props.loft(_bag, rings, velvet)
+	# Le cordon doré, son nœud et deux pompons qui pendent.
+	Props.ring(_bag, 0.1, 0.15, Vector3(0, 0.405, 0), gold)
+	Props.ball(_bag, 0.035, Vector3(0, 0.405, 0.135), gold)
 	for side: float in [-1.0, 1.0]:
-		Props.rod(_bag, Vector3(side * 0.09, 0.38, 0.07), Vector3(side * 0.17, 0.2, 0.26), 0.012, Props.plain(Color(0.92, 0.7, 0.28), 0.4, 0.3))
-		Props.ball(_bag, 0.028, Vector3(side * 0.17, 0.19, 0.265), Props.plain(Color(0.92, 0.7, 0.28), 0.4, 0.3))
+		Props.rod(_bag, Vector3(0, 0.405, 0.14), Vector3(side * 0.09, 0.32, 0.25), 0.011, gold)
+		Props.rod(_bag, Vector3(side * 0.09, 0.32, 0.25), Vector3(side * 0.12, 0.2, 0.315), 0.011, gold)
+		Props.ball(_bag, 0.026, Vector3(side * 0.12, 0.195, 0.32), gold)
+		Props.tube(_bag, 0.014, 0.036, 0.075, Vector3(side * 0.122, 0.145, 0.33), gold, 12)
+	Props.ink(_bag, 0.008)
 	# L'étiquette devant : le logo de la monnaie et le nombre.
-	var tag: MeshInstance3D = Props.box(self, Vector3(0.62, 0.015, 0.28), Vector3(0, 0.02, 0.42), Props.plain(Color(0.98, 0.92, 0.76)))
+	# Une petite plaque de bois à bouts ronds, cerclée d'or.
+	var tag := Node3D.new()
+	tag.position = Vector3(0, 0.0, 0.47)
 	tag.rotation_degrees.y = -4.0
+	add_child(tag)
+	for rim: int in 2:
+		var paint: Material = gold if rim == 0 else Props.plain(Color(0.97, 0.9, 0.74))
+		var reach: float = 0.15 if rim == 0 else 0.128
+		var high: float = 0.02 if rim == 0 else 0.026
+		Props.box(tag, Vector3(0.36, high, reach * 2.0), Vector3(0, high / 2.0, 0), paint)
+		for side: float in [-1.0, 1.0]:
+			Props.tube(tag, reach, reach, high, Vector3(side * 0.18, high / 2.0, 0), paint, 28)
 	_tag_icon = Sprite3D.new()
 	_tag_icon.rotation_degrees.x = -90.0
-	_tag_icon.position = Vector3(-0.17, 0.012, 0)
+	_tag_icon.position = Vector3(-0.17, 0.03, 0)
 	tag.add_child(_tag_icon)
 	label = Label3D.new()
 	label.font = Style.title_font()
@@ -42,7 +69,7 @@ func _init() -> void:
 	label.outline_size = 0
 	label.modulate = Color(0.22, 0.13, 0.08)
 	label.rotation_degrees.x = -90.0
-	label.position = Vector3(0.12, 0.012, 0)
+	label.position = Vector3(0.12, 0.03, 0)
 	tag.add_child(label)
 
 

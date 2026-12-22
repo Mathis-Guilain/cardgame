@@ -18,5 +18,6 @@ sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_sigil")])
 strange_name = "Boîte qui joue à l'envers"
 sacrifice_lines = Array[String](["On me coupe en plein ballet !", "C'est un entracte. Un simple entr…", "Pas de rappel ? Ingrats."])
 upgrade_lines = Array[String](["Enfin une loge à ma taille.", "On m'a remontée ! Je pourrais danser jusqu'à… zzz.", "Applaudissez. Maintenant. Merci."])
+farewell_lines = Array[String](["Et le rideau tombe. Sans un seul bouquet.", "Je pars sous les applaudissements. … J'ai dit : sous les APPLAUDISSEMENTS.", "Remontez-moi vite. Je déteste le silen…"])
 art = ExtResource("9_art")
 strange_art = ExtResource("11_strange")

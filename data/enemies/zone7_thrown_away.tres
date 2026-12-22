@@ -72,4 +72,5 @@ script = ExtResource("1_plan")
 opponent_name = "Ceux que tu as jetés"
 look = &"thrown_away"
 opening_lines = Array[String](["« On nous a jetés. Pas toi, bien sûr. »"])
+beaten_lines = Array[String](["« Au moins, tu nous as regardés partir. »"])
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7")])

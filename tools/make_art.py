@@ -736,6 +736,17 @@ def sardine_tin():
         + P("M56 116H246L236 176H66Z", "#e2b43a") + P("M50 108H252V122H50Z", "#c9d3da") + P("M86 134H216V162H86Z", "#c8372f", 3.5) + P("M104 148Q128 132 152 148Q128 164 104 148ZM152 148L172 136V160Z", "#f6ead2", 3) + C(118, 146, 2.5, INK, 0) + P("M182 142H206M182 153H200", w=3.5, color="#f6ead2")
 
 
+@art("plush_claw")
+def plush_claw():
+    """Une pince de fête foraine, rouillée par le froid, au-dessus d'un tas de peluches."""
+    steel = "#b8c2cc"
+    toy = lambda x, y, r, c: C(x - r * 0.7, y - r * 0.75, r * 0.38, c) + C(x + r * 0.7, y - r * 0.75, r * 0.38, c) + C(x, y, r, c) + eyes(x, y - 2, r * 0.38, r * 0.26, (0, -2)) + P("M%s %sq%s %s %s 0" % (x - 5, y + r * 0.42, 5, 5, 10), w=3)
+    arm = lambda s: P("M%d 88Q%d 100 %d 126L%d 146" % (150 + s * 14, 150 + s * 56, 150 + s * 50, 150 + s * 22), w=13) + P("M%d 88Q%d 100 %d 126L%d 146" % (150 + s * 14, 150 + s * 56, 150 + s * 50, 150 + s * 22), w=6, color=steel)
+    return scene("#e9b7c9", "#a06a9a", "#5d3f66", "none") + "".join(C(x, 14, 6, c, 2.5) for x, c in ((24, "#ffe08a"), (66, "#fff6e2"), (108, "#ffe08a"), (192, "#fff6e2"), (234, "#ffe08a"), (276, "#fff6e2"))) \
+        + toy(52, 170, 27, "#7fb7d8") + toy(248, 168, 28, "#e2a24a") + toy(104, 184, 21, "#8fc98a") + toy(200, 186, 21, "#d97a8a") + toy(150, 168, 23, "#f0d9b0") \
+        + P("M150 -4V44", w=12) + P("M150 -4V44", w=5, color=steel) + arm(-1) + arm(1) + R(122, 40, 56, 50, "#d8433a", 12) + eyes(150, 62, 12, 10, (0, 4), lid="#a82f2a", tilt=4) + P("M140 80Q150 86 160 80", w=3.5) + shine("M130 52Q132 46 140 46")
+
+
 @art("leg_of_lamb")
 def leg_of_lamb():
     m = "#c9705a"

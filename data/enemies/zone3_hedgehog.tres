@@ -71,4 +71,6 @@ script = ExtResource("1_plan")
 opponent_name = "Le hérisson"
 look = &"hedgehog"
 opening_lines = Array[String](["« Pas de câlin. On a déjà essayé. »"])
+beaten_lines = Array[String](["« Tu vois ? Même perdre, ça pique. »"])
+winning_lines = Array[String](["« Je t'avais dit de ne pas t'approcher. »"])
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8")])

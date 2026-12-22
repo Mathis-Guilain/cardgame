@@ -71,4 +71,6 @@ script = ExtResource("1_plan")
 opponent_name = "L'oiseau"
 look = &"bird"
 opening_lines = Array[String](["« Cui. … C'est une menace. »"])
+beaten_lines = Array[String](["« Cui… » (Il s'envole. Droit dans la vitre.)"])
+winning_lines = Array[String](["« Cui cui. » (Ça ressemble beaucoup à un rire.)"])
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8")])

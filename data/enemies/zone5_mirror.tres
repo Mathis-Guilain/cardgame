@@ -89,5 +89,7 @@ script = ExtResource("1_plan")
 opponent_name = "Le grand miroir"
 look = &"mirror"
 opening_lines = Array[String](["« … (Ton reflet s'assoit une seconde après toi.) »"])
+beaten_lines = Array[String](["« … (Ton reflet se lève et part sans toi.) »"])
+winning_lines = Array[String](["« … (Ton reflet applaudit. Pas toi.) »"])
 echo_lanes = 2
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9"), SubResource("placement_10"), SubResource("placement_11")])

@@ -50,4 +50,6 @@ script = ExtResource("1_plan")
 opponent_name = "Le mécano"
 look = &"mechanic"
 opening_lines = Array[String](["« Touche pas à ça. Ni à ça. Surtout pas à ça. »"])
+beaten_lines = Array[String](["« Pff. C'était mal vissé dès le départ. »"])
+winning_lines = Array[String](["« Diagnostic : c'est toi, la panne. »"])
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5")])

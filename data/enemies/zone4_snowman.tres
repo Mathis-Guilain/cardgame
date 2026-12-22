@@ -83,5 +83,7 @@ script = ExtResource("1_plan")
 opponent_name = "Le bonhomme de neige"
 look = &"snowman"
 opening_lines = Array[String](["« … (Un bouton tombe de son manteau. Personne ne le ramasse.) »"])
+beaten_lines = Array[String](["« … (Il fond un peu. On dirait qu'il sourit.) »"])
+winning_lines = Array[String](["« … (Il te met son écharpe. Elle est glacée.) »"])
 frost_per_side = 1
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9"), SubResource("placement_10")])

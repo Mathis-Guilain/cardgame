@@ -22,9 +22,13 @@ const DEFAULT_VOLUME: float = 0.6
 ## Temps pour qu'une piste apparaisse ou disparaisse, en secondes.
 const FADE_TIME: float = 1.2
 const SILENCE: float = -60.0
+## La défaite arrive plus vite que les autres changements.
+const DEFEAT_FADE: float = 0.7
 
 ## 0 = tout va bien, 1 = plus rien ne va.
 var darkness: float = 0.0
+## Vrai après une défaite : la valse s'arrête, et une marche funèbre un peu fausse la remplace.
+var lost: bool = false
 ## La musique du moment (une de THEMES).
 var theme: StringName = &"stand"
 
@@ -33,9 +37,14 @@ static var _current: Music
 static var _position: float = 0.0
 
 var _player: AudioStreamPlayer
+## La défaite a son propre lecteur : elle commence toujours au début.
+var _defeat_player: AudioStreamPlayer
+var _defeat_volume: float = 0.0
 var _stream: AudioStreamSynchronized
 var _tracks: Array[StringName] = LONG_TRACKS + INSTRUMENTS
 var _volumes: Array[float] = []
+## Baisse de volume pendant que quelqu'un parle (en dB).
+var _quiet: float = 0.0
 ## Instrument → nombre de cartes qui en jouent.
 var _playing: Dictionary = {}
 
@@ -59,6 +68,11 @@ func _init() -> void:
 	_player.bus = BUS
 	_player.stream = _stream
 	add_child(_player)
+	_defeat_player = AudioStreamPlayer.new()
+	_defeat_player.bus = BUS
+	_defeat_player.volume_db = SILENCE
+	_defeat_player.stream = load(PATH % ["defeat", "ogg"] if ResourceLoader.exists(PATH % ["defeat", "ogg"]) else PATH % ["defeat", "res"]) as AudioStream
+	add_child(_defeat_player)
 
 
 func _enter_tree() -> void:
@@ -115,7 +129,14 @@ func _process(delta: float) -> void:
 		_volumes[i] = move_toward(_volumes[i], wanted, delta / FADE_TIME)
 		_stream.set_sync_stream_volume(i, maxf(linear_to_db(_volumes[i]), SILENCE))
 	# Elle se fait plus discrète quand quelqu'un parle.
-	_player.volume_db = move_toward(_player.volume_db, -7.0 if Sounds.is_talking() else 0.0, delta * 20.0)
+	_quiet = move_toward(_quiet, -7.0 if Sounds.is_talking() else 0.0, delta * 20.0)
+	if lost and not _defeat_player.playing:
+		_defeat_player.play()
+	_defeat_volume = move_toward(_defeat_volume, 1.0 if lost else 0.0, delta / DEFEAT_FADE)
+	_player.volume_db = maxf(_quiet + linear_to_db(1.0 - _defeat_volume), SILENCE)
+	_defeat_player.volume_db = maxf(_quiet + linear_to_db(_defeat_volume), SILENCE)
+	if _defeat_volume <= 0.0 and _defeat_player.playing:
+		_defeat_player.stop()
 
 
 # --- Volume --------------------------------------------------------------------

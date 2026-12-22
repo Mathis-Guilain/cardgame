@@ -135,6 +135,8 @@ def make_sfx():
         "echo": (mix(*[(tone(440, 0.7, 6, wave_shape="soft"), 0.16 * i, 0.8 * 0.5 ** i) for i in range(4)], *[(tone(663, 0.5, 9), 0.16 * i, 0.3 * 0.5 ** i) for i in range(4)]), 0.3),
         "frost": (mix(*[(tone(f, 0.3, 12), 0.07 * i, 0.4) for i, f in enumerate([392, 494, 440, 587])], (noise(0.45, 900, 2800, 5, attack=0.2), 0, 0.35)), 0.3),
         "hatch": (mix((wood(330, 0.08, 50), 0, 0.7), (wood(294, 0.08, 50), 0.16, 0.8), (crumple(0.3), 0.3, 0.9), (syllable(350, 0.16, "i", bend=0.8), 0.46, 0.7)), 0.5),
+        "ghost": (mix((swell(noise(0.7, 500, 1500, 0, end_high=3000)), 0, 0.7), (swell(tone(330, 0.7, 0, end=520)), 0, 0.35), (swell(tone(337, 0.7, 0, end=498)), 0, 0.35)), 0.4),
+        "claw": (mix((creak(0.5), 0, 0.6), (swell(tone(140, 0.5, 0, end=230, wave_shape="saw")), 0, 0.3), (metal(420, 0.2, 22), 0.52, 0.7), (swell(tone(190, 0.6, 0, end=260, wave_shape="saw")), 0.7, 0.25)), 0.45),
         "move": (swell(noise(0.22, 100, 700, 0)), 0.5),
         "spite": (mix((noise(0.3, 400, 1200, 4, end_high=3200, attack=0.12), 0, 0.7), (tone(98, 0.4, 5, end=185, wave_shape="saw"), 0, 0.5), (metal(262, 0.2, 18), 0.26, 0.5)), 0.55),
         "sacrifice": (mix((noise(0.28, 300, 900, 5, end_high=2400), 0, 0.8), (tone(165, 0.35, 7, end=65), 0.05, 0.7)), 0.55),

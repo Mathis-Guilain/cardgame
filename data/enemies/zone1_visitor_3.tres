@@ -67,4 +67,5 @@ script = ExtResource("1_plan")
 opponent_name = "Un collectionneur"
 look = &"collector"
 opening_lines = Array[String](["« Ne plie rien. Et ne respire pas trop fort non plus. »", "« J'ai remis des gants. Cette fois, c'est du sérieux. »"])
+beaten_lines = Array[String](["« Tu as corné un coin. Je l'ai entendu. »", "« Je la remets sous plastique. La partie aussi. »"])
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8")])

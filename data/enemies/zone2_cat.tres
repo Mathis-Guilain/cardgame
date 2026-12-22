@@ -43,4 +43,6 @@ script = ExtResource("1_plan")
 opponent_name = "Le chat du voisin"
 look = &"cat"
 opening_lines = Array[String](["« Miaou. » (Il pousse déjà une de tes cartes du bout de la patte.)"])
+beaten_lines = Array[String](["« Mrrr. » (Il fait tomber un verre, sans te quitter des yeux.)"])
+winning_lines = Array[String](["« Miaou. » (Il s'assoit sur tes cartes. C'est fini.)"])
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4")])

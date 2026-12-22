@@ -71,4 +71,6 @@ script = ExtResource("1_plan")
 opponent_name = "Le homard"
 look = &"lobster"
 opening_lines = Array[String](["« On m'avait promis la mer. On m'a donné un bac. »"])
+beaten_lines = Array[String](["« Je pars. De côté, mais je pars. »"])
+winning_lines = Array[String](["« Pour une fois, c'est moi qui pince. »"])
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8")])

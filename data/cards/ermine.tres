@@ -16,4 +16,5 @@ is_permanent = true
 art = ExtResource("9_art")
 sacrifice_lines = Array[String](["Ah. Me sacrifier, moi. Pour LUI. Tu as vu sa tête ?", "Très bien. Je meurs. Mais je te juge pendant toute la durée.", "C'est noté. Je reviens au prochain combat, avec une liste.", "Tu avais des Ordures en main. Je dis ça, je ne dis rien.", "Une fourrure pareille, gâchée par quelqu'un qui joue comme ça."])
 upgrade_lines = Array[String](["Améliorer la perfection. Quelle audace. Continue.", "Doucement avec le marteau. J'ai une valeur sentimentale. Surtout pour moi.", "Enfin un choix intelligent. Je l'encadrerai, vu la rareté."])
+farewell_lines = Array[String](["Regarde-les partir. Et dis-toi que c'est moi qui reste.", "Je ne pleure pas. C'est la poussière. Il y en a énormément, ici.", "Ils comptaient sur toi. Moi, jamais : je suis prudente."])
 strange_art = ExtResource("11_strange")

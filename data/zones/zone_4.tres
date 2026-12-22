@@ -16,6 +16,7 @@
 [ext_resource type="Resource" path="res://data/cards/ice_cube.tres" id="ice_cube"]
 [ext_resource type="Resource" path="res://data/cards/expired_yogurt.tres" id="expired_yogurt"]
 [ext_resource type="Resource" path="res://data/cards/sardine_tin.tres" id="sardine_tin"]
+[ext_resource type="Resource" path="res://data/cards/plush_claw.tres" id="plush_claw"]
 [ext_resource type="Resource" path="res://data/cards/leg_of_lamb.tres" id="leg_of_lamb"]
 [ext_resource type="Resource" path="res://data/cards/golden_trash.tres" id="golden_trash"]
 [ext_resource type="Resource" path="res://data/cards/popsicle.tres" id="popsicle"]
@@ -36,7 +37,7 @@ currency_name = "dents"
 currency_icon = ExtResource("5_tooth")
 encounters = Array[ExtResource("2_plan")]([ExtResource("zone4_egg"), ExtResource("zone4_lobster"), ExtResource("zone4_chicken"), ExtResource("zone4_chicken_and_egg"), ExtResource("zone4_lobster_again")])
 boss = ExtResource("zone4_snowman")
-merchant_cards = Array[ExtResource("3_card")]([ExtResource("frozen_peas"), ExtResource("lost_mitten"), ExtResource("ice_cube"), ExtResource("expired_yogurt"), ExtResource("sardine_tin"), ExtResource("leg_of_lamb")])
+merchant_cards = Array[ExtResource("3_card")]([ExtResource("frozen_peas"), ExtResource("lost_mitten"), ExtResource("ice_cube"), ExtResource("expired_yogurt"), ExtResource("sardine_tin"), ExtResource("plush_claw"), ExtResource("leg_of_lamb")])
 items = Array[ExtResource("4_item")]([ExtResource("scissors"), ExtResource("trash_bag"), ExtResource("big_candy")])
 shop_line = "Un manchot en tablier tape sur sa caisse : « Fermez la porte, vous faites entrer le chaud ! »"
 golden_trash_card = ExtResource("golden_trash")

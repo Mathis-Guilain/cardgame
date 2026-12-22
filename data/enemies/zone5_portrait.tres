@@ -69,4 +69,6 @@ script = ExtResource("1_plan")
 opponent_name = "Le portrait"
 look = &"framed_portrait"
 opening_lines = Array[String](["« Ne bouge plus. C'est comme ça que ça commence. »"])
+beaten_lines = Array[String](["« Raté. On la refera. J'ai le temps. »"])
+winning_lines = Array[String](["« Voilà. Ne change plus rien. »"])
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8")])

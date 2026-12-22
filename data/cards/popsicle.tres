@@ -18,5 +18,6 @@ sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_sigil")])
 strange_name = "Bâton rongé"
 sacrifice_lines = Array[String](["Oh non. Oh non. Bon. Pardon d'avance pour la flaque.", "C'est normal. J'aurais fondu de toute façon.", "Je peux fermer les yeux ? Je ferme les yeux."])
 upgrade_lines = Array[String](["C'est pour moi ? Il doit y avoir une erreur.", "Attention, tes mains sont chaudes ! Pardon. Merci. Pardon.", "Je me sens plus solide. C'est nouveau. Ça fait peur."])
+farewell_lines = Array[String](["C'est ma faute. Je ne sais pas comment, mais c'est ma faute.", "Il fait noir, là-dessous ? Bon. Au moins, il fera frais.", "Pardon pour la flaque. Il y a toujours une flaque."])
 art = ExtResource("9_art")
 strange_art = ExtResource("11_strange")

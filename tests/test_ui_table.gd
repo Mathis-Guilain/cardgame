@@ -96,7 +96,7 @@ func test_whole_zone_through_table_with_a_purchase() -> void:
 	table.run.money = 20
 	var count: int = table.run.zone.encounters.size()
 	for i: int in count:
-		check(table._opponent_label.text.begins_with("Combat %d/%d" % [i + 1, count]), "titre du combat %d" % (i + 1))
+		check(table._encounter_title().begins_with("Combat %d/%d" % [i + 1, count]), "titre du combat %d" % (i + 1))
 		force_end(table, true)
 		check(table._paths.visible, "choix d'événement après le combat %d" % (i + 1))
 		if i == 0:
@@ -111,7 +111,7 @@ func test_whole_zone_through_table_with_a_purchase() -> void:
 		else:
 			table._demo_skip_event()
 		check_eq(table.combat.phase, Combat.Phase.DRAW, "le combat suivant commence")
-	check(table._opponent_label.text.begins_with("Mini-boss"), "puis le mini-boss")
+	check(table._encounter_title().begins_with("Mini-boss"), "puis le mini-boss")
 	force_end(table, true)
 	var dialogue: DialoguePanel = table._dialogue
 	check(dialogue.visible, "l'hermine prend la parole")
@@ -666,16 +666,15 @@ func test_altar_sigil_plates_and_right_click() -> void:
 	table.queue_free()
 
 
-func test_tab_shows_the_journal() -> void:
+func test_no_text_during_a_normal_turn() -> void:
 	var table := open_table()
-	check(not table._journal_panel.visible, "journal caché au départ")
-	var key := InputEventKey.new()
-	key.keycode = KEY_TAB
-	key.pressed = true
-	table._input(key)
-	check(table._journal_panel.visible, "Tab le montre")
-	table._input(key)
-	check(not table._journal_panel.visible, "Tab le cache")
+	table._refresh_hud()
+	check_eq(table._subtitle_label.text, "", "rien d'écrit avant de piocher")
+	table._on_draw_pressed()
+	check_eq(table._subtitle_label.text, "", "ni après")
+	table.input.message = "Impossible de poser cette carte ici."
+	table._refresh_hud()
+	check_eq(table._subtitle_label.text, table.input.message, "seulement quand une action est refusée")
 	table.queue_free()
 
 
@@ -1597,7 +1596,7 @@ func test_attic_shows_the_echo() -> void:
 			check_eq(table._echoes[lane].visible, table.combat.is_echoing(lane), "les ondes sont sur le bon couloir")
 			shown += int(table._echoes[lane].visible)
 		check_eq(shown, 1, "un couloir par tour")
-		check(table._hint().contains("résonne"), "le conseil l'explique")
+		check_eq(table._help().contains("résonne"), turn == 0, "expliqué une seule fois, au premier tour")
 		table._on_draw_pressed()
 		table._on_end_turn_pressed()
 	table.run.encounter_index = table.run.zone.encounters.size()
@@ -1619,7 +1618,7 @@ func test_gnome_betrayal_is_played_from_start_to_end() -> void:
 			table._dialogue.advance()
 		check(table.run.on_betrayal and table.combat.phase == Combat.Phase.DRAW, "puis elle se bat")
 		check_eq(table._figure.look, &"gnome", "elle est assise en face")
-		check_eq(table._opponent_label.text, "La Naine de jardin", "ce n'est pas un combat de la zone")
+		check_eq(table._encounter_title(), "La Naine de jardin", "ce n'est pas un combat de la zone")
 		force_end(table, won)
 		check_eq(table.run.stage, ZoneRun.Stage.FAREWELL, "gagné ou perdu : les adieux")
 		while table._dialogue.visible:
@@ -1698,7 +1697,7 @@ func test_disc_turns_the_cards_on_the_table() -> void:
 	table._run_queue()
 	table._on_draw_pressed()
 	table._on_end_turn_pressed()
-	check(table._disc.warning and table._hint().contains("disque"), "un tour avant : les flèches et le conseil")
+	check(table._disc.warning and table._help().contains("disque"), "un tour avant : les flèches et le conseil")
 	check_nodes_match(table, "avant la rotation")
 	table._on_draw_pressed()
 	table._on_end_turn_pressed()
@@ -1725,7 +1724,7 @@ func test_sergeant_sacrifice_is_played_from_start_to_end() -> void:
 	beat_turntable(table)
 	check_eq(table.run.stage, ZoneRun.Stage.PROJECTION, "le vieux monsieur sort de l'écran")
 	check(table._figure.visible and table._figure.look == &"projection", "il est en face")
-	check_eq(table._opponent_label.text, "La projection", "ce n'est plus la platine")
+	check_eq(table._encounter_title(), "La projection", "ce n'est plus la platine")
 	var money: int = table.run.money
 	while table._dialogue.visible:
 		table._dialogue.advance()
@@ -1834,7 +1833,7 @@ func test_rule_wheel_follows_the_boss() -> void:
 	skip_dialogue(table)
 	table.run.encounter_index = 2
 	table._new_combat()
-	check_eq(table._opponent_label.text, "Boss final : Le vieux monsieur", "le titre")
+	check_eq(table._encounter_title(), "Boss final : Le vieux monsieur", "le titre")
 	check(table._wheel.visible and table._wheel.rule == 0 and table._wheel.turns == 3, "la roue montre les obstacles")
 	for rule: int in [1, 2, 3, 4]:
 		for i: int in 3:
@@ -1846,7 +1845,7 @@ func test_rule_wheel_follows_the_boss() -> void:
 			table._run_queue()
 			if i == 2:
 				check_eq(table._wheel.next_rule, rule, "la règle %d est annoncée" % rule)
-				check(table._hint().contains(RuleWheel.NAMES[rule]), "le conseil aussi")
+				check(table._help().contains(RuleWheel.NAMES[rule]), "le conseil aussi")
 			table._on_draw_pressed()
 			table._on_end_turn_pressed()
 		check_eq(table._wheel.rule, rule, "règle %d" % rule)
@@ -1960,3 +1959,95 @@ func test_credits_go_page_by_page() -> void:
 	credits.next()
 	check_eq(done.size(), 1, "puis le menu")
 	credits.queue_free()
+
+
+# --- Retours de la 8e partie ----------------------------------------------------------
+
+func test_table_changes_with_the_zone() -> void:
+	var table := open_table()
+	var zone: ZoneData = table.ZONE_1
+	var seen: Array[StringName] = []
+	while zone != null:
+		table._new_run(zone)
+		table._new_combat()
+		check_eq(table._table_place, zone.place_name(), "la table de « %s »" % zone.display_name)
+		check(table._table_top.get_child_count() > 4, "elle est bien construite")
+		check(not seen.has(table._table_place), "différente des autres")
+		seen.append(table._table_place)
+		zone = zone.next_zone
+	table.queue_free()
+
+
+func test_lamp_lights_up_without_moving_the_camera() -> void:
+	var table := open_table()
+	force_end(table, true)
+	check(table._lamps.is_lit(0), "la première lumière est allumée")
+	check(table._camera.transform.is_equal_approx(table._camera_home), "la caméra n'a pas bougé")
+	table.queue_free()
+
+
+func test_opponents_have_a_last_word() -> void:
+	var table := open_table()
+	var enemy: EnemyPlan = table.run.current_enemy()
+	table.combat.board.balance.add_player_damage(Balance.WIN_GAP)
+	table.combat._check_end()
+	table._run_queue()
+	var log: CombatLog = table.journal
+	table._on_continue_pressed()
+	check(enemy.beaten_lines.any(func(line: String) -> bool: return log.text().contains(line)), "le perdant dit une dernière phrase")
+	table.queue_free()
+
+
+func test_caught_card_changes_side_on_the_table() -> void:
+	var table := open_table()
+	var board: Board = table.combat.board
+	for lane: int in Board.LANE_COUNT:
+		board.remove_card(E, lane)
+	var foe := CardInstance.new(load("res://data/cards/goblin.tres") as CardData)
+	var claw := CardInstance.new(load("res://data/cards/plush_claw.tres") as CardData)
+	board.place_card(E, 2, foe)
+	board.place_card(P, 2, claw)
+	table._run_queue()
+	board.resolve_attacks(P)
+	board.resolve_attacks(P)
+	table._run_queue()
+	check(board.get_card(P, 2) == foe, "attrapée")
+	check(not table._nodes.has(claw), "la pince a disparu de la table")
+	check((table._nodes[foe] as Card3D).position.is_equal_approx(table._slot_pos(P, 2)), "la carte est posée dans notre camp")
+	table.queue_free()
+
+
+func test_upgraded_cards_shine_more_and_more() -> void:
+	var node := Card3D.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(node)
+	var data: CardData = (load("res://data/cards/goblin.tres") as CardData).duplicate()
+	node.show_card(CardInstance.new(data), P, false, data.attack)
+	check(not node._badge.visible and not node._foil.visible, "carte normale : ni étoile ni dorure")
+	for level: int in range(1, 7):
+		data.attack_bonus = level
+		node.show_card(CardInstance.new(data), P, false, data.attack)
+		check(node._badge.visible and node._foil.visible, "une étoile et des dorures")
+		check_eq(node._foil_material.get_shader_parameter("tier"), float(mini(level, Card3D.MAX_FOIL)), "de plus en plus riches")
+	node.queue_free()
+
+
+func test_defeat_has_its_own_music() -> void:
+	var table := open_table()
+	table._new_run(load("res://data/zones/zone_2.tres") as ZoneData)
+	table._new_combat()
+	check(not table._music.lost, "musique normale pendant le combat")
+	table.combat.board.balance.add_enemy_damage(Balance.WIN_GAP)
+	table.combat._check_end()
+	table._run_queue()
+	check(table._music.lost, "musique de défaite dès que c'est perdu")
+	check(table._music._defeat_player.stream != null, "le morceau existe")
+	table.queue_free()
+
+
+func test_only_characters_say_farewell() -> void:
+	for file: String in DirAccess.get_files_at("res://data/cards"):
+		if not file.ends_with(".tres"):
+			continue
+		var data := load("res://data/cards/" + file) as CardData
+		var speaks: bool = data.id in [&"ermine", &"sergeant_bolt", &"garden_gnome", &"popsicle", &"rag_doll", &"music_box"]
+		check_eq(not data.farewell_lines.is_empty(), speaks, "%s" % data.display_name)

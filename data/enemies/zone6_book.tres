@@ -69,4 +69,6 @@ script = ExtResource("1_plan")
 opponent_name = "Le livre d'images"
 look = &"picture_book"
 opening_lines = Array[String](["« Il était une fois toi. Tourne la page. »"])
+beaten_lines = Array[String](["« La page suivante est arrachée. »"])
+winning_lines = Array[String](["« Et il vécut là. Longtemps. »"])
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8")])

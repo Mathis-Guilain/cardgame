@@ -142,6 +142,14 @@ Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur dé
 - [x] Décor, porte blanche derrière le rideau du cinéma, balance, musique et voix.
 - [ ] Après test de Mathis : régler la difficulté du boss final, réécrire les dialogues et le générique.
 
+## Étape 6 duodecies — retours de la 8e partie
+
+- [x] Bug bloquant de la chambre froide (plafond devant la table), avec un test qui vérifie toutes les zones.
+- [x] Textes du haut et journal retirés, lumières discrètes, étoile et dorures, bourse, tables par zone, voiture.
+- [x] Phrases de fin, adieux des cartes, musique de défaite, animations du Fantôme et de l'Attrapeur.
+- [x] Sigil Attrapeur et Pince à peluches ; fin de la zone 3 plus dure.
+- [ ] Après test de Mathis : régler la zone 3 et la Pince à peluches, réécrire les phrases.
+
 ## Conseils
 
 - Si Claude Code te demande de choisir, réponds avec ce que dit GAME_DESIGN.md ; en cas de doute, demande-moi à moi (ou à lui de te poser la question).
