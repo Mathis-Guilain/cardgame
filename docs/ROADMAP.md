@@ -114,6 +114,12 @@ Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur dé
 - [x] Début plus doux, une musique par zone, une musique de boss.
 - [ ] Après test de Mathis : régler la difficulté et le volume des musiques.
 
+## Étape 6 octies — Zone 4, la chambre froide
+
+- [x] Givre annoncé, sigil **Éclosion**, 3 ennemis, 6 cartes de boutique, Esquimau trouillard, bonhomme de neige.
+- [x] Décor, porte givrée, balance, lumières, musique et voix de la zone.
+- [ ] Après test de Mathis : régler la difficulté de la zone 4, réécrire les dialogues.
+
 ## Conseils
 
 - Si Claude Code te demande de choisir, réponds avec ce que dit GAME_DESIGN.md ; en cas de doute, demande-moi à moi (ou à lui de te poser la question).

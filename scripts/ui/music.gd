@@ -14,9 +14,9 @@ extends Node
 const PATH: String = "res://audio/music/%s.%s"
 const INSTRUMENTS: Array[StringName] = [&"pan", &"chime", &"pizzicato", &"bassoon", &"harp", &"kazoo",
 	&"cans", &"flute", &"march", &"music_box", &"tuba", &"anvil", &"rubber", &"theremin", &"marimba"]
-const THEMES: Array[StringName] = [&"stand", &"garage", &"greenhouse", &"boss"]
+const THEMES: Array[StringName] = [&"stand", &"garage", &"greenhouse", &"cold_room", &"boss"]
 const LONG_TRACKS: Array[StringName] = [&"stand", &"stand_tune", &"garage", &"garage_tune",
-	&"greenhouse", &"greenhouse_tune", &"boss", &"boss_tune", &"dark"]
+	&"greenhouse", &"greenhouse_tune", &"cold_room", &"cold_room_tune", &"boss", &"boss_tune", &"dark"]
 const BUS: StringName = &"Music"
 const DEFAULT_VOLUME: float = 0.6
 ## Temps pour qu'une piste apparaisse ou disparaisse, en secondes.

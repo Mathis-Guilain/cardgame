@@ -42,6 +42,8 @@ signal card_frozen(side: int, lane: int, card: CardInstance)
 signal card_died(side: int, lane: int, card: CardInstance)
 ## Une carte vient d'être créée pendant le combat (juste après son `card_placed`).
 signal card_summoned(side: int, lane: int, card: CardInstance)
+## L'œuf `egg` vient d'éclore (juste avant que `chick` prenne sa place).
+signal card_hatched(side: int, lane: int, egg: CardInstance, chick: CardInstance)
 signal card_revived(side: int, lane: int, card: CardInstance)
 signal direct_damage(side: int, lane: int, amount: int)
 
@@ -117,6 +119,17 @@ func summon_card(side: int, lane: int, card: CardInstance) -> bool:
 		for sigil: Sigil in ally.sigils:
 			sigil.on_ally_summoned(self, ally, side, ally_lane, card)
 	return true
+
+
+## Éclosion : la carte disparaît (sans mourir) et une carte neuve, invoquée, la remplace.
+func hatch_card(side: int, lane: int, data: CardData) -> void:
+	var egg: CardInstance = get_card(side, lane)
+	if egg == null or data == null:
+		return
+	var chick := CardInstance.new(data)
+	_lanes[side][lane] = null
+	card_hatched.emit(side, lane, egg, chick)
+	summon_card(side, lane, chick)
 
 
 ## Détruit la carte d'un couloir (objet Ciseaux) : elle meurt comme au combat.
@@ -220,6 +233,15 @@ func start_turn(side: int) -> void:
 			sigil.on_turn_start(self, card, side, lane_of(side, card))
 
 
+## Un nouveau tour commence : prévient les cartes des deux camps (Éclosion).
+func new_turn() -> void:
+	for side: int in [Side.PLAYER, Side.ENEMY]:
+		for card: CardInstance in cards_of(side):
+			for sigil: Sigil in card.sigils:
+				if lane_of(side, card) != -1:
+					sigil.on_new_turn(self, card, side, lane_of(side, card))
+
+
 ## Toutes les cartes posées par ce camp, de gauche à droite.
 func cards_of(side: int) -> Array[CardInstance]:
 	var result: Array[CardInstance] = []
@@ -259,6 +281,9 @@ func resolve_attacks(side: int) -> void:
 			continue  # morte pendant son attaque (Rancunier)
 		for sigil: Sigil in card.sigils:
 			sigil.after_attack(self, card, side, lane)
+	for card: CardInstance in cards_of(opponent(side)):
+		for sigil: Sigil in card.sigils:
+			sigil.on_survived_attacks(self, card, opponent(side), lane_of(opponent(side), card))
 
 
 ## Attaque effective de la carte du couloir `lane` : la sienne + les bonus de ses voisines

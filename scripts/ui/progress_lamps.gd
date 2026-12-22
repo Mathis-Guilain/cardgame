@@ -2,7 +2,8 @@ class_name ProgressLamps
 extends Node3D
 ## L'avancée dans la zone : une lumière par combat, incrustée dans la table et assortie au
 ## décor. Stand : ampoules de fête foraine ; garage : voyants vissés sur une plaque ;
-## serre : champignons qui poussent sur une racine et s'allument. Affichage seulement.
+## serre : champignons qui poussent sur une racine et s'allument ; chambre froide : glaçons
+## pris dans le givre. Affichage seulement.
 
 const SPACING: float = 0.45
 
@@ -34,6 +35,7 @@ func build(place: StringName, amount: int) -> void:
 	match place:
 		&"stand": _fair(amount, length)
 		&"greenhouse": _mushrooms(amount)
+		&"cold_room": _ice_cubes(amount, length)
 		_: _pilot_lights(amount, length)
 	_lit.resize(amount)
 	for i: int in amount:
@@ -45,7 +47,7 @@ func set_lit(index: int, lit: bool) -> void:
 		return
 	_lit[index] = lit
 	var look: StandardMaterial3D = _looks[index]
-	look.albedo_color = _colors[index] if lit else _colors[index].darkened(0.72)
+	look.albedo_color = _colors[index] if lit else _colors[index].darkened(0.5 if _place == &"cold_room" else 0.72)
 	look.emission = _colors[index] if lit else Color.BLACK
 	look.emission_energy_multiplier = 1.7 if lit else 0.0
 
@@ -119,3 +121,18 @@ func _mushrooms(amount: int) -> void:
 		Props.ball(self, 0.078, to + Vector3(0, 0.09, 0), cap, Vector3(1, 0.68, 1))
 		for k: int in 3:
 			Props.ball(self, 0.014, to + Vector3(0.045 * cos(k * 2.1), 0.128, 0.045 * sin(k * 2.1)), Props.plain(Color(0.98, 0.96, 0.88)), Vector3(1, 0.5, 1))
+
+
+## Une traînée de givre sur la table, et des glaçons qui s'allument.
+func _ice_cubes(amount: int, length: float) -> void:
+	var frost: Material = Props.plain(Color(0.88, 0.95, 1.0), 0.5)
+	Props.ball(self, 0.12, Vector3.ZERO, frost, Vector3(length * 4.4, 0.06, 0.95)).set_meta(&"no_ink", true)
+	for i: int in 9:
+		Props.ball(self, 0.06, Vector3(lerpf(-0.5, 0.5, i / 8.0) * length, 0.003, 0.09 * sin(i * 2.3)), frost, Vector3(1.8, 0.2, 1.0))
+	for i: int in amount:
+		var cube := Node3D.new()
+		cube.position = Vector3(_x(i, amount), 0.052, 0)
+		cube.rotation = Vector3(0.12 * sin(i * 2.0), 0.5 + i, 0.14 * cos(i * 3.0))
+		add_child(cube)
+		Props.box(cube, Vector3(0.115, 0.095, 0.115), Vector3.ZERO, _bulb([Color(0.45, 0.85, 1.0), Color(0.72, 0.78, 1.0)][i % 2]))
+		Props.ball(cube, 0.045, Vector3(0.01, 0.048, 0), frost, Vector3(1.2, 0.3, 1.0))

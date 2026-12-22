@@ -77,6 +77,23 @@ func arrive(new_look: StringName) -> void:
 		_build_mole()
 	elif look == &"giant_plant":
 		_build_plant()
+	elif look == &"frozen_chicken":
+		_build_chicken(_body)
+	elif look == &"lobster":
+		_build_lobster()
+	elif look == &"egg":
+		_build_egg(_body)
+	elif look == &"chicken_and_egg":
+		_build_chicken(_body)
+		var egg := Node3D.new()
+		egg.scale = Vector3.ONE * 0.4
+		egg.position = Vector3(0.98, 0.1, 0.45)
+		_body.add_child(egg)
+		var jaw: Node3D = _jaw
+		_build_egg(egg)
+		_jaw = jaw
+	elif look == &"snowman":
+		_build_snowman()
 	Props.ink(_body, INK)
 	visible = _body.get_child_count() > 0
 	if instant or not visible:
@@ -643,6 +660,167 @@ func _build_plant() -> void:
 		_ball(_body, last + Vector3(0, 0.05, 0.05), Vector3.ONE * 0.12, Color(0.5, 0.66, 0.3))
 		_flat(_ball(_body, last + Vector3(0, 0.08, 0.13), Vector3(0.075, 0.075, 0.05), CREAM))
 		_flat(_ball(_body, last + Vector3(0, 0.08, 0.17), Vector3(0.03, 0.05, 0.02), DARK))
+
+
+# --- Les oubliés de la chambre froide -------------------------------------------------
+
+## Plumé, givré, l'étiquette de la promotion encore sur l'aile.
+func _build_chicken(parent: Node3D) -> void:
+	var skin := Color(0.95, 0.8, 0.67)
+	var dark: Color = skin.darkened(0.14)
+	var snow := Color(0.94, 0.98, 1.0)
+	var head := Vector3(0, 1.36, 0.14)
+	_lathe(parent, Vector3(0, 0, -0.05), [Vector2(0.5, -0.5), Vector2(0.68, 0.05), Vector2(0.7, 0.35), Vector2(0.52, 0.7), Vector2(0.27, 0.95), Vector2(0.2, 1.2)], 0.85, skin)
+	_ball(parent, head, Vector3(0.33, 0.35, 0.32), skin)
+	for i: int in 14:  # la chair de poule
+		var angle: float = i * 2.4
+		_ball(parent, Vector3(0.42 * sin(angle), 0.18 + 0.045 * i, 0.4 + 0.1 * cos(angle) - 0.012 * i), Vector3.ONE * 0.022, dark)
+	for i: int in 3:  # la crête, molle
+		_ball(parent, head + Vector3(0.05 * i, 0.38 - 0.05 * i, 0.1 - 0.12 * i), Vector3(0.05, 0.12, 0.09), Color(0.78, 0.25, 0.24))
+	_eyes(parent, head + Vector3(0, 0.08, 0.24), 0.14, 0.105, Color(0.55, 0.4, 0.2), skin, 0.75)
+	var beak := Color(0.95, 0.65, 0.23)
+	_cone(parent, head + Vector3(0, -0.07, 0.42), 0.1, 0.26, beak).rotation.x = PI / 2.0
+	var jaw := Node3D.new()
+	parent.add_child(jaw)
+	_jaw = jaw
+	_cone(jaw, head + Vector3(0, -0.14, 0.38), 0.07, 0.18, beak.darkened(0.2)).rotation.x = PI / 2.0
+	for x: float in [-0.04, 0.04]:
+		_ball(jaw, head + Vector3(x, -0.25, 0.32), Vector3(0.04, 0.09, 0.04), Color(0.78, 0.25, 0.24))
+	for side: float in [-1.0, 1.0]:  # les ailes, coudes sur la table
+		_limb(parent, Vector3(side * 0.6, 0.55, 0.1), Vector3(side * 0.82, 0.16, 0.4), 0.12, skin)
+		_ball(parent, Vector3(side * 0.82, 0.16, 0.4), Vector3.ONE * 0.13, skin)
+		_limb(parent, Vector3(side * 0.82, 0.16, 0.4), Vector3(side * 0.4, 0.12, 0.72), 0.085, skin)
+		_ball(parent, Vector3(side * 0.36, 0.11, 0.74), Vector3(0.14, 0.08, 0.1), dark)
+	_ball(parent, head + Vector3(0, 0.27, -0.03), Vector3(0.26, 0.12, 0.24), snow)
+	for i: int in 5:  # des stalactites sous le menton et les coudes
+		_cone(parent, Vector3(-0.68 + 0.34 * i, 0.5 - 0.08 * (i % 2), 0.42 - 0.1 * absi(i - 2)), 0.028, 0.17, Color(0.7, 0.9, 1.0)).rotation.x = PI
+	var tag: MeshInstance3D = _box(parent, Vector3(-0.66, 0.68, 0.36), Vector3(0.36, 0.24, 0.02), Color(1.0, 0.87, 0.3))
+	tag.rotation = Vector3(-0.1, 0.15, 0.25)
+	for i: int in 2:
+		var line: MeshInstance3D = _flat(_box(parent, Vector3(-0.65, 0.71 - 0.07 * i, 0.375), Vector3(0.24 - 0.07 * i, 0.03, 0.01), Color(0.8, 0.2, 0.17)))
+		line.rotation = tag.rotation
+
+
+## Digne, les pinces attachées par des élastiques, une serviette autour du cou.
+func _build_lobster() -> void:
+	var red := Color(0.84, 0.27, 0.22)
+	var dark: Color = red.darkened(0.28)
+	var head := Vector3(0, 1.28, 0.1)
+	_lathe(_body, Vector3(0, 0, -0.05), [Vector2(0.42, -0.5), Vector2(0.5, 0.1), Vector2(0.52, 0.5), Vector2(0.47, 0.9), Vector2(0.42, 1.25), Vector2(0.3, 1.55), Vector2(0.08, 1.7)], 0.85, red)
+	for i: int in 4:  # les anneaux du ventre
+		_ring(_body, Vector3(0, 0.06 + 0.2 * i, -0.05), 0.42, 0.56, dark if i % 2 == 0 else red).scale = Vector3(1, 1, 0.88)
+	for side: float in [-1.0, 1.0]:
+		_limb(_body, head + Vector3(side * 0.15, 0.2, 0.22), head + Vector3(side * 0.24, 0.44, 0.32), 0.045, red)
+		var before: Vector3 = head + Vector3(side * 0.1, 0.32, 0.2)
+		for i: int in 7:  # les antennes
+			var t: float = (i + 1) / 7.0
+			var at: Vector3 = head + Vector3(side * (0.1 + 0.95 * t), 0.32 + 0.75 * sin(t * 2.3), 0.2 + 0.1 * t)
+			_limb(_body, before, at, 0.018 - 0.0015 * i, dark)
+			before = at
+		for i: int in 3:  # les petites pattes
+			_limb(_body, Vector3(side * 0.45, 0.62 - 0.17 * i, 0.12), Vector3(side * (0.72 - 0.05 * i), 0.4 - 0.13 * i, 0.38), 0.03, dark)
+		_limb(_body, Vector3(side * 0.44, 0.85, 0.08), Vector3(side * 0.92, 0.6, 0.2), 0.095, red)
+		_ball(_body, Vector3(side * 0.92, 0.6, 0.2), Vector3.ONE * 0.11, dark)
+		_limb(_body, Vector3(side * 0.92, 0.6, 0.2), Vector3(side * 0.82, 0.22, 0.55), 0.1, red)
+		# Une grosse pince posée sur la table, fermée par un élastique bleu.
+		var claw := Vector3(side * 0.72, 0.17, 0.76)
+		var top: MeshInstance3D = _ball(_body, claw + Vector3(side * 0.08, 0.02, 0.05), Vector3(0.19, 0.15, 0.32), red)
+		top.rotation.y = side * -0.25
+		var thumb: MeshInstance3D = _ball(_body, claw + Vector3(-side * 0.16, -0.02, 0.08), Vector3(0.1, 0.1, 0.24), red.lightened(0.08))
+		thumb.rotation.y = side * 0.22
+		for i: int in 3:
+			_ball(_body, claw + Vector3(-side * 0.07, 0.04, 0.08 + 0.09 * i), Vector3.ONE * 0.026, CREAM)
+		_ring(_body, claw + Vector3(-side * 0.02, 0.0, 0.1), 0.2, 0.25, Color(0.35, 0.62, 0.85)).rotation.x = PI / 2.0
+	_eyes(_body, head + Vector3(0, 0.48, 0.32), 0.24, 0.13, Color(0.2, 0.35, 0.5), red, 0.45)
+	_animal_brows(_body, head + Vector3(0, 0.66, 0.38), 0.24, dark.darkened(0.3), 0.25)
+	for side: float in [-1.0, 1.0]:  # une moustache très soignée
+		var whisker: MeshInstance3D = _ball(_body, head + Vector3(side * 0.13, 0.12, 0.4), Vector3(0.15, 0.04, 0.05), dark.darkened(0.35))
+		whisker.rotation.z = side * 0.3
+	_beak_mouth(_body, head + Vector3(0, 0.0, 0.42), 0.12, -1.0, dark.darkened(0.55))
+	var napkin := Color(0.97, 0.97, 0.94)
+	_ring(_body, Vector3(0, 0.98, -0.03), 0.38, 0.52, napkin).scale = Vector3(1, 1, 0.88)
+	for i: int in 3:
+		_ball(_body, Vector3((i - 1) * 0.14, 0.76 - 0.06 * (1 - absi(i - 1)), 0.42), Vector3(0.13, 0.22, 0.04), napkin)
+	_flat(_ball(_body, Vector3(0.09, 0.72, 0.465), Vector3(0.035, 0.03, 0.01), Color(0.95, 0.75, 0.3)))
+
+
+## Un œuf dans son coquetier, un petit bonnet de laine, une fêlure qui s'agrandit.
+func _build_egg(parent: Node3D) -> void:
+	var shell := Color(0.98, 0.92, 0.82)
+	var wool := Color(0.45, 0.62, 0.86)
+	var head := Vector3(0, 0.98, 0.1)
+	_lathe(parent, Vector3(0, -0.02, 0.05), [Vector2(0.42, 0.0), Vector2(0.18, 0.1), Vector2(0.2, 0.18), Vector2(0.56, 0.42), Vector2(0.62, 0.58)], 1.0, Color(0.55, 0.5, 0.64))
+	_ring(parent, Vector3(0, 0.56, 0.05), 0.56, 0.66, Color(0.68, 0.63, 0.77))
+	_lathe(parent, Vector3(0, 0, 0.05), [Vector2(0.3, 0.3), Vector2(0.56, 0.55), Vector2(0.62, 0.85), Vector2(0.56, 1.2), Vector2(0.4, 1.5), Vector2(0.2, 1.66), Vector2(0.02, 1.7)], 0.95, shell)
+	for spot: Vector3 in [Vector3(0.36, 0.78, 0.5), Vector3(-0.42, 0.95, 0.44), Vector3(0.3, 1.25, 0.46), Vector3(-0.2, 0.68, 0.6)]:
+		_flat(_ball(parent, spot, Vector3(0.05, 0.04, 0.02), Color(0.86, 0.72, 0.55)))
+	_eyes(parent, head + Vector3(0, 0.12, 0.47), 0.2, 0.14, Color(0.5, 0.4, 0.65), shell, 0.0)
+	_animal_brows(parent, head + Vector3(0, 0.34, 0.47), 0.2, Color(0.6, 0.47, 0.34), -0.3)
+	_beak_mouth(parent, head + Vector3(0, -0.14, 0.58), 0.07, -1.0, Color(0.5, 0.2, 0.2))
+	var crack: Array[Vector3] = [Vector3(0.52, 1.2, 0.27), Vector3(0.44, 1.08, 0.42), Vector3(0.52, 0.98, 0.36), Vector3(0.44, 0.86, 0.48), Vector3(0.5, 0.74, 0.4)]
+	for i: int in 4:
+		_flat(_limb(parent, crack[i], crack[i + 1], 0.011, DARK))
+	_ball(parent, Vector3(0, 1.55, 0.05), Vector3(0.43, 0.3, 0.42), wool)
+	_ring(parent, Vector3(0, 1.45, 0.05), 0.34, 0.5, wool.lightened(0.25))
+	_ball(parent, Vector3(0.05, 1.9, 0.05), Vector3.ONE * 0.12, CREAM)
+
+
+## Le bonhomme de neige : immense, le chapeau trop petit, il lui manque un bouton.
+func _build_snowman() -> void:
+	var snow := Color(0.93, 0.96, 1.0)
+	var shade := Color(0.78, 0.86, 0.95)
+	var coal := Color(0.09, 0.09, 0.12)
+	var bark := Color(0.35, 0.24, 0.17)
+	var head := Vector3(0, 1.78, 0.02)
+	_ball(_body, Vector3(0, -0.15, -0.3), Vector3(1.25, 0.95, 1.0), shade)
+	_ball(_body, Vector3(0, 0.82, -0.2), Vector3(0.88, 0.75, 0.74), snow)
+	_ball(_body, head, Vector3(0.58, 0.55, 0.52), snow)
+	for i: int in 9:  # la neige mal tassée
+		var angle: float = i * 2.1
+		_ball(_body, Vector3(0.75 * cos(angle), 0.75 + 0.45 * sin(angle), 0.18 + 0.05 * (i % 3)), Vector3(0.16, 0.1, 0.12), snow.darkened(0.04 * (i % 2)))
+	# Des yeux de charbon, avec quelque chose qui brille tout au fond.
+	for side: float in [-1.0, 1.0]:
+		_ball(_body, head + Vector3(side * 0.21, 0.12, 0.44), Vector3(0.125, 0.14, 0.09), coal)
+		var spark: MeshInstance3D = _flat(_ball(_body, head + Vector3(side * 0.2, 0.12, 0.53), Vector3(0.035, 0.035, 0.015), Color(0.55, 0.9, 1.0)))
+		var glow := spark.mesh.surface_get_material(0) as StandardMaterial3D
+		glow.emission_enabled = true
+		glow.emission = Color(0.45, 0.85, 1.0)
+		glow.emission_energy_multiplier = 2.2
+		_limb(_body, head + Vector3(side * 0.08, 0.27, 0.47), head + Vector3(side * 0.38, 0.38, 0.36), 0.03, bark)
+		var lid: MeshInstance3D = _ball(_body, head + Vector3(side * 0.21, 0.12, 0.47), Vector3(0.14, 0.155, 0.1), snow)
+		lid.visible = false
+		_lids.append(lid)
+	var nose: MeshInstance3D = _cone(_body, head + Vector3(0.03, -0.03, 0.75), 0.095, 0.55, Color(0.93, 0.5, 0.17))
+	nose.rotation = Vector3(PI / 2.0 + 0.08, 0, 0)
+	for i: int in 3:
+		_ring(_body, head + Vector3(0.03, -0.03, 0.58 + 0.09 * i), 0.075 - 0.015 * i, 0.09 - 0.015 * i, Color(0.78, 0.38, 0.12)).rotation.x = PI / 2.0
+	_jaw = Node3D.new()
+	_body.add_child(_jaw)
+	for i: int in 9:  # un sourire de cailloux, trop large
+		var t: float = (i - 4) / 4.0
+		_ball(_jaw, head + Vector3(t * 0.4, -0.27 + 0.2 * t * t, 0.475 - 0.16 * t * t), Vector3(0.042, 0.046, 0.035), coal)
+	var scarf := Color(0.72, 0.17, 0.2)
+	_ring(_body, Vector3(0, 1.33, -0.08), 0.4, 0.66, scarf).scale = Vector3(1, 1.1, 0.95)
+	for i: int in 4:
+		var stripe: MeshInstance3D = _box(_body, Vector3(-0.38 - 0.02 * i, 1.12 - 0.17 * i, 0.5 + 0.02 * i), Vector3(0.24, 0.17, 0.06), scarf if i % 2 == 0 else CREAM)
+		stripe.rotation = Vector3(-0.12, -0.2, -0.1)
+	for y: float in [1.02, 0.52]:  # le bouton du milieu est tombé
+		_ball(_body, Vector3(0, y, 0.5 if y > 0.9 else 0.47), Vector3(0.075, 0.075, 0.05), coal)
+	_flat(_ball(_body, Vector3(0, 0.77, 0.535), Vector3(0.05, 0.05, 0.02), shade))
+	_ball(_body, Vector3(0.3, 0.05, 0.86), Vector3(0.08, 0.035, 0.08), coal)  # il est là, sur la table
+	for side: float in [-1.0, 1.0]:  # des branches, avec de vrais doigts
+		var elbow := Vector3(side * 1.25, 0.72, 0.05)
+		var hand := Vector3(side * 0.92, 0.14, 0.72)
+		_limb(_body, Vector3(side * 0.72, 1.0, -0.1), elbow, 0.055, bark)
+		_ball(_body, elbow, Vector3.ONE * 0.06, bark)
+		_limb(_body, elbow, hand, 0.045, bark)
+		_limb(_body, elbow, elbow + Vector3(side * 0.2, 0.2, 0.02), 0.025, bark)
+		for i: int in 4:
+			_limb(_body, hand, hand + Vector3(side * (0.09 - 0.11 * i), -0.05, 0.2 - 0.02 * absi(i - 1)), 0.024, bark)
+	_cylinder(_body, head + Vector3(0.1, 0.47, -0.02), 0.44, 0.045, coal).rotation.z = -0.16
+	_cylinder(_body, head + Vector3(0.15, 0.7, -0.02), 0.28, 0.44, coal).rotation.z = -0.16
+	_cylinder(_body, head + Vector3(0.115, 0.55, -0.02), 0.29, 0.1, scarf).rotation.z = -0.16
+	_ball(_body, head + Vector3(0.19, 0.93, -0.02), Vector3(0.24, 0.06, 0.24), snow)
 
 
 func _animal_brows(parent: Node3D, center: Vector3, gap: float, color: Color, tilt: float) -> void:

@@ -91,6 +91,11 @@ static func sparkle(parent: Node3D, at: Vector3, color: Color) -> void:
 	_burst(parent, at + Vector3(0, 0.1, 0), 18, 1.5, 0.022, 0.7, -1.5, [color, color.lightened(0.4)], true)
 
 
+## Des éclats de coquille (Éclosion).
+static func shell(parent: Node3D, at: Vector3) -> void:
+	_burst(parent, at + Vector3(0, 0.1, 0), 22, 2.4, 0.075, 0.9, -6.0, [Color(0.98, 0.93, 0.83), Color(0.9, 0.8, 0.64)], false)
+
+
 static func _burst(parent: Node3D, at: Vector3, amount: int, speed: float, size: float, life: float, gravity: float, colors: Array, glow: bool) -> void:
 	var bits := CPUParticles3D.new()
 	bits.one_shot = true

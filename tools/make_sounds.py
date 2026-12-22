@@ -129,6 +129,8 @@ def make_sfx():
         "attack_up": (mix((tone(75, 0.32, 3, end=190, wave_shape="saw"), 0, 0.7), (wood(262), 0.24, 0.6)), 0.5),
         "summon": (mix((tone(98, 0.3, 4, end=233, wave_shape="soft"), 0, 0.8), (wood(196), 0.24, 0.9), (crumple(0.15), 0.2, 0.3)), 0.55),
         "freeze": (mix(*[(tone(f, 0.35, 11), 0.05 * i, 0.5) for i, f in enumerate([523, 659, 784, 587])]), 0.35),
+        "frost": (mix(*[(tone(f, 0.3, 12), 0.07 * i, 0.4) for i, f in enumerate([392, 494, 440, 587])], (noise(0.45, 900, 2800, 5, attack=0.2), 0, 0.35)), 0.3),
+        "hatch": (mix((wood(330, 0.08, 50), 0, 0.7), (wood(294, 0.08, 50), 0.16, 0.8), (crumple(0.3), 0.3, 0.9), (syllable(350, 0.16, "i", bend=0.8), 0.46, 0.7)), 0.5),
         "move": (swell(noise(0.22, 100, 700, 0)), 0.5),
         "spite": (mix((noise(0.3, 400, 1200, 4, end_high=3200, attack=0.12), 0, 0.7), (tone(98, 0.4, 5, end=185, wave_shape="saw"), 0, 0.5), (metal(262, 0.2, 18), 0.26, 0.5)), 0.55),
         "sacrifice": (mix((noise(0.28, 300, 900, 5, end_high=2400), 0, 0.8), (tone(165, 0.35, 7, end=65), 0.05, 0.7)), 0.55),
@@ -259,6 +261,12 @@ def voices():
         "hedgehog_and_bird": person(190, 0.1, ["i", "e", "a"], growl=0.5, breath=0.3, mumble=1600) + [chirp(330, 0.26)],
         "giant_plant": [creeper(52, 0.6), creeper(44, 0.75), creeper(61, 0.5)],
         "garden_gnome": person(200, 0.12, ["e", "a", "ou", "e"], throat=1.1, mumble=1600, bend=0.7),
+        "frozen_chicken": person(118, 0.2, ["o", "eu", "a", "o"], throat=0.95, growl=0.15, breath=0.2, mumble=1100, bend=-0.6),
+        "lobster": person(138, 0.18, ["a", "o", "e", "ou"], throat=0.9, growl=0.2, mumble=1300, bend=0.5),
+        "egg": person(215, 0.14, ["ou", "o", "eu", "ou"], throat=1.2, mumble=1000, bend=1.0),
+        "chicken_and_egg": person(118, 0.17, ["o", "eu", "a"], throat=0.95, growl=0.15, breath=0.2, mumble=1100) + [syllable(215, 0.14, "ou", throat=1.2, mumble=1000)],
+        "snowman": person(56, 0.42, ["ou", "o", "ou", "eu"], throat=0.8, growl=0.35, breath=0.45, mumble=650, bend=-0.6),
+        "popsicle": person(210, 0.1, ["i", "e", "i", "a"], throat=1.15, breath=0.12, mumble=1700, bend=1.6),
         "car": [engine(34, 0.55), engine(42, 0.4), engine(29, 0.7)],
     }
 

@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="ZoneData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/zone_data.gd" id="1_zone"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_plan.gd" id="2_plan"]
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="3_card"]
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="4_item"]
+[ext_resource type="Texture2D" path="res://art/icons/tooth.svg" id="5_tooth"]
+[ext_resource type="Resource" path="res://data/enemies/zone4_egg.tres" id="zone4_egg"]
+[ext_resource type="Resource" path="res://data/enemies/zone4_lobster.tres" id="zone4_lobster"]
+[ext_resource type="Resource" path="res://data/enemies/zone4_chicken.tres" id="zone4_chicken"]
+[ext_resource type="Resource" path="res://data/enemies/zone4_chicken_and_egg.tres" id="zone4_chicken_and_egg"]
+[ext_resource type="Resource" path="res://data/enemies/zone4_lobster_again.tres" id="zone4_lobster_again"]
+[ext_resource type="Resource" path="res://data/enemies/zone4_snowman.tres" id="zone4_snowman"]
+[ext_resource type="Resource" path="res://data/cards/frozen_peas.tres" id="frozen_peas"]
+[ext_resource type="Resource" path="res://data/cards/lost_mitten.tres" id="lost_mitten"]
+[ext_resource type="Resource" path="res://data/cards/ice_cube.tres" id="ice_cube"]
+[ext_resource type="Resource" path="res://data/cards/expired_yogurt.tres" id="expired_yogurt"]
+[ext_resource type="Resource" path="res://data/cards/sardine_tin.tres" id="sardine_tin"]
+[ext_resource type="Resource" path="res://data/cards/leg_of_lamb.tres" id="leg_of_lamb"]
+[ext_resource type="Resource" path="res://data/cards/golden_trash.tres" id="golden_trash"]
+[ext_resource type="Resource" path="res://data/cards/popsicle.tres" id="popsicle"]
+[ext_resource type="Resource" path="res://data/cards/frozen_chicken.tres" id="frozen_chicken"]
+[ext_resource type="Resource" path="res://data/cards/lobster.tres" id="lobster"]
+[ext_resource type="Resource" path="res://data/cards/egg.tres" id="egg"]
+[ext_resource type="Resource" path="res://data/items/scissors.tres" id="scissors"]
+[ext_resource type="Resource" path="res://data/items/trash_bag.tres" id="trash_bag"]
+[ext_resource type="Resource" path="res://data/items/big_candy.tres" id="big_candy"]
+[ext_resource type="Resource" path="res://data/dialogues/popsicle_meeting.tres" id="meeting"]
+[ext_resource type="Resource" path="res://data/dialogues/popsicle_return.tres" id="return"]
+
+[resource]
+script = ExtResource("1_zone")
+display_name = "La chambre froide"
+currency_name = "dents"
+currency_icon = ExtResource("5_tooth")
+encounters = Array[ExtResource("2_plan")]([ExtResource("zone4_egg"), ExtResource("zone4_lobster"), ExtResource("zone4_chicken"), ExtResource("zone4_chicken_and_egg"), ExtResource("zone4_lobster_again")])
+boss = ExtResource("zone4_snowman")
+merchant_cards = Array[ExtResource("3_card")]([ExtResource("frozen_peas"), ExtResource("lost_mitten"), ExtResource("ice_cube"), ExtResource("expired_yogurt"), ExtResource("sardine_tin"), ExtResource("leg_of_lamb")])
+items = Array[ExtResource("4_item")]([ExtResource("scissors"), ExtResource("trash_bag"), ExtResource("big_candy")])
+shop_line = "Un manchot en tablier tape sur sa caisse : « Fermez la porte, vous faites entrer le chaud ! »"
+golden_trash_card = ExtResource("golden_trash")
+defeat_resets_zone = true
+ally_notice = "L'esquimau trouillard rejoint ton deck."
+ally_card = ExtResource("popsicle")
+ally_dialogue = ExtResource("meeting")
+ally_return_dialogue = ExtResource("return")
+boss_choice_cards = Array[ExtResource("3_card")]([ExtResource("frozen_chicken"), ExtResource("lobster"), ExtResource("egg")])
+frost_cells = 1
+darkness = 0.7
+place = &"cold_room"
+intro_text = "La porte est lourde, et la poignée colle aux doigts.
+
+Il fait si froid que ta respiration reste en l'air.
+Quelque chose ronronne. C'est le moteur. Tu espères que c'est le moteur."

@@ -147,6 +147,8 @@ var _look_tween: Tween
 var _look_button: Button
 ## Terre fertile (zone 3) : la terre et les pousses de chaque case, { camp : [Node3D] }.
 var _soils: Dictionary = { P: [] as Array[Node3D], E: [] as Array[Node3D] }
+## Givre (zone 4) : les cristaux de chaque case, { camp : [Node3D] }.
+var _frosts: Dictionary = { P: [] as Array[Node3D], E: [] as Array[Node3D] }
 
 var run: ZoneRun
 var combat: Combat
@@ -438,6 +440,15 @@ func _ready() -> void:
 		_new_run(third, run.deck, 8, ZONE_1.next_zone.boss_choice_cards.slice(0, 2))
 		if args.has("--demo-plant"):
 			run.encounter_index = third.encounters.size()
+		instant = false
+		_new_combat()
+	elif args.has("--demo-zone4") or args.has("--demo-snowman"):
+		# La chambre froide : premier combat, ou le bonhomme de neige.
+		var third: ZoneData = ZONE_1.next_zone.next_zone
+		run.deck.append_array([ZONE_1.reward_card, ZONE_1.next_zone.ally_card, third.ally_card])
+		_new_run(third.next_zone, run.deck, 10, third.boss_choice_cards.slice(0, 2))
+		if args.has("--demo-snowman"):
+			run.encounter_index = run.zone.encounters.size()
 		instant = false
 		_new_combat()
 	elif args.has("--demo-ally") or args.has("--demo-choice"):
@@ -782,6 +793,9 @@ func _new_combat() -> void:
 	_arrow.point_to(P)
 	_figure.arrive(run.current_enemy().look)
 	var started: Combat = combat
+	for side: int in [P, E]:
+		for frost: Node3D in _frosts[side]:
+			frost.visible = false
 	combat.start()
 	_show_soils()
 	_refresh_music()
@@ -1089,8 +1103,8 @@ func _show_zone_done() -> void:
 	if run.zone.reward_card != null and run.zone.reward_notice != "":
 		texts.append(run.zone.reward_notice)
 	if run.zone.next_zone == null:
-		texts.append("Au fond, il y a une autre porte. Il fait froid derrière.")
-		texts.append("Elle n'est pas encore construite : la suite arrive bientôt !")
+		texts.append("Au plafond, une trappe s'ouvre. Une échelle descend toute seule.")
+		texts.append("Le grenier n'est pas encore construit : la suite arrive bientôt !")
 	_announce(texts, _leave_zone)
 
 
@@ -2167,6 +2181,9 @@ func _connect_engine_signals() -> void:
 	board.struck_back.connect(_on_struck_back)
 	board.card_grown.connect(_on_card_grown)
 	board.card_frozen.connect(_on_card_frozen)
+	board.card_hatched.connect(_on_card_hatched)
+	combat.frost_announced.connect(_on_frost_announced)
+	combat.frost_settled.connect(_on_frost_settled)
 	board.hidden_changed.connect(_on_hidden_changed)
 	board.heal_sent.connect(_on_heal_sent)
 	board.card_called.connect(_on_card_called)
@@ -2675,6 +2692,51 @@ func _on_card_frozen(_side: int, _lane: int, card: CardInstance) -> void:
 		return 0.3)
 
 
+## Givre : des cristaux poussent tout autour de la case. La carte qui y sera à la fin du
+## tour du joueur gèlera.
+func _on_frost_announced(side: int, lane: int) -> void:
+	_queue.append(func() -> float:
+		var frost: Node3D = _frosts[side][lane]
+		frost.visible = true
+		frost.scale = Vector3.ONE
+		if instant:
+			return 0.0
+		frost.scale = Vector3(1.0, 0.01, 1.0)
+		var grow: Tween = frost.create_tween()
+		grow.tween_property(frost, "scale", Vector3.ONE, Tempo.of(0.5)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_sfx(&"frost")
+		return 0.4)
+
+
+## Le givre prend : il disparaît, et passe sur la carte s'il y en a une (_on_card_frozen).
+func _on_frost_settled(side: int, lane: int, card: CardInstance) -> void:
+	_queue.append(func() -> float:
+		(_frosts[side][lane] as Node3D).visible = false
+		if card != null and not instant:
+			Effects.sparkle(self, _slot_pos(side, lane), Color(0.7, 0.92, 1.0))
+		return 0.0)
+
+
+## Éclosion : l'œuf tremble, la coquille vole en éclats, et la nouvelle carte est dessous.
+func _on_card_hatched(side: int, lane: int, egg: CardInstance, chick: CardInstance) -> void:
+	_queue.append(func() -> float:
+		var node: Card3D = _nodes.get(egg)
+		if node == null or instant:
+			return 0.0
+		node.shake(Color(1.0, 0.95, 0.7))
+		_sfx(&"hatch")
+		return 0.5)
+	_queue.append(func() -> float:
+		var node: Card3D = _nodes.get(egg)
+		if node != null:
+			_nodes.erase(egg)
+			node.queue_free()
+		_node_for(chick, side, _slot_pos(side, lane))
+		if not instant:
+			Effects.shell(self, _slot_pos(side, lane))
+		return 0.0)
+
+
 ## Planqué : la carte rentre dans son carton, ou en sort d'un bond.
 func _on_hidden_changed(_side: int, _lane: int, card: CardInstance, hidden: bool) -> void:
 	_queue.append(func() -> float:
@@ -2833,6 +2895,10 @@ func _sync() -> void:
 		var selected: bool = card == input.selected_card
 		node.set_highlight(COLOR_SELECTED if selected else Color.TRANSPARENT)
 		_move_if_needed(node, _hand_pos(i, hand.size(), selected))
+
+	for side: int in [P, E]:
+		for lane: int in Board.LANE_COUNT:
+			(_frosts[side][lane] as Node3D).visible = combat.is_frosted(side, lane) and combat.phase != Combat.Phase.ENDED
 
 	for card: CardInstance in _nodes.keys():
 		if not visible_cards.has(card):
@@ -3232,6 +3298,7 @@ func _make_slot(side: int, lane: int) -> MeshInstance3D:
 	add_child(slot)
 	var chalk: MeshInstance3D = Props.decal(slot, CHALK_CARD, plane.size, Vector3(0, 0.001, 0), Color(CHALK, CHALK_FAINT))
 	(_soils[side] as Array[Node3D]).append(_make_soil(slot, plane.size, side * 4 + lane))
+	(_frosts[side] as Array[Node3D]).append(_make_frost(slot, plane.size, side * 4 + lane))
 	if side == P:
 		_slot_chalks.append(chalk)
 	if side == P:
@@ -3274,6 +3341,29 @@ func _make_soil(slot: Node3D, size: Vector2, seed_value: int) -> Node3D:
 			var blade: MeshInstance3D = Props.ball(soil, 0.026, at + Vector3(turn * 0.02, tall, 0), young, Vector3(1.0, 0.25, 0.55))
 			blade.rotation = Vector3(0, i * 0.9, turn * 0.5)
 	return soil
+
+
+## Givre : une plaque blanche sous la case et des aiguilles de glace sur les bords.
+func _make_frost(slot: Node3D, size: Vector2, seed_value: int) -> Node3D:
+	var frost := Node3D.new()
+	frost.visible = false
+	slot.add_child(frost)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 90 + seed_value
+	Props.box(frost, Vector3(size.x + 0.05, 0.005, size.y + 0.05), Vector3(0, 0.0015, 0), Props.speckle(Color(0.62, 0.82, 0.94), Color(0.86, 0.95, 1.0), 6.0, 50.0))
+	var ice: Material = Props.plain(Color(0.68, 0.9, 1.0), 0.06)
+	var snow: Material = Props.plain(Color(0.94, 0.98, 1.0))
+	for i: int in 30:
+		var along: float = rng.randf_range(-0.5, 0.5)
+		var edge: float = (0.5 if i % 2 == 0 else -0.5) * rng.randf_range(0.94, 1.05)
+		var at := Vector3(along * size.x, 0.0, edge * size.y) if i % 4 < 2 else Vector3(edge * size.x, 0.0, along * size.y)
+		if i % 3 == 0:
+			Props.ball(frost, rng.randf_range(0.03, 0.05), at, snow, Vector3(1.5, 0.45, 1.2))
+			continue
+		var tall: float = rng.randf_range(0.06, 0.15)
+		var spike: MeshInstance3D = Props.tube(frost, 0.0, rng.randf_range(0.014, 0.026), tall, at + Vector3(0, tall * 0.42, 0), ice, 5)
+		spike.rotation = Vector3(at.z * 0.7, 0, -at.x * 1.1)
+	return frost
 
 
 func _make_pile(key: String, at: Vector3, look: StringName) -> void:

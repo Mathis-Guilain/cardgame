@@ -26,6 +26,11 @@ signal obstacle_announced(side: int, lane: int)
 ## `obstacle` est null si la case a déjà un obstacle : rien ne tombe.
 signal obstacle_falling(side: int, lane: int, obstacle: CardInstance)
 
+## Le givre apparaît sur une case : la carte qui s'y trouvera à la fin du tour du joueur gèlera.
+signal frost_announced(side: int, lane: int)
+## Le givre prend sur la case (`card` est null si elle est vide : il ne se passe rien).
+signal frost_settled(side: int, lane: int, card: CardInstance)
+
 enum Phase { NOT_STARTED, DRAW, PLAY, ENDED }
 enum Step { PLAYER_ATTACK, ENEMY_TURN }
 
@@ -54,6 +59,12 @@ var start_obstacle: CardData = null
 ## hasard au début du combat : { camp : [couloirs] }.
 var fertile_cells: int = 0
 var fertile_lanes: Dictionary = { P: [] as Array[int], E: [] as Array[int] }
+
+## Givre (zone 4) : nombre de cases givrées par tour, au hasard parmi les 8. Contre le
+## bonhomme de neige, c'est EnemyPlan.frost_per_side cases dans CHAQUE camp.
+var frost_cells: int = 0
+## Cases givrées ce tour-ci : [{ side, lane }].
+var frost: Array[Dictionary] = []
 
 ## Cartes que le joueur n'a pas gardées après le mini-boss précédent : l'ennemi les joue
 ## corrompues (EnemyPlacement.left_behind).
@@ -95,6 +106,7 @@ func start() -> void:
 	turn = 1
 	turn_started.emit(turn)
 	_update_falling_obstacle()
+	_announce_frost()
 	_set_phase(Phase.DRAW)
 
 
@@ -169,6 +181,7 @@ func use_item(item: ItemData, side: int = -1, lane: int = -1) -> bool:
 func end_turn() -> bool:
 	if phase != Phase.PLAY:
 		return false
+	_settle_frost()
 	# 2-3. Le joueur attaque, puis vérification.
 	step_started.emit(Step.PLAYER_ATTACK)
 	board.resolve_attacks(P)
@@ -182,10 +195,12 @@ func end_turn() -> bool:
 		return true
 	turn += 1
 	board.start_turn(P)
+	board.new_turn()
 	board.revive_pending()
 	_grow_cards()
 	turn_started.emit(turn)
 	_update_falling_obstacle()
+	_announce_frost()
 	_set_phase(Phase.DRAW)
 	return true
 
@@ -279,6 +294,40 @@ func _grow_cards() -> void:
 		var boss: bool = side == E and _enemy_plan.boss_growth > 0
 		for lane: int in fertile_lanes[side]:
 			board.grow_card(side, lane, _enemy_plan.boss_growth if boss else GROWTH, _enemy_plan.growth_cap if boss else GROWTH_CAP)
+
+
+func is_frosted(side: int, lane: int) -> bool:
+	return frost.has({ "side": side, "lane": lane })
+
+
+## Début d'un tour : tire les cases où le givre va prendre.
+func _announce_frost() -> void:
+	frost.clear()
+	if _enemy_plan.frost_per_side > 0:
+		for side: int in [P, E]:
+			_draw_frost(range(side * Board.LANE_COUNT, (side + 1) * Board.LANE_COUNT), _enemy_plan.frost_per_side)
+	else:
+		_draw_frost(range(2 * Board.LANE_COUNT), frost_cells)
+
+
+## Tire `count` cases différentes parmi `cells` (0 à 3 : le joueur, 4 à 7 : l'ennemi).
+func _draw_frost(cells: Array, count: int) -> void:
+	for i: int in mini(count, cells.size()):
+		var cell: int = cells.pop_at(board.rng.randi_range(0, cells.size() - 1))
+		@warning_ignore("integer_division")
+		var spot: Dictionary = { "side": cell / Board.LANE_COUNT, "lane": cell % Board.LANE_COUNT }
+		frost.append(spot)
+		frost_announced.emit(spot["side"], spot["lane"])
+
+
+## Fin du tour du joueur : les cartes posées sur le givre gèlent.
+func _settle_frost() -> void:
+	for spot: Dictionary in frost:
+		var side: int = spot["side"]
+		var lane: int = spot["lane"]
+		frost_settled.emit(side, lane, board.get_card(side, lane))
+		board.freeze_card(side, lane)
+	frost.clear()
 
 
 ## Pose un obstacle dans un couloir libre de `side`, au hasard. Renvoie le couloir,

@@ -52,6 +52,10 @@ func _init(combat: Combat) -> void:
 		add("%s pleurniche : %s arrive %s" % [caller.data.display_name, newcomer.data.display_name, "dans ta main" if side == Board.Side.PLAYER else "bientôt"]))
 	board.card_frozen.connect(func(_side: int, _lane: int, card: CardInstance) -> void:
 		add("%s est gelé(e)" % card.data.display_name))
+	combat.frost_announced.connect(func(side: int, lane: int) -> void:
+		add("Du givre apparaît… (%s, couloir %d)" % [side_name(side), lane + 1]))
+	board.card_hatched.connect(func(_side: int, _lane: int, egg: CardInstance, chick: CardInstance) -> void:
+		add("%s éclôt : voilà %s !" % [egg.data.display_name, chick.data.display_name]))
 	board.card_moved.connect(func(_side: int, _from: int, to_lane: int, card: CardInstance) -> void:
 		add("%s se déplace au couloir %d" % [card.data.display_name, to_lane + 1]))
 	board.card_revived.connect(func(_side: int, _lane: int, card: CardInstance) -> void:

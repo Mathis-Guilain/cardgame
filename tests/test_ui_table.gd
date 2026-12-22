@@ -1367,7 +1367,8 @@ func test_each_zone_and_the_bosses_have_their_own_music() -> void:
 		check_eq(music.theme, &"boss", "le boss a la sienne")
 		check_eq(music.wanted_volume(heard[-1]), 0.0, "et celle de la zone s'efface")
 		zone = zone.next_zone
-	check(heard.size() == 3 and heard[0] != heard[1] and heard[1] != heard[2], "une musique par zone")
+	for theme: StringName in heard:
+		check_eq(heard.count(theme), 1, "une musique par zone")
 	table.queue_free()
 
 
@@ -1489,4 +1490,55 @@ func test_every_zone_has_a_living_room() -> void:
 		table._room.life._process(0.5)
 		check_eq(table._lamps.count(), zone.encounters.size(), "%s : une lumière par combat" % zone.display_name)
 		zone = zone.next_zone
+	table.queue_free()
+
+
+# --- Zone 4 -----------------------------------------------------------------------
+
+func open_cold_room() -> Node3D:
+	var table := open_table()
+	table._opening = false
+	table._new_run((table.ZONE_1 as ZoneData).next_zone.next_zone.next_zone)
+	return table
+
+
+func test_cold_room_shows_the_frost() -> void:
+	var table := open_cold_room()
+	check_eq(table._room._place, &"cold_room", "on est dans la chambre froide")
+	check(table._candies.teeth, "la monnaie : toujours des dents")
+	for turn: int in 2:
+		check(table.combat.phase != Combat.Phase.ENDED, "le combat continue (tour %d)" % turn)
+		var shown: int = 0
+		for side: int in [P, E]:
+			for lane: int in Board.LANE_COUNT:
+				var frost: Node3D = table._frosts[side][lane]
+				check_eq(frost.visible, table.combat.is_frosted(side, lane), "le givre se voit là où il va prendre")
+				shown += int(frost.visible)
+		check_eq(shown, 1, "une case par tour")
+		table._on_draw_pressed()
+		table._on_end_turn_pressed()
+	table._new_run(table.ZONE_1)
+	for side: int in [P, E]:
+		for frost: Node3D in table._frosts[side]:
+			check(not frost.visible, "plus de givre ailleurs")
+	table.queue_free()
+
+
+func test_egg_hatches_on_the_table() -> void:
+	var table := open_cold_room()
+	var board: Board = table.combat.board
+	for lane: int in Board.LANE_COUNT:
+		board.remove_card(E, lane)
+	table._on_draw_pressed()
+	board.place_card(P, 3, CardInstance.new(load("res://data/cards/egg.tres") as CardData))
+	table._run_queue()
+	for lane: int in Board.LANE_COUNT:
+		board.remove_card(E, lane)
+	board.get_card(P, 3).max_health = 99
+	board.get_card(P, 3).health = 99
+	table._on_end_turn_pressed()
+	table._on_draw_pressed()
+	table._on_end_turn_pressed()
+	check_eq(board.get_card(P, 3).data.id, &"chick", "le Poussin est là")
+	check_nodes_match(table, "après l'éclosion")
 	table.queue_free()

@@ -1,7 +1,8 @@
 class_name Room
 extends Node3D
 ## Le décor autour de la table : le stand devant le garage (zone 1, dehors, de jour puis
-## de nuit), l'intérieur du garage (zone 2) ou la serre (zone 3). Affichage seulement.
+## de nuit), l'intérieur du garage (zone 2), la serre (zone 3) ou la chambre froide
+## (zone 4, voir ColdRoom). Affichage seulement.
 ##
 ## Il gère aussi toute la lumière : `set_focus` assombrit la pièce pour ne garder que
 ## le chemin, `set_mood` donne l'ambiance (normale, étrange, victoire, défaite).
@@ -10,7 +11,7 @@ enum Mood { NORMAL, STRANGE, WON, LOST }
 
 const FLOOR_Y: float = -1.9
 const WALL_Z: float = -6.4
-## Dans le garage : place de la porte vitrée, au mur de droite.
+## Dans le garage et la serre : place de la porte de sortie, au mur de droite.
 const EXIT_Z: float = -2.6
 
 ## [énergie de la lampe, sa couleur, lumière ambiante]
@@ -93,7 +94,7 @@ func _init() -> void:
 
 
 ## Construit le décor de la zone (rien si c'est déjà le bon).
-## `place` : &"stand" (zone 1), &"garage" (zone 2) ou &"greenhouse" (zone 3).
+## `place` : &"stand" (zone 1), &"garage" (zone 2), &"greenhouse" (zone 3) ou &"cold_room" (zone 4).
 func build(place: StringName) -> void:
 	if place == _place:
 		return
@@ -112,6 +113,9 @@ func build(place: StringName) -> void:
 	match place:
 		&"stand": _build_stand()
 		&"greenhouse": _build_greenhouse()
+		&"cold_room":
+			ColdRoom.set_air(environment)
+			ColdRoom.build(_decor, _swaying)
 		_: _build_garage()
 	life = RoomLife.new(place)
 	_decor.add_child(life)
@@ -181,6 +185,48 @@ func _greenhouse_door() -> void:
 		Props.tube(_exit_cover, 0.15, 0.19, 2.75 + 0.1 * (i % 3), Vector3(-1.12 + 0.28 * i, 1.6 - 0.05 * (i % 3), 0.02 * (i % 2)), cloth, 10)
 	Props.ink(_exit_cover, 0.012)
 	Props.light(_decor, Vector3(6.6, 0.2, EXIT_Z), Color(0.4, 1.0, 0.6), 0.9, 3.2)
+
+
+## Dans la serre, au mur de droite : une lourde porte de chambre froide, cachée par des
+## lianes. Du givre dépasse déjà de ses bords.
+func _cold_door() -> void:
+	var frame := Node3D.new()
+	frame.position = Vector3(7.36, FLOOR_Y, EXIT_Z)
+	frame.rotation.y = -PI / 2.0
+	_decor.add_child(frame)
+	var steel: Material = Props.plain(Color(0.72, 0.8, 0.85), 0.3, 0.45)
+	var dark: Material = Props.plain(Color(0.4, 0.48, 0.55), 0.4, 0.5)
+	Props.box(frame, Vector3(1.9, 2.9, 0.02), Vector3(0, 1.45, 0.0), Props.glowing(Color(0.45, 0.75, 0.95), 0.9))
+	for x: float in [-1.08, 1.08]:
+		Props.box(frame, Vector3(0.24, 3.2, 0.24), Vector3(x, 1.6, 0.05), dark)
+	Props.box(frame, Vector3(2.4, 0.24, 0.24), Vector3(0, 3.1, 0.05), dark)
+	_exit_door = Node3D.new()
+	_exit_door.position = Vector3(-0.96, 0, 0.12)
+	frame.add_child(_exit_door)
+	Props.box(_exit_door, Vector3(1.92, 2.9, 0.16), Vector3(0.96, 1.46, 0), steel)
+	Props.box(_exit_door, Vector3(1.5, 2.4, 0.03), Vector3(0.96, 1.46, 0.09), Props.plain(Color(0.8, 0.87, 0.91), 0.3, 0.3))
+	Props.tube(_exit_door, 0.24, 0.24, 0.05, Vector3(0.96, 2.1, 0.1), Props.glowing(Color(0.55, 0.85, 1.0), 0.8), 20).rotation.x = PI / 2.0
+	Props.ring(_exit_door, 0.22, 0.29, Vector3(0.96, 2.1, 0.12), dark).rotation.x = PI / 2.0
+	Props.rod(_exit_door, Vector3(1.66, 1.0, 0.2), Vector3(1.66, 1.75, 0.2), 0.045, Props.plain(Color(0.8, 0.25, 0.2), 0.35))
+	for y: float in [0.6, 2.3]:
+		Props.box(_exit_door, Vector3(0.34, 0.12, 0.06), Vector3(0.18, y, 0.1), dark)
+	for i: int in 9:  # le givre
+		Props.tube(frame, 0.07, 0.0, 0.2 + 0.09 * (i % 3), Vector3(-0.98 + 0.245 * i, 2.9 - 0.05 * (i % 3), 0.24), Props.plain(Color(0.86, 0.95, 1.0), 0.1), 6)
+	Props.ink(frame, 0.012)
+	_exit_cover = Node3D.new()
+	_exit_cover.position = Vector3(0, 0, 0.42)
+	frame.add_child(_exit_cover)
+	for i: int in 13:
+		var x: float = -1.26 + 0.21 * i
+		var before := Vector3(x, 3.3, 0)
+		for k: int in 6:
+			var next := Vector3(x + 0.07 * sin(k * 1.9 + i), 3.3 - (0.44 + 0.03 * (i % 4)) * (k + 1), 0.05 * cos(k * 2.0 + i))
+			Props.rod(_exit_cover, before, next, 0.022, Props.plain(Color(0.2, 0.4, 0.2)))
+			var leaf: MeshInstance3D = Props.ball(_exit_cover, 0.17, next, Props.plain(Color(0.24, 0.5, 0.26).lightened(0.06 * ((i + k) % 3))), Vector3(0.8, 1.15, 0.3))
+			leaf.rotation.z = 0.6 * sin(i * 1.3 + k)
+			before = next
+	Props.ink(_exit_cover, 0.01)
+	Props.light(_decor, Vector3(6.5, 0.2, EXIT_Z), Color(0.5, 0.85, 1.0), 1.0, 3.2)
 
 
 # --- Lumière -------------------------------------------------------------------
@@ -852,6 +898,7 @@ func _build_greenhouse() -> void:
 	_giant_leaves()
 	_hanging_pots()
 	_garden_things()
+	_cold_door()
 	Props.light(_decor, Vector3(-3.4, 2.4, -4.4), Color(0.55, 1.0, 0.6), 1.7, 7.0)
 	Props.light(_decor, Vector3(3.6, 2.2, -4.2), Color(0.95, 0.55, 0.85), 1.6, 6.5)
 	Props.light(_decor, Vector3(0, 1.6, -5.2), Color(0.75, 0.95, 0.75), 1.2, 6.0)

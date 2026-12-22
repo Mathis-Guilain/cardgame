@@ -6,7 +6,7 @@ Usage, depuis le dossier du projet :
 
 Des valses bancales en la mineur, à 100 à la noire. Toutes les pistes ont la même grille
 d'accords (16 mesures) et jouent en même temps, au même endroit :
-  - pour chaque décor (stand, garage, greenhouse) et pour les boss (boss), 2 pistes longues
+  - pour chaque décor (stand, garage, greenhouse, cold_room) et pour les boss (boss), 2 pistes longues
     (64 mesures) : l'accompagnement (<nom>) et la mélodie (<nom>_tune) ;
   - dark : le malaise, qui s'ajoute quand l'histoire s'assombrit ;
   - une piste de 16 mesures par instrument de carte (CardData.instrument).
@@ -57,6 +57,11 @@ SHADY = [
 DAMP = [
     "E4:2 F4:1", "E4:3", "A4:1.5 G#4:.5 A4:1", "F4:1 E4:2", "D4:2 F4:1", "E4:2 -:1", "C4:1 E4:1 A4:1", "G#4:.5 A4:1.5 -:1",
     "A4:2 G4:1", "E4:2 D4:1", "F4:1.5 E4:.5 D4:1", "C4:2 -:1", "D4:1 F4:1 Bb4:1", "B4:1 G#4:2", "A4:3", "-:1 E4:1 D4:1",
+]
+# Chambre froide : une berceuse qui grelotte et qui s'arrête au milieu des phrases.
+FROST = [
+    "A4:2 E4:1", "C5:2 B4:1", "A4:1 F4:2", "E4:3", "G#4:2 B4:1", "D5:1 B4:2", "C5:1.5 B4:.5 A4:1", "-:3",
+    "C5:2 A4:1", "G4:1 E4:2", "F4:1 A4:1 D5:1", "C5:2 -:1", "Bb4:2 F4:1", "G#4:1.5 E4:1.5", "A4:3", "-:2 G#4:1",
 ]
 # Boss : des cuivres graves, toujours sur le temps.
 HEAVY = [
@@ -311,6 +316,43 @@ def greenhouse_tune():
     return t.data
 
 
+def cold_room():
+    """La chambre froide : une boîte à musique grave et lente, le moteur qui ronronne,
+    des glaçons qui tintent, et quelqu'un qui claque des dents."""
+    t = Track(GRID * SECTIONS, 10)
+    teeth = layer((slide(240, 190, 0.05, 60, (1, 0.3)), 0.7), (hiss(0.03, 300, 1800, 90, 11), 0.5))
+    step = layer((hiss(0.22, 250, 1500, 16, 12), 0.8), (slide(80, 55, 0.2, 14, (1, 0.2)), 0.6))  # un pas dans la neige
+    for bar, section, root, notes in bars():
+        low, mid, high = notes
+        t.play("bass", root, bar, 0, 2.6, 0.6)
+        if bar % 2 == 0:  # le moteur : une quinte vide qui bat
+            for n in (root + 0.0, root + 0.09, fifth_of(root, bar)):
+                t.play("pad", n, bar, 0, 6.2, 0.13)
+        steps = ((1, mid), (2, high)) if section != 2 else ((1, low), (1.5, mid), (2, high), (2.5, mid))
+        for beat, n in steps:
+            t.play("box", n - 12 if n > 62 else n, bar, beat, 1, 0.3, 0.014)
+        t.put(step, bar, 0, 0.28, 0.01)
+        if section in (1, 3):
+            t.put(step, bar, 1.5, 0.16, 0.02)
+        if bar % 4 == 1:  # deux glaçons au fond d'un verre
+            t.play("vibes", high, bar, 1.5, 1, 0.13)
+            t.play("vibes", high + 1, bar, 1.75, 1, 0.09)
+        if bar % 8 == 6:  # les dents
+            for k in range(8):
+                t.put(teeth, bar, 1 + k * 0.17, 0.3 - 0.02 * k, 0.004)
+    return t.data
+
+
+def cold_room_tune():
+    t = Track(GRID * SECTIONS, 11)
+    t.tune(FROST, "vibes", 0, 0.42, shift=-12)
+    t.tune(FROST[8:], "cello", GRID + 8, 0.26, shift=-12, short=1.05)
+    t.tune(FROST, "ocarina", 2 * GRID, 0.26, shift=-12, short=1.02)
+    t.tune(FROST, "vibes", 3 * GRID, 0.3, shift=-12)
+    t.tune(FROST, "theremin", 3 * GRID, 0.1, shift=-12, short=1.05)
+    return t.data
+
+
 def boss():
     """Les boss : gros tambours, violoncelles qui scient, cuivres très graves, chœur."""
     t = Track(GRID * SECTIONS, 8)
@@ -449,12 +491,15 @@ def card_track(name):
 CARD_TRACKS = ["pan", "chime", "pizzicato", "bassoon", "harp", "kazoo", "cans", "flute", "march", "music_box",
     "tuba", "anvil", "rubber", "theremin", "marimba"]
 LONG = {"stand": stand, "stand_tune": stand_tune, "garage": garage, "garage_tune": garage_tune,
-    "greenhouse": greenhouse, "greenhouse_tune": greenhouse_tune, "boss": boss, "boss_tune": boss_tune, "dark": dark}
+    "greenhouse": greenhouse, "greenhouse_tune": greenhouse_tune, "cold_room": cold_room, "cold_room_tune": cold_room_tune,
+    "boss": boss, "boss_tune": boss_tune, "dark": dark}
 # Au-dessus de cette fréquence, tout est adouci.
 CUT = {"stand": 1300, "stand_tune": 1200, "garage": 1900, "garage_tune": 1800, "greenhouse": 2000, "greenhouse_tune": 1700,
+    "cold_room": 1500, "cold_room_tune": 1500,
     "boss": 2600, "boss_tune": 2000, "dark": 1100}
 # Niveau moyen voulu, sans dépasser PEAK : une nappe et un tambour s'entendent autant.
 LOUD = {"stand": 0.062, "stand_tune": 0.044, "garage": 0.08, "garage_tune": 0.05, "greenhouse": 0.075, "greenhouse_tune": 0.05,
+    "cold_room": 0.075, "cold_room_tune": 0.05,
     "boss": 0.12, "boss_tune": 0.075, "dark": 0.08}
 PEAK = 0.5
 # Le début du jeu passe deux fois dans le filtre : aucun son pointu.

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="2_sigil_script"]
+[ext_resource type="Resource" path="res://data/sigils/freezing.tres" id="3_sigil"]
+[ext_resource type="Texture2D" path="res://art/cards/popsicle.svg" id="9_art"]
+[ext_resource type="Texture2D" path="res://art/cards/strange/popsicle.svg" id="11_strange"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"popsicle"
+display_name = "Esquimau trouillard"
+instrument = &"chime"
+attack = 1
+health = 4
+sacrifice_cost = 1
+sigils = Array[ExtResource("2_sigil_script")]([ExtResource("3_sigil")])
+strange_name = "Bâton rongé"
+sacrifice_lines = Array[String](["Oh non. Oh non. Bon. Pardon d'avance pour la flaque.", "C'est normal. J'aurais fondu de toute façon.", "Je peux fermer les yeux ? Je ferme les yeux."])
+upgrade_lines = Array[String](["C'est pour moi ? Il doit y avoir une erreur.", "Attention, tes mains sont chaudes ! Pardon. Merci. Pardon.", "Je me sens plus solide. C'est nouveau. Ça fait peur."])
+art = ExtResource("9_art")
+strange_art = ExtResource("11_strange")

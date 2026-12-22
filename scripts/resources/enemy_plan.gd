@@ -28,6 +28,10 @@ extends Resource
 @export_range(0, 9) var boss_growth: int = 0
 @export_range(0, 99) var growth_cap: int = 6
 
+## Boss (zone 4, le bonhomme de neige) : nombre de cases givrées par tour dans chaque camp,
+## à la place du givre de la zone. 0 = le givre normal.
+@export_range(0, 4) var frost_per_side: int = 0
+
 @export var placements: Array[EnemyPlacement] = []
 
 

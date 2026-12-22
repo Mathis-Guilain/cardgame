@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SigilData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/cards/chick.tres" id="2_chick"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"hatching"
+display_name = "Éclosion"
+description = "S'il survit deux tours, il éclôt : un Poussin prend sa place."
+called_card = ExtResource("2_chick")

@@ -35,6 +35,16 @@ func on_turn_start(_board: Board, _card: CardInstance, _side: int, _lane: int) -
 	pass
 
 
+## Un nouveau tour commence : appelé pour les cartes des deux camps.
+func on_new_turn(_board: Board, _card: CardInstance, _side: int, _lane: int) -> void:
+	pass
+
+
+## Le camp d'en face a fini d'attaquer, et la carte est toujours là.
+func on_survived_attacks(_board: Board, _card: CardInstance, _side: int, _lane: int) -> void:
+	pass
+
+
 ## La phase d'attaque du camp de la carte commence (avant toute action).
 func on_attack_phase_start(_board: Board, _card: CardInstance, _side: int, _lane: int) -> void:
 	pass

@@ -28,6 +28,7 @@
 [ext_resource type="Resource" path="res://data/items/trash_bag.tres" id="trash_bag"]
 [ext_resource type="Resource" path="res://data/items/big_candy.tres" id="big_candy"]
 [ext_resource type="Resource" path="res://data/cards/chatty_mushroom.tres" id="31_chatty_mushroom"]
+[ext_resource type="Resource" path="res://data/zones/zone_4.tres" id="40_zone_4"]
 
 [resource]
 script = ExtResource("1_zone")
@@ -48,6 +49,7 @@ ally_return_dialogue = ExtResource("return")
 boss_choice_cards = Array[ExtResource("3_card")]([ExtResource("hedgehog"), ExtResource("bird"), ExtResource("mole")])
 fertile_cells = 2
 darkness = 0.6
+next_zone = ExtResource("40_zone_4")
 place = &"greenhouse"
 intro_text = "Au fond du garage, derrière une bâche, il y a une porte vitrée.
 

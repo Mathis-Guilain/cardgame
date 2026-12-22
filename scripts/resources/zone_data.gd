@@ -81,6 +81,10 @@ extends Resource
 ## au hasard à chaque combat. Une carte y gagne 1 PV par tour, 3 au plus.
 @export_range(0, 4) var fertile_cells: int = 0
 
+## Spécificité de la zone 4 (« Givre ») : nombre de cases givrées à chaque tour, au hasard
+## parmi les 8. La carte qui s'y trouve à la fin du tour du joueur gèle.
+@export_range(0, 8) var frost_cells: int = 0
+
 ## La musique de la zone, de 0 (drôle) à 1 (très sombre). Un boss l'assombrit encore.
 @export_range(0.0, 1.0) var darkness: float = 0.0
 

@@ -24,6 +24,7 @@ func _init(place: StringName) -> void:
 	match place:
 		&"stand": _stand()
 		&"greenhouse": _greenhouse()
+		&"cold_room": _cold_room()
 		_: _garage()
 
 
@@ -391,6 +392,142 @@ func _snail() -> void:
 		snail.scale.z = 1.0 + 0.1 * sin(time * 1.6)
 		horns[0].rotation = Vector3(0.3 * sin(time * 1.1), 0, 0.25 * sin(time * 0.8))
 		horns[1].rotation = Vector3(0.3 * sin(time * 0.9 + 1.0), 0, 0.25 * sin(time * 1.2)))
+
+
+# --- Chambre froide ------------------------------------------------------------------
+
+func _cold_room() -> void:
+	_falling(Color(0.95, 0.98, 1.0), Color(0.8, 0.92, 1.0), 70, Vector3(7.0, 0.3, 2.6), Vector3(0, 3.8, -2.8), 0.026)
+	_big_fan(Vector3(2.6, 2.55, Room.WALL_Z + 0.42))
+	_open_freezer(Vector3(5.45, FLOOR_Y, -1.5))
+	_radio(Vector3(-5.3, FLOOR_Y, -1.6))
+	# Un manchot traverse, très droit, avec un carton. Puis il glisse un peu.
+	var penguin: Node3D = _penguin()
+	_visit(penguin, 11.0, 12.0, func(at: float) -> void:
+		var step: float = sin(_time * 9.0)
+		var slip: float = clampf(1.0 - absf(at - 0.55) * 14.0, 0.0, 1.0)
+		penguin.position = Vector3(lerpf(6.6, -6.6, at), FLOOR_Y + 0.02 + 0.03 * absf(step) + 0.1 * slip, -3.45)
+		penguin.rotation = Vector3(0.0, -PI / 2.0, 0.0)
+		penguin.rotate_object_local(Vector3.FORWARD, 0.14 * step * (1.0 - slip))
+		penguin.rotate_object_local(Vector3.RIGHT, -0.7 * slip))
+	# Un petit pois roule sous la table, tout seul.
+	var pea: Node3D = _node(Vector3.ZERO)
+	Props.ball(pea, 0.09, Vector3.ZERO, Props.plain(Color(0.45, 0.72, 0.3), 0.4))
+	Props.ball(pea, 0.02, Vector3(0.05, 0.06, 0.04), Props.plain(Color(0.9, 1.0, 0.7)))
+	Props.ink(pea, INK * 0.7)
+	_visit(pea, 6.0, 9.0, func(at: float) -> void:
+		pea.position = Vector3(lerpf(-6.8, 6.8, at), FLOOR_Y + 0.09 + 0.12 * absf(sin(at * 22.0)) * (1.0 - at), -3.95 + 0.2 * sin(at * 6.0))
+		pea.rotation.z = -at * 60.0)
+	# Quelqu'un souffle derrière la table : une buée, et il n'y a personne.
+	var breath: Node3D = _node(Vector3(3.9, 0.35, -3.2))
+	var mist: StandardMaterial3D = Props.plain(Color(0.9, 0.97, 1.0, 0.25))
+	mist.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mist.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for i: int in 5:
+		Props.ball(breath, 0.13 + 0.035 * i, Vector3(-0.17 * i, 0.03 * i, 0.05 * (i % 2)), mist).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_visit(breath, 3.2, 8.0, func(at: float) -> void:
+		breath.position.x = 3.9 - 0.7 * at
+		breath.scale = Vector3.ONE * (0.4 + 0.9 * at)
+		mist.albedo_color.a = 0.28 * sin(at * PI))
+
+
+## Le gros ventilateur du moteur, avec des rubans qui flottent.
+func _big_fan(at: Vector3) -> void:
+	var fan: Node3D = _node(at)
+	var steel: Material = Props.plain(Color(0.6, 0.68, 0.74), 0.35, 0.5)
+	Props.box(fan, Vector3(1.9, 1.35, 0.4), Vector3.ZERO, Props.plain(Color(0.72, 0.8, 0.85), 0.4, 0.3))
+	Props.tube(fan, 0.56, 0.56, 0.04, Vector3(0, 0, 0.2), Props.plain(Color(0.08, 0.12, 0.17)), 28).rotation.x = PI / 2.0
+	Props.ring(fan, 0.54, 0.62, Vector3(0, 0, 0.22), steel).rotation.x = PI / 2.0
+	var blades: Node3D = _node(Vector3(0, 0, 0.25), fan)
+	for i: int in 5:
+		var angle: float = TAU * i / 5.0
+		var blade: MeshInstance3D = Props.ball(blades, 0.27, Vector3(cos(angle), sin(angle), 0) * 0.27, steel, Vector3(1.0, 0.5, 0.08))
+		blade.rotation.z = angle
+	for i: int in 5:
+		var y: float = -0.4 + 0.2 * i
+		Props.rod(fan, Vector3(-sqrt(0.36 - y * y), y, 0.33), Vector3(sqrt(0.36 - y * y), y, 0.33), 0.01, steel)
+	Props.ball(fan, 0.05, Vector3(0.8, 0.5, 0.21), Props.glowing(Color(1.0, 0.25, 0.2), 1.8))
+	Props.ink(fan, INK)
+	var ribbons: Array[Node3D] = []
+	for i: int in 4:
+		var before: Node3D = _node(Vector3(-0.42 + 0.28 * i, -0.3, 0.36), fan)
+		for k: int in 5:
+			var bit: Node3D = before if k == 0 else _node(Vector3(0, -0.13, 0), before)
+			Props.box(bit, Vector3(0.05, 0.13, 0.008), Vector3(0, -0.065, 0), Props.plain([Color(0.9, 0.3, 0.3), Color(0.98, 0.85, 0.4)][i % 2]))
+			ribbons.append(bit)
+			before = bit
+	_always.append(func(time: float) -> void:
+		blades.rotation.z = -time * 7.0
+		for i: int in ribbons.size():
+			ribbons[i].rotation.x = (-0.55 if i % 5 == 0 else 0.0) + 0.22 * sin(time * 7.0 - (i % 5) * 0.9 + i * 0.3))
+
+
+## Un congélateur coffre dont le couvercle se soulève. Quelque chose regarde dehors.
+func _open_freezer(at: Vector3) -> void:
+	var chest: Node3D = _node(at)
+	chest.rotation.y = -0.6
+	Props.box(chest, Vector3(1.5, 0.95, 0.85), Vector3(0, 0.5, 0), Props.plain(Color(0.9, 0.94, 0.96), 0.3))
+	Props.box(chest, Vector3(1.52, 0.1, 0.87), Vector3(0, 0.28, 0), Props.plain(Color(0.35, 0.65, 0.85), 0.3))
+	Props.box(chest, Vector3(1.38, 0.02, 0.72), Vector3(0, 0.98, 0), Props.glowing(Color(0.5, 0.85, 1.0), 0.9))
+	Props.ball(chest, 0.35, Vector3(0.3, 0.02, 0.45), Props.plain(ColdRoom.SNOW), Vector3(1.6, 0.35, 0.7))
+	var lid: Node3D = _node(Vector3(0, 1.0, -0.42), chest)
+	Props.box(lid, Vector3(1.54, 0.12, 0.9), Vector3(0, 0.06, 0.44), Props.plain(Color(0.95, 0.97, 0.98), 0.3))
+	Props.box(lid, Vector3(0.4, 0.05, 0.05), Vector3(0, 0.06, 0.91), Props.plain(Color(0.4, 0.46, 0.52), 0.3, 0.5))
+	Props.ink(chest, INK)
+	var eyes: Node3D = _node(Vector3(-0.1, 1.0, 0.2), chest)
+	for x: float in [-0.13, 0.13]:
+		Props.ball(eyes, 0.085, Vector3(x, 0.05, 0), Props.glowing(Color(1.0, 0.95, 0.8), 0.6))
+		Props.ball(eyes, 0.036, Vector3(x, 0.05, 0.065), Props.plain(Color.BLACK))
+	_always.append(func(time: float) -> void:
+		var turn: float = fmod(time, 13.0)
+		var gap: float = clampf(minf(turn - 6.0, 11.0 - turn) * 1.4, 0.0, 1.0)
+		lid.rotation.x = -0.36 * gap - 0.015 * absf(sin(time * 11.0)) * float(gap > 0.0 and gap < 1.0)
+		eyes.visible = gap > 0.6
+		eyes.position.x = -0.1 + 0.2 * sin(turn * 1.3)
+		eyes.scale.y = 0.1 if fmod(turn, 1.9) < 0.1 else 1.0)
+
+
+## Un petit poste de radio pris dans la neige : son aiguille cherche une station.
+func _radio(at: Vector3) -> void:
+	var node: Node3D = _node(at)
+	node.rotation.y = 0.65
+	Props.ball(node, 0.7, Vector3.ZERO, Props.plain(ColdRoom.SNOW), Vector3(1.25, 0.6, 1.0))
+	Props.box(node, Vector3(0.85, 0.5, 0.3), Vector3(0, 0.6, 0), Props.plain(Color(0.42, 0.66, 0.68), 0.35)).rotation.z = 0.08
+	Props.box(node, Vector3(0.7, 0.13, 0.02), Vector3(0, 0.73, 0.16), Props.glowing(Color(1.0, 0.9, 0.6), 0.8)).rotation.z = 0.08
+	for x: float in [-0.22, 0.22]:
+		Props.tube(node, 0.13, 0.13, 0.03, Vector3(x, 0.52 + 0.08 * x, 0.16), Props.plain(Color(0.16, 0.2, 0.24)), 18).rotation.x = PI / 2.0
+	Props.rod(node, Vector3(0.34, 0.86, 0), Vector3(0.62, 1.4, 0), 0.012, Props.plain(Color(0.75, 0.78, 0.8), 0.3, 0.6))
+	Props.ball(node, 0.3, Vector3(-0.1, 0.86, 0), Props.plain(ColdRoom.SNOW), Vector3(1.3, 0.25, 0.6))
+	Props.ink(node, INK)
+	var hand: Node3D = _node(Vector3(0, 0.73, 0.175), node)
+	Props.box(hand, Vector3(0.018, 0.12, 0.01), Vector3.ZERO, Props.plain(Color(0.85, 0.15, 0.12)))
+	_always.append(func(time: float) -> void:
+		hand.position.x = 0.29 * sin(time * 0.6) + 0.02 * sin(time * 8.0))
+
+
+## Le manchot de la boutique : tablier, bonnet, un carton dans les ailes.
+func _penguin() -> Node3D:
+	var bird: Node3D = _node(Vector3.ZERO)
+	var black: Material = Props.plain(Color(0.14, 0.17, 0.24))
+	var white: Material = Props.plain(Color(0.96, 0.96, 0.92))
+	var orange: Material = Props.plain(Color(0.96, 0.6, 0.2))
+	Props.ball(bird, 0.3, Vector3(0, 0.42, 0), black, Vector3(0.95, 1.35, 0.9))
+	Props.ball(bird, 0.25, Vector3(0, 0.4, 0.08), white, Vector3(0.9, 1.3, 0.85))
+	Props.ball(bird, 0.22, Vector3(0, 0.92, 0), black)
+	for x: float in [-0.08, 0.08]:
+		Props.ball(bird, 0.055, Vector3(x, 0.95, 0.17), white)
+		Props.ball(bird, 0.024, Vector3(x, 0.95, 0.22), Props.plain(Color.BLACK))
+		Props.ball(bird, 0.11, Vector3(x * 1.3, 0.03, 0.07), orange, Vector3(0.9, 0.3, 1.4))
+		var wing: MeshInstance3D = Props.ball(bird, 0.2, Vector3(x * 3.5, 0.5, 0.1), black, Vector3(0.3, 1.2, 0.7))
+		wing.rotation = Vector3(-0.7, 0, x * 4.0)
+	Props.tube(bird, 0.0, 0.055, 0.16, Vector3(0, 0.88, 0.28), orange, 8).rotation.x = PI / 2.0
+	Props.box(bird, Vector3(0.34, 0.36, 0.03), Vector3(0, 0.3, 0.31), Props.plain(Color(0.36, 0.6, 0.74)))
+	Props.box(bird, Vector3(0.42, 0.26, 0.28), Vector3(0, 0.58, 0.4), Props.plain(Color(0.76, 0.56, 0.36)))
+	Props.box(bird, Vector3(0.08, 0.27, 0.29), Vector3(0, 0.58, 0.4), Props.plain(Color(0.92, 0.82, 0.6)))
+	Props.ball(bird, 0.21, Vector3(0, 1.04, -0.01), Props.plain(Color(0.8, 0.25, 0.25)), Vector3(1.05, 0.75, 1.05))
+	Props.ball(bird, 0.065, Vector3(0, 1.22, -0.01), white)
+	Props.ink(bird, INK)
+	return bird
 
 
 # --- Bêtes et particules -----------------------------------------------------------

@@ -1,7 +1,8 @@
 class_name ScaleLook
 extends RefCounted
 ## L'habillage de la balance, différent dans chaque zone : laiton de fête foraine au stand,
-## pièces de voiture au garage, bois et lianes dans la serre. La table garde la mécanique
+## pièces de voiture au garage, bois et lianes dans la serre, glace et boîtes de conserve
+## dans la chambre froide. La table garde la mécanique
 ## (fléau, plateaux, aiguille, collisions) ; ici il n'y a que ce qu'on voit.
 
 ## Le plateau du joueur est bleu-vert, celui de l'adversaire est rouge, partout.
@@ -31,6 +32,7 @@ static func dress(place: StringName, base: Node3D, beam: Node3D, pans: Array[Nod
 	match place:
 		&"stand": _fair(parts, height, half)
 		&"greenhouse": _garden(parts, height, half)
+		&"cold_room": _frozen(parts, height, half)
 		_: _garage(parts, height, half)
 	for part: Node3D in parts:
 		Props.ink(part, 0.007)
@@ -154,6 +156,53 @@ static func _garden(parts: Array[Node3D], height: float, half: float) -> void:
 		petal.rotation.z = -angle
 	_dial(parts[4], Props.plain(Color(0.97, 0.88, 0.62), 0.8), Props.plain(Color(0.86, 0.66, 0.26), 0.7), Color(0.32, 0.22, 0.12))
 	_needle(parts[5], Props.plain(Color(0.28, 0.42, 0.17), 0.6), Props.plain(Color(0.5, 0.3, 0.16)))
+
+
+# --- Chambre froide : de la glace et des boîtes de conserve ------------------------------
+
+static func _frozen(parts: Array[Node3D], height: float, half: float) -> void:
+	var ice: Material = Props.plain(Color(0.62, 0.86, 0.97), 0.08)
+	var pale: Material = Props.plain(Color(0.82, 0.94, 1.0), 0.12)
+	var snow: Material = Props.plain(Color(0.95, 0.98, 1.0))
+	var tin: Material = Props.plain(Color(0.74, 0.79, 0.83), 0.28, 0.6)
+	var base: Node3D = parts[0]
+	Props.ball(base, 0.32, Vector3(0, 0.02, 0), snow, Vector3(1.05, 0.32, 1.0))  # un tas de neige
+	for i: int in 3:  # la colonne : des blocs de glace empilés de travers
+		var tall: float = (height - 0.08) / 3.0
+		var block: MeshInstance3D = Props.tube(base, 0.062 - 0.012 * i, 0.078 - 0.012 * i, tall, Vector3(0.012 * sin(i * 2.0), 0.08 + tall * (i + 0.5), 0), ice if i % 2 == 0 else pale, 6)
+		block.rotation.y = i * 0.6
+		Props.ball(base, 0.075 - 0.01 * i, Vector3(0, 0.08 + tall * (i + 1), 0), snow, Vector3(1, 0.3, 1))
+	for i: int in 5:
+		var angle: float = i * 1.3
+		var spike: MeshInstance3D = Props.tube(base, 0.0, 0.035, 0.16 + 0.05 * (i % 3), Vector3(cos(angle) * 0.19, 0.13, sin(angle) * 0.19), pale, 5)
+		spike.rotation = Vector3(0.45 * sin(angle), 0, -0.45 * cos(angle))
+	Props.ball(base, 0.06, Vector3(0, height, 0), tin)
+	Props.rod(base, Vector3(0, height, 0), Vector3(0, height + DIAL_HEIGHT - 0.32, 0), 0.022, tin)
+	var beam: Node3D = parts[1]
+	Props.rod(beam, Vector3(0, 0, -half - 0.03), Vector3(0, 0, half + 0.03), 0.024, tin)
+	for i: int in 8:  # des stalactites sous le fléau
+		var z: float = lerpf(-0.86, 0.86, i / 7.0) * half
+		var long: float = 0.07 + 0.045 * ((i * 2) % 3)
+		Props.tube(beam, 0.018, 0.0, long, Vector3(0, -0.02 - long / 2.0, z), pale, 6)
+	Props.ball(beam, 0.05, Vector3(0, 0.022, half * 0.45), snow, Vector3(0.7, 0.4, 2.2))
+	Props.ball(beam, 0.05, Vector3(0, 0.022, -half * 0.5), snow, Vector3(0.7, 0.4, 1.8))
+	for i: int in 2:
+		_hanging(parts[2 + i], tin, 0.007)
+		Props.tube(parts[2 + i], PAN_RADIUS, PAN_RADIUS - 0.02, 0.05, Vector3(0, -PAN_DEPTH - 0.012, 0), tin, 30)  # des couvercles de conserve
+		Props.tube(parts[2 + i], PAN_RADIUS - 0.03, PAN_RADIUS - 0.03, 0.006, Vector3(0, -PAN_DEPTH + 0.014, 0), Props.plain(Color(0.55, 0.62, 0.68), 0.3, 0.5), 30)
+		Props.ring(parts[2 + i], PAN_RADIUS - 0.024, PAN_RADIUS + 0.014, Vector3(0, -PAN_DEPTH + 0.02, 0), Props.plain((ENEMY_COLOR if i == 0 else PLAYER_COLOR).lightened(0.08), 0.3))
+		for k: int in 4:
+			var angle: float = k * 1.6 + 0.4
+			Props.tube(parts[2 + i], 0.016, 0.0, 0.09 + 0.03 * (k % 2), Vector3(cos(angle) * 0.24, -PAN_DEPTH - 0.08, sin(angle) * 0.24), pale, 6)
+	_dial(parts[4], Props.plain(Color(0.9, 0.96, 1.0), 0.4), Props.plain(Color(0.42, 0.58, 0.72), 0.3, 0.4), Color(0.16, 0.26, 0.4))  # un thermomètre
+	for i: int in 9:  # de la neige sur le dessus
+		var angle: float = lerpf(-1.0, 1.0, i / 8.0)
+		Props.ball(parts[4], 0.075, _dial_center() + Vector3(sin(angle), cos(angle), 0) * (DIAL_RADIUS + 0.035), snow, Vector3(1.3, 0.62 + 0.25 * cos(angle), 0.8)).rotation.z = -angle
+	for i: int in 6:
+		var angle: float = PI + lerpf(-1.1, 1.1, i / 5.0)
+		var long: float = 0.08 + 0.04 * (i % 3)
+		Props.tube(parts[4], 0.02, 0.0, long, _dial_center() + Vector3(sin(angle), cos(angle), 0) * (DIAL_RADIUS + 0.02) + Vector3(0, -long / 2.0, 0), pale, 6)
+	_needle(parts[5], Props.plain(Color(0.75, 0.16, 0.16), 0.3), tin)
 
 
 # --- Morceaux communs --------------------------------------------------------------------
