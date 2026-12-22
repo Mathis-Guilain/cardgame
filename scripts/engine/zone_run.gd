@@ -19,6 +19,8 @@ extends RefCounted
 ##   Trahison (zone 5) : scène (BETRAYAL) → combat bonus → adieux (FAREWELL) → combat 1.
 ##   Sacrifice (zone 6), après le choix de la carte : scène (PROJECTION) → combat écrit
 ##   d'avance → sacrifice (SACRIFICE) → fin de la zone.
+##   Vide blanc (zone 7) : dialogue (ARRIVAL) → 2 combats, avec l'autel ou l'amélioration après
+##   chacun → boss final → il sort l'enfant (CHILD) → combat → fin (ENDING). Ni argent, ni pénalité.
 ##
 ## Zones 2 à 6 (section 5) : entre deux combats, le joueur choisit entre 2 événements
 ## (pour l'instant seule la boutique existe). 7 lumières montrent la progression.
@@ -28,7 +30,7 @@ extends RefCounted
 signal stage_changed(stage: int)
 signal money_changed(money: int)
 
-enum Stage { COMBAT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR, UPGRADE, CARD_CREATION, SHORTCUT_OFFER, ALLY, BOSS_CHOICE, BETRAYAL, FAREWELL, PROJECTION, SACRIFICE }
+enum Stage { COMBAT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR, UPGRADE, CARD_CREATION, SHORTCUT_OFFER, ALLY, BOSS_CHOICE, BETRAYAL, FAREWELL, PROJECTION, SACRIFICE, ARRIVAL, CHILD, ENDING }
 enum UpgradeStat { ATTACK, HEALTH }
 
 ## Événements possibles entre deux combats (zones 2 à 6).
@@ -143,6 +145,14 @@ var betrayal_won: bool = false
 ## Vrai pendant le combat contre la projection du vieux monsieur (zone 6).
 var on_projection: bool = false
 
+## Cartes perdues en route : sacrifiées à l'autel, jetées, ou reprises après une défaite.
+## Avec `left_behind`, ce sont elles qu'on retrouve dans le vide blanc.
+var lost_cards: Array[CardData] = []
+
+## Vrai pendant le combat contre la carte de l'enfant, puis ce que le joueur en a fait.
+var on_child: bool = false
+var child_spared: bool = false
+
 
 func _init(zone_data: ZoneData, starting_deck: DeckData, random: RandomNumberGenerator = null) -> void:
 	zone = zone_data
@@ -171,6 +181,8 @@ func current_enemy() -> EnemyPlan:
 		return zone.traitor_plan
 	if on_projection:
 		return zone.projection_plan
+	if on_child:
+		return zone.child_plan
 	return zone.boss if is_boss_fight() else zone.encounters[encounter_index]
 
 
@@ -185,6 +197,9 @@ func create_combat(trash_card: CardData) -> Combat:
 	combat.echo_lanes = 0 if on_betrayal else zone.echo_lanes
 	combat.disc_every = 0 if on_projection else zone.disc_every
 	combat.left_behind = left_behind.slice(-2)  # les deux refusées de la zone d'avant
+	if zone.recalls_lost_cards:
+		combat.left_behind = recalled_cards(encounter_index)
+		combat.left_behind_once = true
 	return combat
 
 
@@ -205,6 +220,11 @@ func finish_combat(combat: Combat) -> void:
 		give_back_items()
 		_set_stage(Stage.SACRIFICE)
 		return
+	if on_child:
+		on_child = false
+		child_spared = combat.spared
+		_set_stage(Stage.ENDING)
+		return
 	if combat.outcome != Balance.Outcome.PLAYER_WON:
 		defeats_on_current += 1
 		if zone.defeat_resets_zone:
@@ -217,16 +237,60 @@ func finish_combat(combat: Combat) -> void:
 		return
 	defeats_on_current = 0
 	items_used.clear()
-	_add_money(zone.win_bonus + combat.money_earned())
+	if not zone.is_empty_place:
+		_add_money(zone.win_bonus + combat.money_earned())
 	if is_boss_fight():
 		if zone.reward_card != null:
 			deck.append(zone.reward_card)
+		if zone.child_plan != null:
+			_set_stage(Stage.CHILD)
+			return
 		_set_stage(Stage.ZONE_DONE if zone.boss_choice_cards.is_empty() else Stage.BOSS_CHOICE)
 		return
 	if _ally_is_waiting() and encounter_index + 1 >= zone.ally_after:
 		_set_stage(Stage.ALLY)
 		return
 	_open_event_choice()
+
+
+# --- Vide blanc (zone 7) -----------------------------------------------------------
+
+## Les cartes que le joueur retrouve au combat `index` : tout ce qu'il a perdu ou laissé, les
+## plus récentes d'abord, partagé entre les combats de la zone.
+func recalled_cards(index: int) -> Array[CardData]:
+	var fights: int = maxi(zone.encounters.size(), 1)
+	var mine: Array[CardData] = []
+	for i: int in maxi(lost_cards.size(), left_behind.size()):  # un peu des deux
+		if i % fights != index:
+			continue
+		if i < lost_cards.size():
+			mine.append(lost_cards[-1 - i])
+		if i < left_behind.size():
+			mine.append(left_behind[-1 - i])
+	return mine
+
+
+## Le dialogue d'arrivée est fini : premier combat.
+func end_arrival() -> bool:
+	if stage != Stage.ARRIVAL:
+		return false
+	_set_stage(Stage.COMBAT)
+	return true
+
+
+## Il a sorti sa dernière carte.
+func start_child_fight() -> bool:
+	if stage != Stage.CHILD:
+		return false
+	on_child = true
+	_set_stage(Stage.COMBAT)
+	return true
+
+
+## Retient une carte qui quitte le deck pour de bon.
+func _remember_lost(card: CardData) -> void:
+	if zone.golden_trash_card == null or card.id != zone.golden_trash_card.id:
+		lost_cards.append(card)
 
 
 # --- Objets --------------------------------------------------------------------
@@ -276,9 +340,13 @@ func take_chest_item() -> bool:
 # --- Trahison (zone 5) -----------------------------------------------------------
 
 ## À appeler en entrant dans la zone : si la carte qui trahit est dans le deck, elle le
-## quitte (améliorée ou greffée, c'est toujours elle). Rend vrai si la scène doit se jouer.
+## quitte (améliorée ou greffée, c'est toujours elle). Rend vrai si une scène doit se jouer
+## (dans le vide blanc : le dialogue d'arrivée).
 ## Elle ne revient jamais, donc la scène n'arrive qu'une fois.
 func begin_zone() -> bool:
+	if zone.arrival_dialogue != null and stage == Stage.COMBAT and encounter_index == 0:
+		_set_stage(Stage.ARRIVAL)
+		return true
 	if zone.traitor_card == null or zone.traitor_plan == null or stage != Stage.COMBAT or encounter_index > 0:
 		return false
 	var kept: Array[CardData] = deck.filter(func(card: CardData) -> bool: return card.id != zone.traitor_card.id)
@@ -382,6 +450,8 @@ func _apply_defeat_penalties() -> void:
 		if deck.has(card):
 			deck.erase(card)
 			last_defeat_cards_lost.append(card)
+			if card != zone.ally_card:  # l'allié, lui, revient
+				_remember_lost(card)
 	gained_this_zone.clear()
 	last_defeat_money_lost = money / 2
 	_add_money(-last_defeat_money_lost)
@@ -514,7 +584,7 @@ func _remove_from_deck(index: int) -> void:
 
 ## Nombre de combats normaux gagnés (= lumières allumées).
 func combats_won() -> int:
-	if stage == Stage.BETRAYAL or stage == Stage.FAREWELL or stage == Stage.COMBAT or stage == Stage.CARD_CREATION or stage == Stage.SHORTCUT_OFFER or on_shortcut:
+	if stage == Stage.ARRIVAL or stage == Stage.BETRAYAL or stage == Stage.FAREWELL or stage == Stage.COMBAT or stage == Stage.CARD_CREATION or stage == Stage.SHORTCUT_OFFER or on_shortcut:
 		return encounter_index
 	return mini(encounter_index + 1, zone.encounters.size())
 
@@ -543,7 +613,7 @@ func choose_event(event_type: int) -> bool:
 
 
 func _open_event_choice() -> void:
-	var pool: Array[int] = IMPLEMENTED_EVENTS.duplicate()
+	var pool: Array[int] = GUARANTEED_EVENTS.duplicate() if zone.is_empty_place else IMPLEMENTED_EVENTS.duplicate()
 	event_choices.clear()
 	# Garantie : les événements pas encore proposés sont imposés s'il ne reste
 	# plus assez de choix avant le boss (celui-ci compris) pour les placer un par un.
@@ -599,6 +669,7 @@ func remove_card(card: CardData) -> bool:
 		return false
 	var index: int = deck.find(card)
 	_remove_from_deck(index)
+	_remember_lost(card)
 	removed_this_visit = true
 	_add_money(-zone.shop_service_price)
 	return true
@@ -673,6 +744,7 @@ func graft(sacrifice_index: int, receiver_index: int, sigil: SigilData) -> bool:
 	marks.append(sigil)
 	grafted.grafted_sigils = marks
 	_replace_in_deck(receiver_index, grafted)
+	_remember_lost(deck[sacrifice_index])
 	_remove_from_deck(sacrifice_index)
 	grafted_this_visit = true
 	return true

@@ -1,0 +1,171 @@
+[gd_resource type="Resource" script_class="EnemyPlan" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_plan.gd" id="1_plan"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://data/cards/framed_portrait.tres" id="3_framed_portrait"]
+[ext_resource type="Resource" path="res://data/cards/frozen_chicken.tres" id="3_frozen_chicken"]
+[ext_resource type="Resource" path="res://data/cards/goblin.tres" id="3_goblin"]
+[ext_resource type="Resource" path="res://data/cards/hedgehog.tres" id="3_hedgehog"]
+[ext_resource type="Resource" path="res://data/cards/lobster.tres" id="3_lobster"]
+[ext_resource type="Resource" path="res://data/cards/lost_mitten.tres" id="3_lost_mitten"]
+[ext_resource type="Resource" path="res://data/cards/magic_lantern.tres" id="3_magic_lantern"]
+[ext_resource type="Resource" path="res://data/cards/mole.tres" id="3_mole"]
+[ext_resource type="Resource" path="res://data/cards/neighbor.tres" id="3_neighbor"]
+[ext_resource type="Resource" path="res://data/cards/picture_book.tres" id="3_picture_book"]
+[ext_resource type="Resource" path="res://data/cards/rocking_horse.tres" id="3_rocking_horse"]
+[ext_resource type="Resource" path="res://data/cards/scarecrow.tres" id="3_scarecrow"]
+[ext_resource type="Resource" path="res://data/cards/stand_mascot.tres" id="3_stand_mascot"]
+[ext_resource type="Resource" path="res://data/cards/tape_roll.tres" id="3_tape_roll"]
+[ext_resource type="Resource" path="res://data/cards/tin_soldier.tres" id="3_tin_soldier"]
+[ext_resource type="Resource" path="res://data/cards/tough_tire.tres" id="3_tough_tire"]
+[ext_resource type="Resource" path="res://data/cards/toolbox.tres" id="4_toolbox"]
+
+[sub_resource type="Resource" id="placement_0"]
+script = ExtResource("2_placement")
+turn = 0
+lane = 1
+card = ExtResource("3_tough_tire")
+corrupted = true
+
+[sub_resource type="Resource" id="placement_1"]
+script = ExtResource("2_placement")
+turn = 0
+lane = 3
+card = ExtResource("3_tape_roll")
+corrupted = true
+
+[sub_resource type="Resource" id="placement_2"]
+script = ExtResource("2_placement")
+turn = 1
+lane = 0
+card = ExtResource("3_stand_mascot")
+corrupted = true
+
+[sub_resource type="Resource" id="placement_3"]
+script = ExtResource("2_placement")
+turn = 2
+lane = 2
+card = ExtResource("3_neighbor")
+corrupted = true
+
+[sub_resource type="Resource" id="placement_4"]
+script = ExtResource("2_placement")
+turn = 3
+lane = 3
+card = ExtResource("3_goblin")
+strange_copy = true
+
+[sub_resource type="Resource" id="placement_5"]
+script = ExtResource("2_placement")
+turn = 3
+lane = 1
+card = ExtResource("3_scarecrow")
+corrupted = true
+
+[sub_resource type="Resource" id="placement_6"]
+script = ExtResource("2_placement")
+turn = 4
+lane = 3
+card = ExtResource("3_hedgehog")
+corrupted = true
+
+[sub_resource type="Resource" id="placement_7"]
+script = ExtResource("2_placement")
+turn = 5
+lane = 0
+card = ExtResource("3_goblin")
+strange_copy = true
+
+[sub_resource type="Resource" id="placement_8"]
+script = ExtResource("2_placement")
+turn = 5
+lane = 2
+card = ExtResource("3_mole")
+corrupted = true
+
+[sub_resource type="Resource" id="placement_9"]
+script = ExtResource("2_placement")
+turn = 6
+lane = 2
+card = ExtResource("3_lost_mitten")
+corrupted = true
+
+[sub_resource type="Resource" id="placement_10"]
+script = ExtResource("2_placement")
+turn = 7
+lane = 1
+card = ExtResource("3_lobster")
+corrupted = true
+
+[sub_resource type="Resource" id="placement_11"]
+script = ExtResource("2_placement")
+turn = 8
+lane = 3
+card = ExtResource("3_goblin")
+strange_copy = true
+
+[sub_resource type="Resource" id="placement_12"]
+script = ExtResource("2_placement")
+turn = 8
+lane = 0
+card = ExtResource("3_frozen_chicken")
+corrupted = true
+
+[sub_resource type="Resource" id="placement_13"]
+script = ExtResource("2_placement")
+turn = 9
+lane = 0
+card = ExtResource("3_framed_portrait")
+corrupted = true
+
+[sub_resource type="Resource" id="placement_14"]
+script = ExtResource("2_placement")
+turn = 10
+lane = 2
+card = ExtResource("3_tin_soldier")
+corrupted = true
+
+[sub_resource type="Resource" id="placement_15"]
+script = ExtResource("2_placement")
+turn = 11
+lane = 1
+card = ExtResource("3_goblin")
+strange_copy = true
+
+[sub_resource type="Resource" id="placement_16"]
+script = ExtResource("2_placement")
+turn = 12
+lane = 3
+card = ExtResource("3_picture_book")
+corrupted = true
+
+[sub_resource type="Resource" id="placement_17"]
+script = ExtResource("2_placement")
+turn = 13
+lane = 0
+card = ExtResource("3_magic_lantern")
+corrupted = true
+
+[sub_resource type="Resource" id="placement_18"]
+script = ExtResource("2_placement")
+turn = 14
+lane = 2
+card = ExtResource("3_rocking_horse")
+corrupted = true
+
+[sub_resource type="Resource" id="placement_19"]
+script = ExtResource("2_placement")
+turn = 15
+lane = 1
+card = ExtResource("3_goblin")
+strange_copy = true
+
+[resource]
+script = ExtResource("1_plan")
+opponent_name = "Le vieux monsieur"
+look = &"old_man"
+opening_lines = Array[String](["« Vous voilà. Le stand est fermé, vous savez. »"])
+falling_obstacle = ExtResource("4_toolbox")
+rules_every = 3
+rule_lines = Array[String](["", "« Le jardin. Tout y poussait. Presque tout. »", "« J'ai mis beaucoup de choses au froid. Pour les garder. »", "« Au grenier, on m'entend encore lui parler. »", "« Et le film recommence. Toujours le même. »"])
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9"), SubResource("placement_10"), SubResource("placement_11"), SubResource("placement_12"), SubResource("placement_13"), SubResource("placement_14"), SubResource("placement_15"), SubResource("placement_16"), SubResource("placement_17"), SubResource("placement_18"), SubResource("placement_19")])

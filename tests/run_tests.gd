@@ -5,6 +5,8 @@ extends SceneTree
 ##   godot --headless --script res://tests/run_tests.gd
 ## Seulement certains fichiers (ex. test_zone_2.gd et test_combat.gd) :
 ##   godot --headless --script res://tests/run_tests.gd -- --only=zone_2,combat
+## Seulement une part des tests, pour en lancer plusieurs en même temps (ex. 1 sur 3) :
+##   godot --headless --script res://tests/run_tests.gd -- --only=ui_table --part=1/3
 ##
 ## Il exécute toutes les fonctions `test_*` des fichiers tests/test_*.gd,
 ## affiche le résultat, puis quitte avec le code 0 si tout passe, 1 sinon.
@@ -31,6 +33,8 @@ func _run_all() -> void:
 	var errors := ErrorCounter.new()
 	OS.add_logger(errors)
 
+	var part: PackedInt32Array = _part()
+	var index: int = -1
 	for file_name: String in _test_files():
 		var script: GDScript = load(TESTS_DIR.path_join(file_name)) as GDScript
 		# Un script avec une erreur de syntaxe se « charge » quand même, mais ne
@@ -43,6 +47,9 @@ func _run_all() -> void:
 		for method: Dictionary in script.get_script_method_list():
 			var method_name: String = method["name"]
 			if not method_name.begins_with("test_"):
+				continue
+			index += 1
+			if index % part[1] != part[0] - 1:
 				continue
 			var test: TestCase = script.new() as TestCase
 			var errors_before: int = errors.script_errors
@@ -77,3 +84,13 @@ func _test_files() -> Array[String]:
 				files.append(file_name)
 	files.sort()
 	return files
+
+
+## L'option --part=k/n : [k, n] ([1, 1] = tous les tests).
+func _part() -> PackedInt32Array:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--part="):
+			var numbers: PackedStringArray = arg.trim_prefix("--part=").split("/")
+			if numbers.size() == 2 and int(numbers[1]) > 0:
+				return PackedInt32Array([int(numbers[0]), int(numbers[1])])
+	return PackedInt32Array([1, 1])

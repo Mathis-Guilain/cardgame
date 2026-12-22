@@ -6,7 +6,7 @@ Usage, depuis le dossier du projet :
 
 Des valses bancales en la mineur, à 100 à la noire. Toutes les pistes ont la même grille
 d'accords (16 mesures) et jouent en même temps, au même endroit :
-  - pour chaque décor (stand, garage, greenhouse, cold_room, attic, memories) et pour les boss (boss), 2 pistes longues
+  - pour chaque décor (stand, garage, greenhouse, cold_room, attic, memories, void) et pour les boss (boss), 2 pistes longues
     (64 mesures) : l'accompagnement (<nom>) et la mélodie (<nom>_tune) ;
   - dark : le malaise, qui s'ajoute quand l'histoire s'assombrit ;
   - une piste de 16 mesures par instrument de carte (CardData.instrument).
@@ -72,6 +72,11 @@ DUST = [
 REEL = [
     "A4:2 C5:1", "E5:3", "D5:1 C5:1 B4:1", "A4:3", "B4:2 E4:1", "G#4:3", "A4:1.5 B4:.5 C5:1", "-:3",
     "C5:2 A4:1", "F4:3", "D5:2 A4:1", "F5:2 E5:1", "D5:1 Bb4:1 F4:1", "E4:2 G#4:1", "A4:3", "-:3",
+]
+# Vide blanc : la berceuse du film, dont il ne reste que quelques notes.
+BLANK = [
+    "A4:3", "-:3", "D5:1 C5:2", "-:3", "B4:3", "-:3", "A4:2 E4:1", "-:3",
+    "C5:3", "-:3", "D5:2 A4:1", "-:3", "F5:1 E5:2", "-:3", "A4:3", "-:3",
 ]
 # Boss : des cuivres graves, toujours sur le temps.
 HEAVY = [
@@ -433,6 +438,38 @@ def memories_tune():
     return t.data
 
 
+def void():
+    """Le vide blanc : presque rien. Une nappe qui respire, une note de boîte à musique de temps
+    en temps, et le silence autour."""
+    t = Track(GRID * SECTIONS, 16)
+    for bar, section, root, notes in bars():
+        low, mid, high = notes
+        if bar % 2 == 0:
+            t.play("pad", low, bar, 0, 6.4, 0.2)
+            t.play("pad", high, bar, 0, 6.4, 0.13)
+        if bar % 4 == 0:
+            t.play("bass", root, bar, 0, 3.0, 0.3)
+        if bar % 4 == 1:
+            t.play("box", high, bar, 1, 1.4, 0.24, 0.02)
+        if bar % 4 == 3 and section != 0:
+            t.play("box", mid, bar, 0, 1.4, 0.18, 0.02)
+            t.play("vibes", low + 12, bar, 2, 1.4, 0.1, 0.02)
+        if section == 2 and bar % 4 == 2:
+            t.play("cello", root + 12, bar, 0, 5.8, 0.1)
+    return t.data
+
+
+def void_tune():
+    """Quelques notes de la berceuse, puis la valse du tout début, très loin, et plus rien."""
+    t = Track(GRID * SECTIONS, 17)
+    t.tune(BLANK, "vibes", 0, 0.36, shift=-12, short=1.3)
+    t.tune(BLANK, "ocarina", GRID, 0.18, shift=-12, short=1.1)
+    t.tune(BLANK, "vibes", GRID, 0.2, shift=-12, short=1.3)
+    t.tune(THEME, "box", 2 * GRID, 0.24, shift=-12, short=1.1)
+    t.tune(REEL[:8], "cello", 3 * GRID, 0.16, shift=-12, short=1.05)
+    return t.data
+
+
 def boss():
     """Les boss : gros tambours, violoncelles qui scient, cuivres très graves, chœur."""
     t = Track(GRID * SECTIONS, 8)
@@ -574,18 +611,21 @@ LONG = {"stand": stand, "stand_tune": stand_tune, "garage": garage, "garage_tune
     "greenhouse": greenhouse, "greenhouse_tune": greenhouse_tune, "cold_room": cold_room, "cold_room_tune": cold_room_tune,
     "attic": attic, "attic_tune": attic_tune,
     "memories": memories, "memories_tune": memories_tune,
+    "void": void, "void_tune": void_tune,
     "boss": boss, "boss_tune": boss_tune, "dark": dark}
 # Au-dessus de cette fréquence, tout est adouci.
 CUT = {"stand": 1300, "stand_tune": 1200, "garage": 1900, "garage_tune": 1800, "greenhouse": 2000, "greenhouse_tune": 1700,
     "cold_room": 1500, "cold_room_tune": 1500,
     "attic": 1500, "attic_tune": 1400,
     "memories": 1500, "memories_tune": 1400,
+    "void": 1400, "void_tune": 1400,
     "boss": 2600, "boss_tune": 2000, "dark": 1100}
 # Niveau moyen voulu, sans dépasser PEAK : une nappe et un tambour s'entendent autant.
 LOUD = {"stand": 0.062, "stand_tune": 0.044, "garage": 0.08, "garage_tune": 0.05, "greenhouse": 0.075, "greenhouse_tune": 0.05,
     "cold_room": 0.075, "cold_room_tune": 0.05,
     "attic": 0.07, "attic_tune": 0.05,
     "memories": 0.065, "memories_tune": 0.05,
+    "void": 0.05, "void_tune": 0.045,
     "boss": 0.12, "boss_tune": 0.075, "dark": 0.08}
 PEAK = 0.5
 # Le début du jeu passe deux fois dans le filtre : aucun son pointu.

@@ -71,8 +71,16 @@ static func _curtains(decor: Node3D) -> void:
 	var red: Material = Props.plain(VELVET, 0.75)
 	var deep: Material = Props.plain(VELVET.darkened(0.28), 0.8)
 	var gold: Material = Props.plain(GOLD, 0.4, 0.4)
-	for i: int in 15:  # derrière l'adversaire
-		Props.tube(node, 0.13, 0.17, 5.2, Vector3(-1.62 + 0.232 * i, FLOOR_Y + 2.6, WALL_Z + 0.24 + 0.05 * (i % 2)), red if i % 2 == 0 else deep, 10)
+	var halves: Array[Node3D] = []
+	for half: String in ["CurtainLeft", "CurtainRight"]:  # derrière l'adversaire : ils s'ouvrent à la fin
+		var cloth := Node3D.new()
+		cloth.name = half
+		decor.add_child(cloth)
+		halves.append(cloth)
+	for i: int in 15:
+		Props.tube(halves[0 if i < 8 else 1], 0.13, 0.17, 5.2, Vector3(-1.62 + 0.232 * i, FLOOR_Y + 2.6, WALL_Z + 0.42 + 0.05 * (i % 2)), red if i % 2 == 0 else deep, 10)
+	for cloth: Node3D in halves:
+		Props.ink(cloth, INK)
 	for side: float in [-1.0, 1.0]:
 		for i: int in 3:
 			var x: float = SCREEN.x + side * (1.78 + 0.2 * i)

@@ -943,6 +943,29 @@ def record_player():
         + P("M206 128L172 118L156 124", w=7) + P("M206 128L172 118L156 124", w=3, color="#d8d8e0") + eyes(116, 152, 15, 10, (1, -1), "#6e3a26") + P("M142 160Q156 166 168 158", w=4) + C(212, 155, 7, g, 3) + P("M70 60q0 -18 16 -22v20M86 38v26M104 88q0 -12 12 -14v16", w=4, color="#ffe9b8") + E(80, 64, 7, 5, "#ffe9b8", 0, -20) + E(98, 92, 6, 4.5, "#ffe9b8", 0, -20)
 
 
+def blank(seed=21):
+    """Le vide blanc : rien, une ombre par terre et quelques poussières."""
+    rnd = random.Random(seed)
+    out = scene("#dde2ea", "#c3cad6", "#d2d8e1", "none")
+    return out + "".join('<circle cx="%d" cy="%d" r="%.1f" fill="#b9c0cc" opacity="0.6"/>' % (rnd.uniform(10, 290), rnd.uniform(10, 150), rnd.uniform(1, 2.6)) for _ in range(18))
+
+
+@art("lost_child")
+def lost_child():
+    k, h, w, d = "#f6d6bc", "#7a4a30", "#fffdf6", "#cfd4de"
+    face = eyes(150, 82, 15, 10) if HAUNTED else P("M126 82Q134 90 142 82M158 82Q166 90 174 82", w=4) + P("M144 100Q150 104 156 100", w=3.5)
+    return blank() + E(150, 190, 66, 9, "#a9b2c1", 0) + P("M116 126Q104 158 112 188H188Q196 158 184 126Q150 110 116 126Z", w) + P("M128 150Q126 172 130 186M170 150Q174 172 170 186", w=3, color=d) + P("M118 132Q96 152 128 166M182 132Q204 152 172 166", w=16) + P("M118 132Q96 152 128 166M182 132Q204 152 172 166", w=8, color=w) + C(134, 167, 8, k, 3.5) + C(166, 167, 8, k, 3.5) \
+        + E(150, 80, 39, 38, k) + P("M111 82Q104 36 150 34Q198 34 189 82Q180 58 164 60Q150 48 138 60Q122 58 111 82Z", h) + P("M150 34Q148 22 160 20", w=4.5) + E(124, 94, 6, 4, "#eba993", 0) + E(176, 94, 6, 4, "#eba993", 0) + face \
+        + '<g transform="translate(150 166) scale(0.62)">' + P("M-24 0Q-30 -16 -8 -17Q2 -34 14 -31Q24 -29 21 -21Q14 -17 13 0Z", "#ffffff", 4) + C(15, -24, 2.6, INK, 0) + "</g>"
+
+
+@art("old_man")
+def old_man():
+    k, h, coat, felt = "#d6bda6", "#ece8e0", "#3a3348", "#221c28"
+    return blank(22) + E(150, 190, 90, 9, "#a9b2c1", 0) + P("M78 192Q82 138 120 128H180Q218 138 222 192Z", coat) + P("M126 128L150 176L174 128", w=4) + E(150, 88, 38, 42, k) + P("M112 96Q104 150 150 168Q196 150 188 96Q176 116 150 112Q124 116 112 96Z", h) + P("M118 106Q134 98 150 106Q166 98 182 106Q168 118 150 112Q132 118 118 106Z", "#ffffff", 3.5) + E(150, 52, 66, 11, felt) + P("M112 50L116 8H184L188 50Z", felt) + P("M113 42H187", w=9, color="#7d2430") + R(164, 26, 15, 21, "#fff4da", 2, 3, 10) \
+        + (eyes(150, 80, 16, 9) if HAUNTED else eyes(150, 80, 16, 8, (0, 2), "#c2a68e")) + P("M124 66L142 71M176 66L158 71", w=5, color="#d8d2c6") + C(150, 184, 4, "#d0a050", 2.5)
+
+
 # --- Les souvenirs projetés au mur de la zone 6 (320 × 210) ------------------------------
 # Du vieux film : peu de couleurs, des silhouettes, jamais un visage. Personne n'explique.
 

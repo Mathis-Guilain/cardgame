@@ -995,7 +995,8 @@ func test_refusing_the_shortcut_restarts_the_zone() -> void:
 	table.queue_free()
 
 
-const TEST_SAVE: String = "user://test_table_save.json"
+## Un fichier par processus : on peut lancer plusieurs parts des tests en même temps.
+static var TEST_SAVE: String = "user://test_table_save_%d.json" % OS.get_process_id()
 
 
 ## Table qui sauvegarde dans un fichier de test.
@@ -1389,6 +1390,7 @@ func test_each_zone_and_the_bosses_have_their_own_music() -> void:
 		heard.append(music.theme)
 		check(Music.THEMES.has(music.theme), "%s a sa musique" % zone.display_name)
 		check_eq(music.wanted_volume(music.theme), 1.0, "on l'entend")
+		skip_dialogue(table)
 		table.run.encounter_index = zone.encounters.size()
 		table._new_combat()
 		check_eq(music.theme, &"boss", "le boss a la sienne")
@@ -1743,7 +1745,7 @@ func test_sergeant_sacrifice_is_played_from_start_to_end() -> void:
 	check(table._room.screen.burnt and not table._figure.visible, "le film a brûlé")
 	while table._dialogue.visible and table.run.stage == ZoneRun.Stage.SACRIFICE:
 		table._dialogue.advance()
-	check_eq(table.run.stage, ZoneRun.Stage.ZONE_DONE, "la zone est finie")
+	check(table.run.zone.is_empty_place and table.run.stage == ZoneRun.Stage.ARRIVAL, "la zone est finie : on passe la porte blanche")
 	check(not table.run.deck.any(func(card: CardData) -> bool: return card.id == &"sergeant_bolt"), "le Sergent n'est plus là")
 	check_eq(table.run.money, money, "l'argent n'a pas bougé")
 	table.queue_free()
@@ -1752,7 +1754,7 @@ func test_sergeant_sacrifice_is_played_from_start_to_end() -> void:
 func test_without_the_sergeant_the_zone_just_ends() -> void:
 	var table := open_memories(false)
 	beat_turntable(table)
-	check_eq(table.run.stage, ZoneRun.Stage.ZONE_DONE, "pas de scène")
+	check(table.run.zone.is_empty_place, "pas de scène : la zone suivante")
 	check(not table._figure.visible, "personne en face")
 	table.queue_free()
 
@@ -1784,6 +1786,177 @@ func test_sacrifice_can_be_resumed() -> void:
 	check(last._dialogue.visible and last._figure.visible, "la scène reprend")
 	while last._dialogue.visible and last.run.stage == ZoneRun.Stage.SACRIFICE:
 		last._dialogue.advance()
-	check_eq(last.run.stage, ZoneRun.Stage.ZONE_DONE, "jusqu'à la fin")
+	check(last.run.zone.is_empty_place, "jusqu'à la fin")
 	last.queue_free()
 	SaveGame.erase(TEST_SAVE)
+
+
+# --- Zone 7 : le vide blanc et la fin --------------------------------------------------
+
+func open_void(table: Node3D = open_table()) -> Node3D:
+	table._opening = false
+	var cards: Array[CardData] = table.STARTER_DECK.cards.duplicate()
+	cards.append(load("res://data/cards/ermine.tres") as CardData)
+	table._new_run(load("res://data/zones/zone_7.tres") as ZoneData, cards, 9, [] as Array[CardData], [load("res://data/cards/goblin.tres") as CardData] as Array[CardData])
+	return table
+
+
+func skip_dialogue(table: Node3D) -> void:
+	while table._dialogue.visible:
+		table._dialogue.advance()
+
+
+## Bat le boss final, puis va jusqu'au combat contre la carte de l'enfant.
+func reach_child(table: Node3D) -> void:
+	skip_dialogue(table)
+	table.run.encounter_index = table.run.zone.encounters.size()
+	table._new_combat()
+	force_end(table, true)
+
+
+func test_void_starts_with_the_story() -> void:
+	var table := open_void()
+	check_eq(table._room._place, &"void", "tout est blanc")
+	check_eq(table.run.stage, ZoneRun.Stage.ARRIVAL, "l'hermine fait le point")
+	check(table._dialogue.visible and not table._purse.visible, "elle parle, et la bourse n'est plus là")
+	skip_dialogue(table)
+	check_eq(table.run.stage, ZoneRun.Stage.COMBAT, "puis on se bat")
+	check_eq(table._figure.look, &"forgotten", "contre les cartes laissées")
+	check_eq(table._lamps.count(), 2, "deux portes")
+	force_end(table, true)
+	check_eq(table.run.stage, ZoneRun.Stage.EVENT_CHOICE, "un choix après le combat")
+	check(table._lamps.is_lit(0) and not table._lamps.is_lit(1), "la première porte s'ouvre")
+	table.queue_free()
+
+
+func test_rule_wheel_follows_the_boss() -> void:
+	var table := open_void()
+	skip_dialogue(table)
+	table.run.encounter_index = 2
+	table._new_combat()
+	check_eq(table._opponent_label.text, "Boss final : Le vieux monsieur", "le titre")
+	check(table._wheel.visible and table._wheel.rule == 0 and table._wheel.turns == 3, "la roue montre les obstacles")
+	for rule: int in [1, 2, 3, 4]:
+		for i: int in 3:
+			table.combat.board.balance.player_points = 0
+			table.combat.board.balance.enemy_points = 0
+			table.combat.board.balance.value = 0
+			for lane: int in Board.LANE_COUNT:
+				table.combat.board.remove_card(E, lane)
+			table._run_queue()
+			if i == 2:
+				check_eq(table._wheel.next_rule, rule, "la règle %d est annoncée" % rule)
+				check(table._hint().contains(RuleWheel.NAMES[rule]), "le conseil aussi")
+			table._on_draw_pressed()
+			table._on_end_turn_pressed()
+		check_eq(table._wheel.rule, rule, "règle %d" % rule)
+		check_eq((table._soils[P] as Array).any(func(soil: Node3D) -> bool: return soil.visible), rule == 1, "la terre, règle %d" % rule)
+		check_eq(table._disc.visible, rule == 4, "les flèches du disque, règle %d" % rule)
+	table._new_run(table.ZONE_1)
+	check(not table._wheel.visible and table._purse.visible, "rien de tout ça ailleurs")
+	table.queue_free()
+
+
+func test_freeing_the_child() -> void:
+	var table := open_void()
+	reach_child(table)
+	check_eq(table.run.stage, ZoneRun.Stage.CHILD, "il sort une dernière carte")
+	check(table._figure.visible and table._dialogue.visible, "il en parle")
+	skip_dialogue(table)
+	check(table.run.on_child and table.combat.phase == Combat.Phase.DRAW, "face à l'enfant")
+	check_eq(table._music.theme, &"void", "sans la musique de boss")
+	var child: CardInstance = table.combat.board.get_card(E, 1)
+	child.health = 1
+	table.combat.board.place_card(P, 1, CardInstance.new(load("res://data/cards/goblin.tres") as CardData))
+	table._on_draw_pressed()
+	table._on_end_turn_pressed()
+	check(table.run.stage == ZoneRun.Stage.ENDING and not table.run.child_spared, "libéré : la fin vient toute seule")
+	table._dialogue.advance()
+	check(table._child_figure.visible and table._figure.visible, "l'enfant est là, à côté du vieux monsieur")
+	while table._child_figure.visible:
+		table._dialogue.advance()
+	check(table._figure.visible and table._scene_props.size() == 1, "il reste seul, avec les traces de pas")
+	skip_dialogue(table)
+	check(table._credits.visible, "le générique")
+	table.queue_free()
+
+
+func test_sparing_the_child() -> void:
+	var table := open_void()
+	reach_child(table)
+	skip_dialogue(table)
+	for turn: int in 3:
+		check_eq(table.run.stage, ZoneRun.Stage.COMBAT, "tour %d" % (turn + 1))
+		table._on_draw_pressed()
+		table._on_end_turn_pressed()
+	check(table.run.stage == ZoneRun.Stage.ENDING and table.run.child_spared, "épargné")
+	check(table._scene_cards.size() == 1 and table._figure.visible, "sa carte reste sur la table")
+	var speakers: Array[String] = []
+	while table._dialogue.visible:
+		if not table._figure.visible:
+			for node: Card3D in table._talkers:
+				if not speakers.has(node.card.data.display_name):
+					speakers.append(node.card.data.display_name)
+		table._dialogue.advance()
+	speakers.sort()
+	check_eq(speakers, ["Hermine", "L'enfant", "Vieux monsieur"], "ils sont trois à parler")
+	check_eq(table._scene_cards.size(), 3, "trois cartes sur la table")
+	check(table._credits.visible, "le générique")
+	table._new_run(table.ZONE_1)
+	check(table._scene_cards.is_empty() and not table._credits.visible, "une nouvelle partie repart de zéro")
+	table.queue_free()
+
+
+func test_ending_can_be_resumed_then_erases_the_save() -> void:
+	SaveGame.erase(TEST_SAVE)
+	var table := open_void(open_saving_table())
+	check(table.run.stage == ZoneRun.Stage.ARRIVAL, "arrivée")
+	table.queue_free()
+	var again := open_saving_table()
+	check(again.load_saved_game() and again.run.stage == ZoneRun.Stage.ARRIVAL and again._dialogue.visible, "reprise à l'arrivée")
+	check_eq(again.run.lost_cards.size(), 1, "les cartes perdues sont gardées")
+	reach_child(again)
+	again.queue_free()
+	var facing := open_saving_table()
+	check(facing.load_saved_game() and facing.run.stage == ZoneRun.Stage.CHILD, "reprise devant la dernière carte")
+	skip_dialogue(facing)
+	facing.queue_free()
+	var fighting := open_saving_table()
+	check(fighting.load_saved_game() and fighting.run.on_child, "reprise face à l'enfant")
+	for turn: int in 3:
+		fighting._on_draw_pressed()
+		fighting._on_end_turn_pressed()
+	fighting.queue_free()
+	var last := open_saving_table()
+	check(last.load_saved_game() and last.run.stage == ZoneRun.Stage.ENDING, "reprise pendant la fin")
+	check(last._scene_cards.size() == 1, "la carte de l'enfant est là")
+	check(SaveGame.exists(TEST_SAVE), "pas encore effacée")
+	skip_dialogue(last)
+	last._refresh_hud()
+	check(not SaveGame.exists(TEST_SAVE), "après la fin, plus de partie à continuer")
+	last.queue_free()
+
+
+func test_demos_never_erase_the_save() -> void:
+	var table := open_void()
+	table.save_path = TEST_SAVE
+	SaveGame.write(table.run, {}, TEST_SAVE)
+	table.run.child_spared = true
+	table._show_credits()
+	check(SaveGame.exists(TEST_SAVE), "sans sauvegarde automatique, on ne touche à rien")
+	table.queue_free()
+	SaveGame.erase(TEST_SAVE)
+
+
+func test_credits_go_page_by_page() -> void:
+	var credits := Credits.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(credits)
+	var done: Array[bool] = []
+	credits.finished.connect(func() -> void: done.append(true))
+	credits.play("Fin")
+	for i: int in Credits.PAGES.size():
+		credits.next()
+		check(done.is_empty() and credits.page == i, "page %d" % (i + 1))
+	credits.next()
+	check_eq(done.size(), 1, "puis le menu")
+	credits.queue_free()

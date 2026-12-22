@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/dialogue_data.gd" id="1_dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("2_line")
+speaker = ""
+text = "Il n'y a plus de maison. Il y a toi, une table, et du blanc."
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Bon. Il n'y a plus personne pour nous écouter. Je vais être claire, et je ne le ferai qu'une fois."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Il y avait un enfant. C'était le mien. Enfin… j'étais à lui. Ne répète ça à personne."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Un jour, il n'y a plus eu d'enfant. Le vieux monsieur n'a pas voulu."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Alors il a essayé de le mettre dans une carte. Il s'est entraîné sur les autres : le voisin, le mécano. Moi."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Depuis, je le cherche. Et toi, tu passais devant un garage. Voilà. C'est toute l'histoire. Distribue."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2_line")
+speaker = ""
+text = "Quelque chose bouge dans le blanc. Des cartes. Tu les connais."
+
+[resource]
+script = ExtResource("1_dialogue")
+lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6")])

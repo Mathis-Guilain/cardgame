@@ -4,7 +4,8 @@ extends Node3D
 ## l'adversaire. Chaque zone a la sienne. Stand : lampions pendus sous le toit ; garage :
 ## phares vissés sur une poutre ; serre : fleurs d'une liane qui s'ouvrent ; chambre
 ## froide : un grand thermomètre qui remonte ; grenier : une maison de poupées dont les
-## fenêtres s'allument ; salle des souvenirs : une pellicule, un souvenir par image. Affichage seulement.
+## fenêtres s'allument ; salle des souvenirs : une pellicule, un souvenir par image ; vide
+## blanc : des portes sans mur, qui s'ouvrent. Affichage seulement.
 
 ## Devant le mur du fond.
 const BACK_Z: float = Room.WALL_Z + 0.42
@@ -42,6 +43,7 @@ func build(place: StringName, amount: int) -> void:
 		&"cold_room": _thermometer(amount)
 		&"attic": _doll_house(amount)
 		&"memories": _film_strip(amount)
+		&"void": _doors(amount)
 		_: _headlights(amount)
 	Props.ink(self, 0.012)
 	_lit.resize(amount)
@@ -238,3 +240,26 @@ func _film_strip(amount: int) -> void:
 		var sheet := QuadMesh.new()
 		sheet.size = Vector2(0.62, 0.41)
 		Props.add(self, sheet, middle + Vector3(_x(i, amount, spacing), 0, 0.03), look).set_meta(&"no_ink", true)
+
+
+## Vide blanc : une porte par combat, debout toute seule. Gagner l'ouvre, et une lumière chaude
+## en sort.
+func _doors(amount: int) -> void:
+	var white: Material = Props.plain(Color(0.9, 0.91, 0.94), 0.6)
+	for i: int in amount:
+		var frame := Node3D.new()
+		frame.position = Vector3(_x(i, amount, 4.4), Room.FLOOR_Y, BACK_Z - 0.4)
+		frame.rotation.y = -signf(frame.position.x) * 0.25
+		add_child(frame)
+		for x: float in [-0.72, 0.72]:
+			Props.box(frame, Vector3(0.14, 2.95, 0.2), Vector3(x, 1.47, 0), white)
+		Props.box(frame, Vector3(1.58, 0.14, 0.2), Vector3(0, 2.98, 0), white)
+		Props.box(frame, Vector3(1.3, 2.86, 0.02), Vector3(0, 1.45, -0.06), _bulb(Color(1.0, 0.8, 0.5))).set_meta(&"no_ink", true)
+		var door := Node3D.new()
+		door.position = Vector3(-0.65, 0, 0.04)
+		frame.add_child(door)
+		Props.box(door, Vector3(1.3, 2.86, 0.07), Vector3(0.65, 1.45, 0), white)
+		for y: float in [0.85, 2.05]:
+			Props.box(door, Vector3(0.86, 0.9, 0.03), Vector3(0.65, y, 0.035), Props.plain(Color(0.84, 0.86, 0.9), 0.6))
+		Props.ball(door, 0.05, Vector3(1.15, 1.4, 0.07), Props.plain(Color(0.8, 0.6, 0.25), 0.3, 0.6))
+		_effects[i] = func(lit: bool) -> void: door.rotation.y = -1.85 if lit else 0.0

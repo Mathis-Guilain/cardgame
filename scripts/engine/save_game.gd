@@ -88,6 +88,9 @@ static func to_dict(run: ZoneRun, flags: Dictionary) -> Dictionary:
 		"on_betrayal": run.on_betrayal,
 		"betrayal_won": run.betrayal_won,
 		"on_projection": run.on_projection,
+		"lost_cards": _cards_to_list(run.lost_cards),
+		"on_child": run.on_child,
+		"child_spared": run.child_spared,
 	}
 
 
@@ -135,6 +138,9 @@ static func from_dict(data: Dictionary) -> ZoneRun:
 	run.on_betrayal = bool(data.get("on_betrayal", false))
 	run.betrayal_won = bool(data.get("betrayal_won", false))
 	run.on_projection = bool(data.get("on_projection", false))
+	run.lost_cards = _cards_from_list(data.get("lost_cards", []))
+	run.on_child = bool(data.get("on_child", false))
+	run.child_spared = bool(data.get("child_spared", false))
 	return run
 
 

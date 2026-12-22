@@ -37,8 +37,19 @@ signal echo_announced(lanes: Array[int])
 ## Disque tournant (zone 6) : au prochain tour, toutes les cartes glisseront d'un couloir.
 signal disc_announced()
 
+## Boss final : la règle d'une zone commence, ou commencera au prochain tour (ZoneRule).
+signal rule_started(rule: int)
+signal rule_announced(rule: int)
+
+## Fin d'un tour face à la carte de l'enfant : `calm` = tours de suite sans l'avoir touchée.
+signal mercy_changed(calm: int)
+
 enum Phase { NOT_STARTED, DRAW, PLAY, ENDED }
 enum Step { PLAYER_ATTACK, ENEMY_TURN }
+
+## Les règles des zones 2 à 6, dans l'ordre où le boss final les fait tourner.
+enum ZoneRule { NONE = -1, OBSTACLES, FERTILE, FROST, ECHO, DISC }
+const RULE_COUNT: int = 5
 
 const P: int = Board.Side.PLAYER
 const E: int = Board.Side.ENEMY
@@ -46,6 +57,11 @@ const E: int = Board.Side.ENEMY
 ## Terre fertile : PV gagnés par tour, et au plus.
 const GROWTH: int = 1
 const GROWTH_CAP: int = 3
+
+## Boss final : cases fertiles par camp, cases givrées et couloirs en écho (comme dans les zones).
+const RULE_FERTILE_CELLS: int = 2
+const RULE_FROST_CELLS: int = 1
+const RULE_ECHO_LANES: int = 1
 
 var board: Board = Board.new()
 var player_cards: CombatDeck
@@ -84,6 +100,14 @@ var disc_every: int = 0
 ## corrompues (EnemyPlacement.left_behind).
 var left_behind: Array[CardData] = []
 var _left_behind_used: int = 0
+## Vrai : chacune ne sert qu'une fois, puis l'adversaire joue la carte prévue (zone 7).
+var left_behind_once: bool = false
+
+## Carte de l'enfant : tours de suite sans qu'elle perde de PV, et vrai si on l'a épargnée.
+var calm_turns: int = 0
+var spared: bool = false
+var _child: CardInstance
+var _child_health: int = 0
 
 ## Case visée par le prochain objet qui tombe : { side, lane }, vide si aucun.
 var announced_fall: Dictionary = {}
@@ -103,7 +127,7 @@ func _init(deck: DeckData, trash_card: CardData, rng: RandomNumberGenerator = nu
 	_player_deck = deck
 	board.rng = combat_rng
 	_enemy_plan = enemy_plan if enemy_plan != null else EnemyPlan.new()
-	if _enemy_plan.scripted_turns > 0:
+	if _enemy_plan.scripted_turns > 0 or _enemy_plan.mercy_turns > 0:
 		board.balance.limit = Balance.WIN_GAP - 1
 	board.card_died.connect(_on_card_died)
 	board.card_revived.connect(_on_card_revived)
@@ -119,12 +143,12 @@ func start() -> void:
 	_enemy_places_cards(0)
 	if start_obstacle != null:
 		place_obstacle(E, start_obstacle)
+	if _enemy_plan.mercy_turns > 0:
+		_child = board.cards_of(E)[0]
+		_child_health = _child.health
 	turn = 1
 	turn_started.emit(turn)
-	_update_falling_obstacle()
-	_announce_frost()
-	_announce_echo()
-	_update_disc()
+	_start_turn_rules()
 	_set_phase(Phase.DRAW)
 
 
@@ -217,12 +241,18 @@ func end_turn() -> bool:
 	board.revive_pending()
 	_grow_cards()
 	turn_started.emit(turn)
+	_start_turn_rules()
+	_set_phase(Phase.DRAW)
+	return true
+
+
+## Tout ce que la zone (ou le boss) fait au début d'un tour.
+func _start_turn_rules() -> void:
+	_change_rule()
 	_update_falling_obstacle()
 	_announce_frost()
 	_announce_echo()
 	_update_disc()
-	_set_phase(Phase.DRAW)
-	return true
 
 
 ## Vrai s'il y a dans ce couloir du joueur une carte qu'on a le droit de sacrifier
@@ -265,7 +295,7 @@ func _enemy_places_cards(for_turn: int) -> void:
 				_pending_enemy.append(EnemyPlan.new().add(placement.turn, placement.lane, strange).placements[0])
 		elif placement.card != null and (placement.corrupted or placement.left_behind):
 			var model: CardData = placement.card
-			if placement.left_behind and not left_behind.is_empty():
+			if placement.left_behind and not left_behind.is_empty() and not (left_behind_once and _left_behind_used >= left_behind.size()):
 				model = left_behind[_left_behind_used % left_behind.size()]
 				_left_behind_used += 1
 			var corrupted: CardData = StrangeCards.corrupt(model)
@@ -294,6 +324,45 @@ func _place_called_cards() -> void:
 		if free.is_empty():
 			return  # elles attendent
 		board.place_card(E, free[board.rng.randi_range(0, free.size() - 1)], _called_enemy.pop_front())
+
+
+# --- Règles tournantes (boss final) ------------------------------------------------
+
+## La règle en cours au tour `at_turn` (ZoneRule.NONE si ce combat n'en fait pas tourner).
+func rule_at(at_turn: int) -> int:
+	if _enemy_plan.rules_every <= 0 or at_turn < 1:
+		return ZoneRule.NONE
+	@warning_ignore("integer_division")
+	return ((at_turn - 1) / _enemy_plan.rules_every) % RULE_COUNT
+
+
+func current_rule() -> int:
+	return rule_at(turn)
+
+
+## Nombre de tours avant le changement de règle (1 = au prochain tour).
+func turns_before_rule() -> int:
+	return _enemy_plan.rules_every - (turn - 1) % _enemy_plan.rules_every if _enemy_plan.rules_every > 0 else 0
+
+
+## Vrai si cette règle est là et le sera encore au prochain tour (elle peut annoncer la suite).
+func _rule_goes_on(rule: int) -> bool:
+	return current_rule() == rule and rule_at(turn + 1) == rule
+
+
+## Début d'un tour : la règle change si c'est le moment, et la suivante est annoncée un tour avant.
+func _change_rule() -> void:
+	if _enemy_plan.rules_every <= 0:
+		return
+	var rule: int = current_rule()
+	if rule_at(turn - 1) != rule:
+		fertile_cells = RULE_FERTILE_CELLS if rule == ZoneRule.FERTILE else 0
+		frost_cells = RULE_FROST_CELLS if rule == ZoneRule.FROST else 0
+		echo_lanes = RULE_ECHO_LANES if rule == ZoneRule.ECHO else 0
+		_pick_fertile_lanes()
+		rule_started.emit(rule)
+	if rule_at(turn + 1) != rule:
+		rule_announced.emit(rule_at(turn + 1))
 
 
 func is_fertile(side: int, lane: int) -> bool:
@@ -372,16 +441,22 @@ func _announce_echo() -> void:
 
 ## Tous les combien de tours le disque tourne dans ce combat (0 : jamais).
 func disc_period() -> int:
+	if _enemy_plan.rules_every > 0:
+		return 1 if current_rule() == ZoneRule.DISC else 0
 	return _enemy_plan.disc_every if _enemy_plan.disc_every > 0 else disc_every
 
 
 ## Vrai pendant le tour qui précède une rotation.
 func is_disc_coming() -> bool:
+	if _enemy_plan.rules_every > 0:
+		return _rule_goes_on(ZoneRule.DISC)
 	return disc_period() > 0 and (turn + 1) % disc_period() == 0
 
 
 ## Nombre de tours avant la prochaine rotation (1 = au prochain tour).
 func turns_before_disc() -> int:
+	if _enemy_plan.rules_every > 0:
+		return 1 if is_disc_coming() else 0
 	return disc_period() - turn % disc_period() if disc_period() > 0 else 0
 
 
@@ -389,7 +464,10 @@ func turns_before_disc() -> int:
 func _update_disc() -> void:
 	if disc_period() == 0:
 		return
-	if turn > 1 and turn % disc_period() == 0:
+	if _enemy_plan.rules_every > 0:
+		if rule_at(turn - 1) == ZoneRule.DISC:  # pas au tour où la règle commence
+			board.turn_disc()
+	elif turn > 1 and turn % disc_period() == 0:
 		board.turn_disc()
 	if is_disc_coming():
 		disc_announced.emit()
@@ -426,7 +504,8 @@ func _update_falling_obstacle() -> void:
 			var fallen := CardInstance.new(obstacle)
 			obstacle_falling.emit(side, lane, fallen)
 			board.crush_card(side, lane, fallen)
-	if (turn + 1) % _enemy_plan.falling_every == 0 and _count_cards(obstacle) < _enemy_plan.max_obstacles:
+	var next_one: bool = _rule_goes_on(ZoneRule.OBSTACLES) if _enemy_plan.rules_every > 0 else (turn + 1) % _enemy_plan.falling_every == 0
+	if next_one and _count_cards(obstacle) < _enemy_plan.max_obstacles:
 		var cell: int = board.rng.randi_range(0, 2 * Board.LANE_COUNT - 1)
 		@warning_ignore("integer_division")
 		announced_fall = { "side": cell / Board.LANE_COUNT, "lane": cell % Board.LANE_COUNT }
@@ -446,7 +525,9 @@ func _count_cards(data: CardData) -> int:
 ## Un combat écrit d'avance (EnemyPlan.scripted_turns) ne s'arrête qu'à la fin de son
 ## dernier tour (`turn_over`), quoi que dise la balance.
 func _check_end(turn_over: bool = false) -> bool:
-	if _enemy_plan.scripted_turns > 0:
+	if _enemy_plan.mercy_turns > 0:
+		outcome = _check_child(turn_over)
+	elif _enemy_plan.scripted_turns > 0:
 		outcome = Balance.Outcome.ENEMY_WON if turn_over and turn >= _enemy_plan.scripted_turns else Balance.Outcome.NONE
 	else:
 		outcome = board.balance.check_outcome()
@@ -455,6 +536,20 @@ func _check_end(turn_over: bool = false) -> bool:
 	_set_phase(Phase.ENDED)
 	combat_ended.emit(outcome)
 	return true
+
+
+## La carte de l'enfant : détruite, le combat finit aussitôt ; épargnée assez longtemps, il
+## finit à la fin du tour. On ne peut pas perdre.
+func _check_child(turn_over: bool) -> int:
+	if _child.is_dead():
+		return Balance.Outcome.PLAYER_WON
+	if not turn_over:
+		return Balance.Outcome.NONE
+	calm_turns = 0 if _child.health < _child_health else calm_turns + 1
+	_child_health = _child.health
+	spared = calm_turns >= _enemy_plan.mercy_turns
+	mercy_changed.emit(calm_turns)
+	return Balance.Outcome.PLAYER_WON if spared else Balance.Outcome.NONE
 
 
 func _set_phase(new_phase: int) -> void:

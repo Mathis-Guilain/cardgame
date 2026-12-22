@@ -27,6 +27,7 @@ func _init(place: StringName) -> void:
 		&"cold_room": _cold_room()
 		&"attic": _attic()
 		&"memories": _memories()
+		&"void": _void()
 		_: _garage()
 
 
@@ -722,6 +723,43 @@ func _spectator(at: Vector3, kind: int) -> Node3D:
 		Props.ball(head, 0.045, Vector3(0, -0.04, -0.37), Props.plain(Color(0.15, 0.08, 0.08)))
 	Props.ink(head, INK)
 	return head
+
+
+# --- Vide blanc ------------------------------------------------------------------------
+
+func _void() -> void:
+	_floating(Color(0.62, 0.66, 0.74), 60)
+	# Des cartes vierges tombent, sans se presser, et ne touchent jamais le sol.
+	for i: int in 9:
+		var card: Node3D = _node(Vector3.ZERO)
+		Props.box(card, Vector3(0.34, 0.5, 0.012), Vector3.ZERO, Props.plain(Color(0.9, 0.89, 0.87)))
+		Props.ink(card, INK * 0.7)
+		var x: float = _dice.randf_range(2.2, 7.5) * (1.0 if i % 2 == 0 else -1.0)
+		var z: float = _dice.randf_range(-9.0, -4.8)
+		var speed: float = _dice.randf_range(0.03, 0.05)
+		var start: float = i / 9.0
+		_always.append(func(time: float) -> void:
+			var at: float = fmod(start + time * speed, 1.0)
+			card.position = Vector3(x + 0.5 * sin(time * 0.6 + i), lerpf(6.0, FLOOR_Y + 0.4, at), z)
+			card.rotation = Vector3(0.7 * sin(time * 0.7 + i * 1.3), time * 0.35 + i, 0.5 * sin(time * 0.9 + i))
+			card.scale = Vector3.ONE * clampf(minf(at, 1.0 - at) * 9.0, 0.01, 1.0))
+	# Un ballon rouge passe, très loin. Quelqu'un l'a lâché.
+	var balloon: Node3D = _node(Vector3.ZERO)
+	Props.ball(balloon, 0.34, Vector3.ZERO, Props.plain(Color(0.86, 0.2, 0.2), 0.25), Vector3(1.0, 1.18, 1.0))
+	Props.tube(balloon, 0.0, 0.06, 0.09, Vector3(0, -0.43, 0), Props.plain(Color(0.7, 0.14, 0.15)), 8)
+	for k: int in 6:
+		Props.rod(balloon, Vector3(0.03 * sin(k * 1.4), -0.46 - 0.17 * k, 0), Vector3(0.03 * sin((k + 1) * 1.4), -0.63 - 0.17 * k, 0), 0.007, Props.plain(Color(0.4, 0.4, 0.46)))
+	Props.ink(balloon, INK)
+	_visit(balloon, 24.0, 16.0, func(at: float) -> void:
+		balloon.position = Vector3(lerpf(-7.5, 6.5, at), lerpf(-0.6, 4.6, at) + 0.2 * sin(at * 20.0), -7.6)
+		balloon.rotation.z = 0.12 * sin(at * 26.0))
+	# Le chat du stand traverse. Il est chez lui partout.
+	var cat: Node3D = _animal(Color(0.16, 0.15, 0.19), 0.62, true)
+	_visit(cat, 15.0, 20.0, func(at: float) -> void:
+		cat.position = Vector3(lerpf(8.5, -8.5, at), FLOOR_Y, -8.4)
+		cat.rotation.y = PI
+		for i: int in 4:
+			(cat.get_node("Leg%d" % i) as Node3D).rotation.z = 0.45 * sin(at * 95.0 + (0.0 if i in [0, 3] else PI)))
 
 
 # --- Bêtes et particules -----------------------------------------------------------

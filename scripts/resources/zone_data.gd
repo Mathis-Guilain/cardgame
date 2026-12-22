@@ -117,6 +117,26 @@ extends Resource
 @export var memories: Array[Texture2D] = []
 @export var memory_lines: Array[String] = []
 
+## Vide blanc (zone 7) : ni boutique, ni coffre, ni argent. Seulement l'autel et l'amélioration.
+@export var is_empty_place: bool = false
+
+## Vrai : les adversaires jouent les cartes que le joueur a perdues ou laissées dans toute la partie.
+@export var recalls_lost_cards: bool = false
+
+## Dialogue joué en arrivant dans la zone, avant le premier combat. Null = aucun.
+@export var arrival_dialogue: DialogueData
+
+## La fin (zone 7) : après le boss, il sort une dernière carte (`child_plan`), puis une fin
+## selon ce que le joueur en fait, et le générique.
+@export var child_plan: EnemyPlan
+@export var child_dialogue: DialogueData
+@export var freed_dialogue: DialogueData
+@export var spared_dialogue: DialogueData
+@export var old_man_card: CardData
+## Ce que dit l'hermine quand la carte de l'enfant est touchée, et quand on la laisse tranquille.
+@export var child_hurt_lines: Array[String] = []
+@export var child_calm_lines: Array[String] = []
+
 ## La musique de la zone, de 0 (drôle) à 1 (très sombre). Un boss l'assombrit encore.
 @export_range(0.0, 1.0) var darkness: float = 0.0
 

@@ -269,6 +269,11 @@ func _build_scenery(place: StringName) -> void:
 			for i: int in 5:
 				Props.ball(node, tall * 0.1, Vector3(cos(i * 1.3) * tall * 0.11, tall * 0.97, sin(i * 1.3) * tall * 0.11), Props.plain(Color(1.0, 0.94, 0.75)))
 			Props.ink(node, 0.008)
+		elif place == &"void":
+			for i: int in 2:  # des cartes vierges plantées là
+				var blank: MeshInstance3D = Props.box(node, Vector3(tall * 0.62, tall * 0.9, 0.014), Vector3(tall * 0.42 * i, tall * (0.42 - 0.06 * i), -tall * 0.2 * i), Props.plain(Color(0.93, 0.92, 0.89)))
+				blank.rotation = Vector3(-0.14, spot.x * 1.5 + 0.4 * i, 0.12 - 0.26 * i)
+			Props.ink(node, 0.008)
 		else:
 			_add_box(node, Vector3(tall, tall * 0.75, tall), Vector3(0, tall * 0.375, 0), Color(0.55, 0.4, 0.24))
 			_add_box(node, Vector3(tall * 0.2, 0.004, tall), Vector3(0, tall * 0.75 + 0.002, 0), Color(0.75, 0.62, 0.42))

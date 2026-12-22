@@ -25,6 +25,7 @@ const PEOPLE: Dictionary = {
 	&"furious_mechanic": { "size": 1.12, "skin": Color(0.93, 0.38, 0.28), "shirt": Color(0.92, 0.88, 0.78), "stripe": null, "hair": Color(0.15, 0.11, 0.1), "iris": Color(0.6, 0.1, 0.06), "eye": 0.11, "lid": 0.0, "mood": -1.0 },
 	&"tin_soldier": { "size": 1.0, "skin": Color(0.95, 0.78, 0.64), "shirt": Color(0.76, 0.2, 0.17), "stripe": null, "hair": Color(0.2, 0.13, 0.1), "iris": Color(0.25, 0.4, 0.55), "eye": 0.1, "lid": 0.0, "mood": -0.4 },
 	&"gnome": { "size": 0.8, "skin": Color(0.96, 0.78, 0.63), "shirt": Color(0.26, 0.43, 0.63), "stripe": null, "hair": Color(0.9, 0.6, 0.22), "iris": Color(0.35, 0.5, 0.3), "eye": 0.115, "lid": 0.0, "mood": 1.0 },
+	&"lost_child": { "size": 0.74, "skin": Color(0.98, 0.83, 0.72), "shirt": Color(0.97, 0.97, 0.98), "stripe": Color(0.78, 0.83, 0.91), "hair": Color(0.48, 0.29, 0.19), "iris": Color(0.3, 0.45, 0.6), "eye": 0.115, "lid": 0.0, "mood": 1.0 },
 }
 
 var instant: bool = false
@@ -134,6 +135,10 @@ func arrive(new_look: StringName) -> void:
 		_jaw = muzzle
 	elif look == &"turntable":
 		_build_turntable()
+	elif look == &"forgotten":
+		_build_forgotten()
+	elif look == &"thrown_away":
+		_build_thrown_away()
 	elif look == &"projection":
 		_build_person(&"old_man")
 		_project()
@@ -239,6 +244,7 @@ func _build_person(who: StringName) -> void:
 	_mouth(head, skin, spec["mood"], who == &"furious_mechanic")
 	match who:
 		&"child": _dress_child(head, size, spec)
+		&"lost_child": _dress_lost_child(head, hair)
 		&"mother": _dress_mother(head, size, hair, shirt)
 		&"collector": _dress_collector(head, size, hair)
 		&"old_man": _dress_old_man(head, size, hair)
@@ -342,6 +348,18 @@ func _dress_child(head: Vector3, size: float, spec: Dictionary) -> void:
 	_ball(_body, candy, Vector3(0.14, 0.14, 0.05), Color(0.95, 0.42, 0.6))
 	_flat(_ring(_body, candy + Vector3(0, 0, 0.035), 0.055, 0.085, CREAM)).rotation.x = PI / 2.0
 	_brows(head, hair, 0.25, 0.022, 0.3)
+
+
+## Celui que le vieux monsieur a perdu : une tignasse, un épi, des joues roses.
+func _dress_lost_child(head: Vector3, hair: Color) -> void:
+	_ball(_body, head + Vector3(0, 0.24, -0.08), Vector3(0.43, 0.31, 0.4), hair)
+	for i: int in 7:
+		var angle: float = -0.3 + i * (PI + 0.6) / 6.0
+		_ball(_body, head + Vector3(cos(angle) * 0.38, 0.12 + 0.03 * (i % 2), -sin(angle) * 0.28), Vector3(0.12, 0.17, 0.12), hair.lightened(0.04 * (i % 2)))
+	for i: int in 5:
+		_ball(_body, head + Vector3(-0.24 + 0.12 * i, 0.33 - 0.02 * (i % 2), 0.27), Vector3(0.1, 0.09, 0.08), hair.lightened(0.03 * i)).rotation.z = 0.4
+	_limb(_body, head + Vector3(0.02, 0.5, -0.05), head + Vector3(0.12, 0.68, -0.03), 0.028, hair)
+	_brows(head, hair, 0.35, 0.02, 0.29)
 
 
 func _dress_mother(head: Vector3, size: float, hair: Color, shirt: Color) -> void:
@@ -1260,6 +1278,59 @@ func _build_turntable() -> void:
 
 
 ## Passe tout le personnage dans la lumière d'un vieux film.
+## Une carte de papier, posée n'importe comment. `kind` choisit sa couleur.
+func _loose_card(at: Vector3, turn: Vector3, kind: int) -> MeshInstance3D:
+	var paper: Color = [Color(0.93, 0.88, 0.76), Color(0.47, 0.13, 0.18), Color(0.8, 0.77, 0.7), Color(0.86, 0.79, 0.64)][kind % 4]
+	var card: MeshInstance3D = _box(_body, at, Vector3(0.36, 0.52, 0.018), paper)
+	card.rotation = turn
+	return card
+
+
+## Ceux que tu as laissés (zone 7) : un tas de cartes qui se tient debout, avec des yeux entre.
+func _build_forgotten() -> void:
+	_ball(_body, Vector3(0, 0.6, -0.05), Vector3(0.5, 0.75, 0.38), DARK)
+	_ball(_body, Vector3(0, 1.45, -0.05), Vector3(0.32, 0.4, 0.3), DARK)
+	for i: int in 46:
+		var t: float = i / 45.0
+		var angle: float = i * 2.4
+		var wide: float = lerpf(0.72, 0.36, t) + 0.06 * sin(i * 1.7)
+		if cos(angle - PI / 2.0) > 0.6 and i % 3 == 0:
+			continue  # un trou pour voir les yeux
+		_loose_card(Vector3(cos(angle) * wide, 0.16 + 1.62 * t, sin(angle) * wide * 0.72), Vector3(-0.25 + 0.3 * sin(i * 1.3), PI / 2.0 - angle, 0.55 * sin(i * 2.1)), i)
+	var gaze: Array = [[Vector3(0, 1.62, 0.4), 0.13, 0.1, Color(0.3, 0.45, 0.6)], [Vector3(-0.3, 1.02, 0.55), 0.085, 0.06, Color(0.4, 0.55, 0.3)], [Vector3(0.34, 0.7, 0.62), 0.09, 0.065, Color(0.62, 0.4, 0.2)]]
+	for eyes: Array in gaze:
+		_ball(_body, eyes[0] + Vector3(0, 0, -0.06), Vector3(eyes[1] * 2.3, eyes[2] * 1.7, 0.07), DARK)
+		_eyes(_body, eyes[0], eyes[1], eyes[2], eyes[3], Color(0.2, 0.16, 0.18), 0.25)
+	_jaw = Node3D.new()
+	_body.add_child(_jaw)
+	var lip: MeshInstance3D = _box(_jaw, Vector3(0, 1.36, 0.45), Vector3(0.34, 0.12, 0.02), Color(0.93, 0.88, 0.76))
+	lip.rotation.x = 0.3
+
+
+## Ceux que tu as jetés (zone 7) : deux sacs poubelle qui n'ont pas oublié.
+func _build_thrown_away() -> void:
+	var bag := Color(0.17, 0.2, 0.24)
+	for sack: Array in [[Vector3(-0.12, 0, 0), 1.0], [Vector3(0.98, 0, 0.3), 0.52]]:
+		var at: Vector3 = sack[0]
+		var k: float = sack[1]
+		_ball(_body, at + Vector3(0, 0.52, 0) * k, Vector3(0.82, 0.62, 0.6) * k, bag)
+		_ball(_body, at + Vector3(0.05, 0.92, 0) * k, Vector3(0.6, 0.46, 0.48) * k, bag.lightened(0.04))
+		for i: int in 7:  # les plis
+			var angle: float = PI * (0.08 + 0.84 * i / 6.0)
+			_ball(_body, at + Vector3(cos(angle) * 0.62, 0.3 + 0.07 * (i % 2), sin(angle) * 0.42) * k, Vector3(0.22, 0.24, 0.2) * k, bag.lightened(0.03 * (i % 3)))
+		_cone(_body, at + Vector3(0.05, 1.45, 0) * k, 0.2 * k, 0.34 * k, bag.lightened(0.08))
+		_ring(_body, at + Vector3(0.05, 1.36, 0) * k, 0.09 * k, 0.17 * k, Color(0.85, 0.32, 0.26))
+		_eyes(_body, at + Vector3(0.03, 0.95, 0.42) * k, 0.18 * k, 0.12 * k, Color(0.55, 0.62, 0.3), bag.lightened(0.1), 0.38)
+	for spot: Array in [[Vector3(-0.62, 1.12, 0.1), 0.6, 1], [Vector3(-0.42, 1.3, -0.05), 0.2, 0], [Vector3(0.52, 1.2, 0.08), -0.5, 2], [Vector3(-0.85, 0.12, 0.62), 1.2, 3], [Vector3(0.45, 0.1, 0.78), -1.0, 1]]:
+		_loose_card(spot[0], Vector3(-0.3 if spot[0].y > 0.5 else -1.45, 0.2, spot[1]), spot[2])
+	# Il parle avec une carte à moitié avalée.
+	_flat(_ball(_body, Vector3(-0.1, 0.62, 0.6), Vector3(0.2, 0.07, 0.04), DARK))
+	_jaw = Node3D.new()
+	_body.add_child(_jaw)
+	var tongue: MeshInstance3D = _box(_jaw, Vector3(-0.1, 0.5, 0.66), Vector3(0.24, 0.3, 0.016), Color(0.93, 0.88, 0.76))
+	tongue.rotation = Vector3(-0.35, 0, 0.1)
+
+
 func _project() -> void:
 	for node: Node in _body.find_children("*", "MeshInstance3D", true, false):
 		var paint := (node as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D

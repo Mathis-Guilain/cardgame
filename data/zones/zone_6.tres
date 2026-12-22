@@ -38,6 +38,7 @@
 [ext_resource type="Texture2D" path="res://art/memories/memory_3.svg" id="memory_3"]
 [ext_resource type="Texture2D" path="res://art/memories/memory_4.svg" id="memory_4"]
 [ext_resource type="Texture2D" path="res://art/memories/memory_5.svg" id="memory_5"]
+[ext_resource type="Resource" path="res://data/zones/zone_7.tres" id="9_next"]
 
 [resource]
 script = ExtResource("1_zone")
@@ -70,3 +71,4 @@ intro_text = "Derrière le miroir, quelqu'un t'a gardé une place assise.
 
 La salle est vide. Le film a déjà commencé.
 On dirait qu'il t'attendait pour la suite."
+next_zone = ExtResource("9_next")

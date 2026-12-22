@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="ZoneData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/zone_data.gd" id="1_zone"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_plan.gd" id="2_plan"]
+[ext_resource type="Texture2D" path="res://art/icons/eye.svg" id="5_eye"]
+[ext_resource type="Resource" path="res://data/enemies/zone7_forgotten.tres" id="zone7_forgotten"]
+[ext_resource type="Resource" path="res://data/enemies/zone7_thrown_away.tres" id="zone7_thrown_away"]
+[ext_resource type="Resource" path="res://data/enemies/zone7_old_man.tres" id="zone7_old_man"]
+[ext_resource type="Resource" path="res://data/enemies/zone7_child.tres" id="zone7_child"]
+[ext_resource type="Resource" path="res://data/dialogues/void_arrival.tres" id="void_arrival"]
+[ext_resource type="Resource" path="res://data/dialogues/last_card.tres" id="last_card"]
+[ext_resource type="Resource" path="res://data/dialogues/ending_freed.tres" id="ending_freed"]
+[ext_resource type="Resource" path="res://data/dialogues/ending_spared.tres" id="ending_spared"]
+[ext_resource type="Resource" path="res://data/cards/old_man.tres" id="old_man"]
+
+[resource]
+script = ExtResource("1_zone")
+display_name = "Le vide blanc"
+currency_name = "yeux"
+currency_icon = ExtResource("5_eye")
+encounters = Array[ExtResource("2_plan")]([ExtResource("zone7_forgotten"), ExtResource("zone7_thrown_away")])
+boss = ExtResource("zone7_old_man")
+defeat_lines = Array[String](["« Encore. »", "« On a tout notre temps. »", "« Personne ne sort. »"])
+strange_line = "« Je connais vos cartes mieux que vous. »"
+is_empty_place = true
+recalls_lost_cards = true
+arrival_dialogue = ExtResource("void_arrival")
+child_plan = ExtResource("zone7_child")
+child_dialogue = ExtResource("last_card")
+freed_dialogue = ExtResource("ending_freed")
+spared_dialogue = ExtResource("ending_spared")
+old_man_card = ExtResource("old_man")
+child_hurt_lines = Array[String](["Doucement.", "Il ne se défend pas. Tu avais remarqué ?", "… Je ne regarde pas."])
+child_calm_lines = Array[String](["Tu ne l'as pas touché. Tiens.", "Il ne t'a rien fait, lui.", "…"])
+darkness = 0.0
+music = &"void"
+place = &"void"
+intro_text = "Derrière la porte, il n'y a pas de pièce. Pas de murs, pas de plafond, pas d'ombre.
+
+Il y a une table.
+Quelqu'un a laissé deux chaises."

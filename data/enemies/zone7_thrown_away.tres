@@ -1,0 +1,75 @@
+[gd_resource type="Resource" script_class="EnemyPlan" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_plan.gd" id="1_plan"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://data/cards/egg.tres" id="3_egg"]
+[ext_resource type="Resource" path="res://data/cards/hedgehog.tres" id="3_hedgehog"]
+[ext_resource type="Resource" path="res://data/cards/lobster.tres" id="3_lobster"]
+[ext_resource type="Resource" path="res://data/cards/magic_lantern.tres" id="3_magic_lantern"]
+[ext_resource type="Resource" path="res://data/cards/mole.tres" id="3_mole"]
+[ext_resource type="Resource" path="res://data/cards/neighbor.tres" id="3_neighbor"]
+[ext_resource type="Resource" path="res://data/cards/rocking_horse.tres" id="3_rocking_horse"]
+[ext_resource type="Resource" path="res://data/cards/worn_cuddly.tres" id="3_worn_cuddly"]
+
+[sub_resource type="Resource" id="placement_0"]
+script = ExtResource("2_placement")
+turn = 0
+lane = 0
+card = ExtResource("3_neighbor")
+left_behind = true
+
+[sub_resource type="Resource" id="placement_1"]
+script = ExtResource("2_placement")
+turn = 0
+lane = 2
+card = ExtResource("3_egg")
+left_behind = true
+
+[sub_resource type="Resource" id="placement_2"]
+script = ExtResource("2_placement")
+turn = 1
+lane = 1
+card = ExtResource("3_worn_cuddly")
+left_behind = true
+
+[sub_resource type="Resource" id="placement_3"]
+script = ExtResource("2_placement")
+turn = 2
+lane = 3
+card = ExtResource("3_mole")
+left_behind = true
+
+[sub_resource type="Resource" id="placement_4"]
+script = ExtResource("2_placement")
+turn = 4
+lane = 0
+card = ExtResource("3_lobster")
+left_behind = true
+
+[sub_resource type="Resource" id="placement_5"]
+script = ExtResource("2_placement")
+turn = 5
+lane = 2
+card = ExtResource("3_magic_lantern")
+left_behind = true
+
+[sub_resource type="Resource" id="placement_6"]
+script = ExtResource("2_placement")
+turn = 6
+lane = 1
+card = ExtResource("3_hedgehog")
+left_behind = true
+
+[sub_resource type="Resource" id="placement_7"]
+script = ExtResource("2_placement")
+turn = 7
+lane = 3
+card = ExtResource("3_rocking_horse")
+left_behind = true
+
+[resource]
+script = ExtResource("1_plan")
+opponent_name = "Ceux que tu as jetés"
+look = &"thrown_away"
+opening_lines = Array[String](["« On nous a jetés. Pas toi, bien sûr. »"])
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7")])

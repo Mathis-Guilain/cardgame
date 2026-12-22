@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/dialogue_data.gd" id="1_dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("2_line")
+speaker = ""
+text = "La carte se déchire sans un bruit. Il n'y a plus personne d'enfermé."
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2_line")
+speaker = "L'enfant"
+text = "Oh. C'est grand, ici."
+cue = &"child_out"
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2_line")
+speaker = "L'enfant"
+text = "Tu es là, toi ! Tu en as mis, du temps."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "J'ai été retenue. Un garage, des cartes, un joueur médiocre. On rentre ?"
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Toi. Tu joues très mal. … Merci."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2_line")
+speaker = ""
+text = "L'hermine saute de la table. Dans le blanc, il y a maintenant deux traces de pas : des petites, et des toutes petites."
+cue = &"they_leave"
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2_line")
+speaker = "Vieux monsieur"
+text = "Je croyais que si je le gardais, il ne serait pas parti."
+cue = &"left_alone"
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2_line")
+speaker = "Vieux monsieur"
+text = "On ne garde personne dans une boîte. C'est idiot, dit comme ça."
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("2_line")
+speaker = "Vieux monsieur"
+text = "Rentrez chez vous. Je vais rester un peu. J'ai beaucoup de monde à laisser sortir."
+
+[resource]
+script = ExtResource("1_dialogue")
+lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8")])

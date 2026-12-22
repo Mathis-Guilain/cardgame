@@ -2,8 +2,8 @@ class_name Room
 extends Node3D
 ## Le décor autour de la table : le stand devant le garage (zone 1, dehors, de jour puis
 ## de nuit), l'intérieur du garage (zone 2), la serre (zone 3), la chambre froide
-## (zone 4, voir ColdRoom), le grenier (zone 5, voir Attic) ou la salle des souvenirs
-## (zone 6, voir MemoryRoom). Affichage seulement.
+## (zone 4, voir ColdRoom), le grenier (zone 5, voir Attic), la salle des souvenirs
+## (zone 6, voir MemoryRoom) ou le vide blanc (zone 7, voir VoidRoom). Affichage seulement.
 ##
 ## Il gère aussi toute la lumière : `set_focus` assombrit la pièce pour ne garder que
 ## le chemin, `set_mood` donne l'ambiance (normale, étrange, victoire, défaite).
@@ -49,6 +49,8 @@ var _day: float = 1.0
 var _sun: DirectionalLight3D
 var _sky: ShaderMaterial
 var _flies: CPUParticles3D
+## Le sol du vide blanc : il change de lumière avec le ciel (null dans les autres zones).
+var _blank_ground: StandardMaterial3D
 ## L'écran de la salle des souvenirs (null dans les autres zones).
 var screen: MovieScreen
 ## Ce qui bouge autour de la table (chat, canard, goutte d'eau…).
@@ -100,7 +102,7 @@ func _init() -> void:
 
 ## Construit le décor de la zone (rien si c'est déjà le bon).
 ## `place` : &"stand" (zone 1), &"garage" (zone 2), &"greenhouse" (zone 3),
-## &"cold_room" (zone 4), &"attic" (zone 5) ou &"memories" (zone 6).
+## &"cold_room" (zone 4), &"attic" (zone 5), &"memories" (zone 6) ou &"void" (zone 7).
 func build(place: StringName) -> void:
 	if place == _place:
 		return
@@ -113,6 +115,9 @@ func build(place: StringName) -> void:
 	_exit_door = null
 	_exit_cover = null
 	screen = null
+	_blank_ground = null
+	environment.fog_light_energy = 1.0
+	environment.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	if _decor != null:
 		_decor.queue_free()
 	_decor = Node3D.new()
@@ -132,6 +137,10 @@ func build(place: StringName) -> void:
 			MemoryRoom.set_air(environment)
 			screen = MemoryRoom.build(_decor, _swaying)
 			screen.instant = instant
+			_white_door()
+		&"void":
+			VoidRoom.set_air(environment)
+			_blank_ground = VoidRoom.build(_decor, _swaying)
 		_: _build_garage()
 	life = RoomLife.new(place)
 	_decor.add_child(life)
@@ -148,7 +157,7 @@ func exit_views() -> Array[Transform3D]:
 		return [_view(Vector3(0, 1.3, 1.6), Vector3(0, -0.2, WALL_Z)), _view(Vector3(0, -0.45, WALL_Z + 0.5), Vector3(0, -0.5, WALL_Z - 3.0))]
 	if _place == &"cold_room":
 		return [_view(Vector3(1.4, 1.0, 1.0), HATCH + Vector3(0, -0.5, 0)), _view(HATCH + Vector3(0, -0.7, 0.35), HATCH + Vector3(0, 3.0, -0.6))]
-	if _place == &"attic":
+	if _place in [&"attic", &"memories"]:
 		return [_view(Vector3(0, 1.55, 0.6), Vector3(0, -0.1, WALL_Z)), _view(Vector3(0, 0.15, WALL_Z + 0.75), Vector3(0, 0.0, WALL_Z - 3.0))]
 	return [_view(Vector3(2.4, 1.7, 0.6), Vector3(7.4, -0.5, EXIT_Z)), _view(Vector3(6.9, -0.35, EXIT_Z), Vector3(9.0, -0.4, EXIT_Z))]
 
@@ -171,6 +180,14 @@ func open_exit(duration: float) -> void:
 		var slide: Tween = create_tween().set_parallel(true)
 		slide.tween_property(_exit_cover, "position:x", 2.15, duration * 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 		slide.tween_property(_exit_door, "rotation:y", deg_to_rad(-105.0), duration * 0.5).set_delay(duration * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		return
+	if _place == &"memories":  # le rideau s'écarte, et la porte blanche s'ouvre
+		var part: Tween = create_tween().set_parallel(true)
+		for side: float in [-1.0, 1.0]:
+			var cloth := _decor.get_node("CurtainLeft" if side < 0.0 else "CurtainRight") as Node3D
+			part.tween_property(cloth, "scale:x", 0.3, duration * 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+			part.tween_property(cloth, "position:x", side * 1.62 * 0.7, duration * 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		part.tween_property(_exit_door, "rotation:y", deg_to_rad(-100.0), duration * 0.5).set_delay(duration * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		return
 	if _exit_cover == null:
 		var tilt: Tween = create_tween()
@@ -326,6 +343,24 @@ func _mirror_door() -> void:
 	Props.ink(_exit_cover, 0.012)
 
 
+## Au fond du cinéma, derrière le rideau : une porte blanche, et du blanc derrière.
+func _white_door() -> void:
+	var frame := Node3D.new()
+	frame.position = Vector3(0, FLOOR_Y, WALL_Z + 0.25)
+	_decor.add_child(frame)
+	var white: Material = Props.plain(Color(0.92, 0.93, 0.95), 0.6)
+	Props.box(frame, Vector3(1.5, 2.9, 0.01), Vector3(0, 1.45, 0), Props.glowing(Color(0.95, 0.97, 1.0), 1.5))
+	for x: float in [-0.8, 0.8]:
+		Props.box(frame, Vector3(0.12, 3.0, 0.08), Vector3(x, 1.5, 0.02), white)
+	Props.box(frame, Vector3(1.72, 0.12, 0.08), Vector3(0, 3.0, 0.02), white)
+	_exit_door = Node3D.new()
+	_exit_door.position = Vector3(-0.74, 0, 0.05)
+	frame.add_child(_exit_door)
+	Props.box(_exit_door, Vector3(1.48, 2.9, 0.05), Vector3(0.74, 1.45, 0), white)
+	Props.ball(_exit_door, 0.05, Vector3(1.32, 1.35, 0.06), Props.plain(Color(0.8, 0.6, 0.25), 0.3, 0.6))
+	Props.ink(frame, 0.012)
+
+
 # --- Lumière -------------------------------------------------------------------
 
 func set_mood(new_mood: int, duration: float = 0.0) -> void:
@@ -371,6 +406,11 @@ func _apply() -> void:
 	for light: Light3D in _lights:
 		light.light_energy = float(_lights[light]) * level * lerpf(1.0, 0.25, sunny)
 	environment.background_energy_multiplier = clampf(level, 0.25, 1.0)
+	if _blank_ground != null:  # le ciel, le sol et le brouillard restent d'une seule couleur
+		var white: float = clampf(level, 0.5, 1.0)
+		environment.background_energy_multiplier = white
+		environment.fog_light_energy = white
+		_blank_ground.albedo_color = Color(VoidRoom.WHITE * white, 1.0)
 	_sun.visible = sunny > 0.01
 	_sun.light_energy = 0.85 * sunny * clampf((_energy - 0.35) / 4.85, 0.0, 1.3)
 	if _outdoor:

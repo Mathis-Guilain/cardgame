@@ -24,6 +24,8 @@ func _ready() -> void:
 	_open_button.theme = Style.theme()
 	_open_button.add_theme_font_size_override("font_size", 16)
 	_open_button.modulate.a = 0.65
+	_open_button.add_theme_constant_override("outline_size", 6)
+	_open_button.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.03))
 	_open_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 	_open_button.pressed.connect(open)
 	add_child(_open_button)

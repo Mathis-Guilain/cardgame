@@ -3,7 +3,7 @@ extends RefCounted
 ## L'habillage de la balance, différent dans chaque zone : laiton de fête foraine au stand,
 ## pièces de voiture au garage, bois et lianes dans la serre, glace et boîtes de conserve
 ## dans la chambre froide, livres et soucoupes au grenier, bobines de film dans la
-## salle des souvenirs. La table garde la mécanique
+## salle des souvenirs, porcelaine blanche dans le vide. La table garde la mécanique
 ## (fléau, plateaux, aiguille, collisions) ; ici il n'y a que ce qu'on voit.
 
 ## Le plateau du joueur est bleu-vert, celui de l'adversaire est rouge, partout.
@@ -36,6 +36,7 @@ static func dress(place: StringName, base: Node3D, beam: Node3D, pans: Array[Nod
 		&"cold_room": _frozen(parts, height, half)
 		&"attic": _heirloom(parts, height, half)
 		&"memories": _cinema(parts, height, half)
+		&"void": _porcelain(parts, height, half)
 		_: _garage(parts, height, half)
 	for part: Node3D in parts:
 		Props.ink(part, 0.007)
@@ -285,6 +286,26 @@ static func _cinema(parts: Array[Node3D], height: float, half: float) -> void:
 		Props.box(parts[4], Vector3(0.07, 0.045, 0.03), _dial_center() + Vector3(cos(turn), sin(turn), 0) * (DIAL_RADIUS + 0.045) + Vector3(0, 0, -0.02), film).rotation.z = turn
 	Props.ring(parts[4], DIAL_RADIUS + 0.07, DIAL_RADIUS + 0.1, _dial_center() + Vector3(0, 0, -0.02), tin).rotation.x = PI / 2.0
 	_needle(parts[5], Props.plain(Color(0.72, 0.14, 0.14), 0.4), brass)
+
+
+# --- Vide blanc : de la porcelaine, sans un dessin ------------------------------------------
+
+static func _porcelain(parts: Array[Node3D], height: float, half: float) -> void:
+	var white: Material = Props.plain(Color(0.93, 0.94, 0.96), 0.2)
+	var grey: Material = Props.plain(Color(0.7, 0.73, 0.79), 0.35)
+	var base: Node3D = parts[0]
+	Props.tube(base, 0.2, 0.32, 0.12, Vector3(0, 0.06, 0), white, 32)
+	Props.tube(base, 0.035, 0.09, height - 0.1, Vector3(0, height / 2.0 + 0.05, 0), white, 20)
+	Props.ball(base, 0.07, Vector3(0, height, 0), white)
+	Props.rod(base, Vector3(0, height, 0), Vector3(0, height + DIAL_HEIGHT - 0.32, 0), 0.02, white)
+	Props.rod(parts[1], Vector3(0, 0, -half), Vector3(0, 0, half), 0.022, white)
+	for i: int in 2:
+		var color: Color = (ENEMY_COLOR if i == 0 else PLAYER_COLOR).lerp(Color.WHITE, 0.25)
+		_hanging(parts[2 + i], grey, 0.006)
+		Props.tube(parts[2 + i], PAN_RADIUS, 0.15, 0.06, Vector3(0, -PAN_DEPTH - 0.012, 0), white, 32)
+		Props.ring(parts[2 + i], PAN_RADIUS - 0.022, PAN_RADIUS + 0.01, Vector3(0, -PAN_DEPTH + 0.02, 0), Props.plain(color, 0.25))
+	_dial(parts[4], white, grey, Color(0.3, 0.32, 0.4))
+	_needle(parts[5], Props.plain(Color(0.25, 0.26, 0.33), 0.4), grey)
 
 
 # --- Morceaux communs --------------------------------------------------------------------

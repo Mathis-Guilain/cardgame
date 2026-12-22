@@ -44,6 +44,16 @@ extends Resource
 ## ce tour-là, quoi que dise la balance. 0 = combat normal.
 @export_range(0, 9) var scripted_turns: int = 0
 
+## Boss final (zone 7) : les règles des zones se suivent dans l'ordre (Combat.ZoneRule), chacune
+## pendant ce nombre de tours, puis on recommence. 0 = jamais.
+@export_range(0, 9) var rules_every: int = 0
+## Ce que dit le boss quand chaque règle commence (dans l'ordre de ZoneRule).
+@export var rule_lines: Array[String] = []
+
+## La carte de l'enfant (zone 7) : personne ne peut perdre. Le combat finit quand elle est
+## détruite, ou après ce nombre de tours de suite sans qu'elle perde de PV. 0 = combat normal.
+@export_range(0, 9) var mercy_turns: int = 0
+
 @export var placements: Array[EnemyPlacement] = []
 
 

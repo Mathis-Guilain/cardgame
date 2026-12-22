@@ -287,6 +287,10 @@ def voices():
         "gnome": person(170, 0.17, ["e", "a", "ou", "e"], throat=1.05, breath=0.18, growl=0.12, mumble=1300, bend=-0.5),
         "rag_doll": person(215, 0.17, ["ou", "a", "ou", "e"], throat=1.15, breath=0.25, mumble=1300, bend=0.6),
         "car": [engine(34, 0.55), engine(42, 0.4), engine(29, 0.7)],
+        "lost_child": person(248, 0.13, ["a", "i", "ou", "e"], throat=1.2, breath=0.25, mumble=1500, bend=0.9),
+        # Plusieurs voix qui parlent en même temps, presque ensemble.
+        "forgotten": [mix(*[(syllable(p * k, 0.3, v, throat=0.9, breath=0.4, mumble=1000, bend=b), 0.05 * i, 0.5) for i, k in enumerate((1.0, 1.34, 1.72))]) for p, v, b in ((92, "ou", -0.3), (86, "eu", 0.3), (98, "o", -0.4))],
+        "thrown_away": [mix((syllable(p, 0.2, v, throat=0.8, breath=0.2, growl=0.35, mumble=800, bend=b), 0, 0.8), (noise(0.16, 900, 3200, 9), 0, 0.22)) for p, v, b in ((118, "o", 0.5), (134, "eu", -0.6), (108, "a", 0.4), (126, "ou", -0.3))],
     }
 
 

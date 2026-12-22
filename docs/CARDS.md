@@ -65,8 +65,8 @@ Le « voisin » et le « mécano » de la zone 2 sont de vraies personnes transf
 ## 5. Cartes spéciales de l'histoire
 | Carte | Où | Notes |
 |---|---|---|
-| Vieux monsieur | Zone 1 (mini-boss) puis zone 7 (boss final) | Boss en zone 7 : fait tourner les règles des zones toutes les 3 tours. Pas encore de deck défini. |
-| Enfant | Zone 7, sortie par le vieux monsieur après sa défaite | PV à définir. Si le joueur l'attaque : enfant libéré. Si le joueur cesse d'attaquer ~3 tours : le vieux monsieur devient une carte et rejoint l'enfant. |
+| Vieux monsieur | Zone 1 (mini-boss) puis zone 7 (boss final) | Boss en zone 7 : fait tourner les règles des zones toutes les 3 tours, avec des corrompues de chaque zone et des copies étranges. Devient une carte (0/10) dans une des deux fins. |
+| Enfant | Zone 7, sortie par le vieux monsieur après sa défaite | 0/10, n'attaque pas, impossible à pousser. Si le joueur l'attaque : enfant libéré. Si le joueur ne la blesse pas pendant 3 tours de suite : le vieux monsieur devient une carte et rejoint l'enfant. |
 | Naine de jardin corrompue (« Naine fanée ») | Zone 5, combat bonus de trahison | 4/6, coût 1, Attaque double. |
 | Cartes des zones précédentes corrompues | Zones 3 à 7 | Dosage ~60 % / 25 % / ≤10 %. Zone 7 : égal entre toutes. |
 

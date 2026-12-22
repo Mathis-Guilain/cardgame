@@ -134,6 +134,14 @@ Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur dé
 - [x] Petit cinéma, souvenirs projetés entre les combats, porte derrière le miroir, balance, musique et voix.
 - [ ] Après test de Mathis : régler la difficulté de la zone 6, réécrire les dialogues, valider les souvenirs.
 
+## Étape 6 undecies — zone 7, le vide blanc, et la fin du jeu
+
+- [x] Cartes perdues ou laissées retenues pendant toute la partie, et rejouées corrompues.
+- [x] Boss final : règles tournantes, roue des règles sur la table.
+- [x] Carte de l'enfant, deux fins, générique, retour au menu, sauvegarde et reprise à chaque étape.
+- [x] Décor, porte blanche derrière le rideau du cinéma, balance, musique et voix.
+- [ ] Après test de Mathis : régler la difficulté du boss final, réécrire les dialogues et le générique.
+
 ## Conseils
 
 - Si Claude Code te demande de choisir, réponds avec ce que dit GAME_DESIGN.md ; en cas de doute, demande-moi à moi (ou à lui de te poser la question).

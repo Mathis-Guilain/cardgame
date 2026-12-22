@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyPlan" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_plan.gd" id="1_plan"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://data/cards/lost_child.tres" id="3_lost_child"]
+
+[sub_resource type="Resource" id="placement_0"]
+script = ExtResource("2_placement")
+turn = 0
+lane = 1
+card = ExtResource("3_lost_child")
+
+[resource]
+script = ExtResource("1_plan")
+opponent_name = "L'enfant"
+look = &"old_man"
+opening_lines = Array[String]([])
+mercy_turns = 3
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0")])

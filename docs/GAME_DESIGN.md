@@ -220,7 +220,7 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
   - si le deck a **moins de 10 cartes**, on le complète jusqu'à 10 avec des cartes **tirées au hasard dans le deck de départ** (Mathis) ;
   - **animation explicative** (Mathis) : les cartes gagnées dans la zone deviennent noires et s'enfoncent dans l'ombre, les bonbons tombent de la balance et roulent hors de la table pendant que l'argent diminue, les lumières de progression s'éteignent une à une. L'**hermine explique** ce qui se passe à la **première** défaite de ce type (dialogue ; brouillon de Claude) ;
   - à la **3e défaite** dans la même zone (et à chaque défaite suivante), l'hermine propose un **raccourci** ; le joueur **choisit** d'accepter ou non, et elle le repropose à la défaite suivante s'il refuse. Raccourci : on saute tous les combats normaux, on passe par **un coffre puis un autel**, puis on affronte le **mini-boss** directement (Mathis).
-- **Zone 7** : défaite pendant le boss = retour directement avant le boss.
+- **Zone 7** : défaite pendant le boss = retour directement avant le boss. Pareil pour les 2 combats d'avant : rien n'est perdu.
 
 ## 6 bis. Sauvegarde (Mathis)
 
@@ -419,6 +419,24 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Entre deux zones**, les objets du joueur sont gardés (c'était un bug).
 
+### Zone 7 : détails (Mathis)
+
+**Structure** : l'hermine fait le point sur l'histoire en arrivant → **2 combats**, avec un choix **autel ou amélioration** après chacun → le **vieux monsieur** → il sort une dernière carte, **l'enfant** → une des deux fins → générique → menu. Ni boutique, ni coffre, ni argent, ni nouvel allié : il n'y a plus personne.
+
+**Les 2 combats** : le jeu retient tout ce que le joueur a laissé derrière lui (cartes refusées après les boss, sacrifiées à l'autel, jetées, perdues en défaite) et les adversaires jouent **ces cartes-là, corrompues**. S'il en manque, des corrompues de toutes les zones complètent. Précisions de Claude : elles sont partagées entre les 2 combats, les plus récentes d'abord, et chacune ne revient qu'une fois ; l'allié perdu en défaite (il revient de toute façon) et l'Ordure dorée ne comptent pas.
+
+**Le vieux monsieur (boss final)** : les règles des zones se suivent, **3 tours chacune, une seule à la fois, annoncée un tour avant** : obstacles, terre fertile, givre, écho, disque, puis on recommence. Son deck : des corrompues de la zone liée à la règle en cours, et quelques copies étranges des cartes du joueur. Précisions de Claude : 2 cases fertiles par camp, 1 case givrée, 1 couloir en écho, au plus 2 boîtes à outils à la fois ; pendant le disque, les cartes glissent à chaque tour ; quand la règle change, la précédente s'arrête.
+
+**L'enfant** : carte 0/10, n'attaque pas, ne peut être ni poussée ni coupée aux ciseaux. **Impossible de perdre.** Le terrain est vide au début : le joueur choisit de poser des cartes en face ou non. Détruire la carte = l'enfant est libéré. **3 tours de suite sans qu'elle perde de PV** = elle est épargnée ; un seul coup et on recompte. L'hermine réagit à chaque tour.
+
+**Défaite** : on recommence le même combat, sans rien perdre (les 2 combats et le boss).
+
+**Après la fin** : une scène par fin, un court générique, le menu. La partie est terminée, « Continuer » n'est plus proposé.
+
+**Adversaires** (brouillon de Claude, à équilibrer après test) : « Ceux que tu as laissés », « Ceux que tu as jetés ».
+
+**Dialogues** (brouillons de Claude) : `void_arrival`, `last_card`, `ending_freed`, `ending_spared`. Le générique est dans `scripts/ui/credits.gd`.
+
 ### Zone 1 : détails (propositions de Claude validées par Mathis, étape 4)
 
 **Cartes de la zone 1** (vendues à la boutique, trouvées dans les coffres) :
@@ -491,6 +509,6 @@ Les easter eggs (nom au pied de la plante, photo du garage, reflet dans le miroi
 - Taux exact de perte d'argent et seuil de cartes.
 - ~~Changement de monnaie entre zones~~ : on garde le montant (Mathis).
 - Nom de l'enfant, nom du jeu, noms des personnages secondaires.
-- Détails des combats bonus (apparition du vieux monsieur, PV de la carte de l'enfant, deck du boss final).
+- ~~Détails des combats bonus (PV de la carte de l'enfant, deck du boss final)~~ : section 7, « Zone 7 : détails ».
 - Scènes d'histoire à écrire, équilibrage, dialogues.
 - ~~Définitions précises de plusieurs sigils~~ : toutes définies (étape 1.6). Restent à confirmer : les choix marqués « provisoire » en section 4.

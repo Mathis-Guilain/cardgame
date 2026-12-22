@@ -66,9 +66,16 @@ func _init(middle: Vector3, rows: Array[float], spacing: float) -> void:
 				Props.rod(arrow, Vector3(-0.045, 0, side * 0.13), Vector3(0.05, 0, 0), 0.017, _arrow_look).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## Faux : on ne garde que les flèches (boss final, où la roue des règles prend sa place).
+func show_body(shown: bool) -> void:
+	for part: Node in get_children():
+		if part != _arrows:
+			(part as Node3D).visible = shown
+
+
 func show_turns(left: int) -> void:
 	turns = left
-	_label.text = str(left)
+	_label.text = str(left) if left > 0 else ""
 
 
 ## Les flèches entre les couloirs : le disque tourne au prochain tour.
