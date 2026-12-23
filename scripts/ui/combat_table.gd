@@ -241,6 +241,9 @@ var _pile_display: PileDisplay
 ## Vrai pendant la marche d'une zone à la suivante.
 var _walking: bool = false
 var _walk: Tween
+## La fin : le chapeau posé sur la table, et les cartes libérées qui volent avec la caméra.
+var _hat: Node3D
+var _flock: CardFlock
 ## Écran noir avec un texte, entre deux zones.
 var _transition: ColorRect
 ## Le chemin qui se sépare en deux, pour choisir le prochain événement.
@@ -327,6 +330,12 @@ var _defeat_line: String = ""
 var _defeat_explained: bool = false
 ## À appeler quand le dialogue en cours se termine (sinon : fin de zone).
 var _after_dialogue: Callable
+## Les cartes qui parlent en combat : le tour de la dernière phrase, cette phrase, celles qui
+## sont tombées (elles le diront en revenant), et celles qui ont déjà parlé du boss.
+var _remark_turn: int = -1
+var _last_remark: String = ""
+var _fallen: Dictionary = {}
+var _boss_was_named: Dictionary = {}
 
 
 func _ready() -> void:
@@ -485,7 +494,7 @@ func _ready() -> void:
 	elif args.has("--demo-zone5") or args.has("--demo-mirror") or args.has("--demo-betrayal"):
 		# Le grenier : la trahison de la Naine, le premier combat, ou le grand miroir.
 		var fourth: ZoneData = ZONE_1.next_zone.next_zone.next_zone
-		run.deck.append_array([ZONE_1.reward_card, ZONE_1.next_zone.ally_card, fourth.ally_card])
+		run.deck.append_array([ZONE_1.reward_card, ZONE_1.next_zone.ally_card])
 		if args.has("--demo-betrayal"):
 			run.deck.append(fourth.next_zone.traitor_card)
 		instant = not args.has("--demo-betrayal")
@@ -772,6 +781,8 @@ func _new_run(zone: ZoneData = ZONE_1, cards: Array[CardData] = [], money: int =
 		_empty_table()
 		if run.stage == ZoneRun.Stage.ARRIVAL:
 			_play_arrival()
+		elif run.stage == ZoneRun.Stage.COMPANION:
+			_play_companion()
 		else:
 			_play_betrayal()
 		return
@@ -840,6 +851,8 @@ func load_saved_game() -> bool:
 			_play_sacrifice()
 		ZoneRun.Stage.ARRIVAL:
 			_play_arrival()
+		ZoneRun.Stage.COMPANION:
+			_play_companion()
 		ZoneRun.Stage.CHILD:
 			_play_last_card()
 		ZoneRun.Stage.ENDING:
@@ -873,6 +886,8 @@ func _new_combat() -> void:
 	_nodes.clear()
 	_queue.clear()
 	_strange_seen = false
+	_remark_turn = -1
+	_boss_was_named.clear()
 	_aimed_item = null
 	_look(false)
 	_hide_fall_shadow()
@@ -1023,7 +1038,7 @@ func _encounter_title() -> String:
 		return run.zone.projection_plan.opponent_name
 	if run.on_child or run.stage in [ZoneRun.Stage.CHILD, ZoneRun.Stage.ENDING]:
 		return "La dernière carte"
-	if run.stage == ZoneRun.Stage.ARRIVAL:
+	if run.stage in [ZoneRun.Stage.ARRIVAL, ZoneRun.Stage.COMPANION]:
 		return run.zone.display_name
 	if run.is_boss_fight():
 		return "%s : %s" % ["Boss final" if run.zone.child_plan != null else "Mini-boss", enemy_name]
@@ -1049,7 +1064,6 @@ func _on_continue_pressed() -> void:
 		_figure.leave()
 	if run.combats_won() > lit_before:
 		_refresh_lights()
-		await _show_memory(run.combats_won())
 	match run.stage:
 		ZoneRun.Stage.COMBAT:
 			if not won and not run.zone.defeat_lines.is_empty():
@@ -1105,22 +1119,6 @@ func _say_goodbye(won: bool) -> void:
 	_look(false)
 	_refresh_hud()
 	_speak(line)
-	await _speech_tween.finished
-	_opening = false
-	_busy = false
-
-
-## Zone 6 : un nouveau souvenir passe à l'écran. On le regarde en silence, un clic passe.
-func _show_memory(won: int) -> void:
-	if instant or _room.screen == null or won < 1 or won >= run.zone.memories.size():
-		return
-	_busy = true
-	var view: Transform3D = Transform3D(Basis(), Vector3(1.5, 2.1, 0.3)).looking_at(MemoryRoom.SCREEN, Vector3.UP)
-	_speech_tween = create_tween()
-	_speech_tween.tween_property(_camera, "transform", view, Tempo.of(0.7)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	_speech_tween.tween_interval(Tempo.of(3.0))
-	_speech_tween.tween_property(_camera, "transform", _camera_home, Tempo.of(0.6)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	_opening = true
 	await _speech_tween.finished
 	_opening = false
 	_busy = false
@@ -1232,6 +1230,13 @@ func _play_arrival() -> void:
 			_new_combat())
 
 
+## Une carte du deck a quelque chose à dire avant le premier combat (le Sergent Boulon).
+func _play_companion() -> void:
+	_play_entrance(run.zone.companion_dialogue, func() -> void:
+		if run.end_companion_scene():
+			_new_combat())
+
+
 ## On découvre la pièce, on s'assoit, puis `dialogue` se joue ; `after` vient ensuite.
 func _play_entrance(dialogue: DialogueData, after: Callable) -> void:
 	var current: ZoneRun = run
@@ -1260,7 +1265,10 @@ func _play_farewell() -> void:
 	_nodes.clear()
 	_after_dialogue = func() -> void:
 		if run.end_betrayal():
-			_new_combat()
+			if run.stage == ZoneRun.Stage.COMPANION:
+				_play_companion()
+			else:
+				_new_combat()
 			journal.add("%s est libre." % run.zone.traitor_card.display_name)
 	_dialogue.instant = instant
 	_dialogue.play(run.zone.traitor_won_dialogue if run.betrayal_won else run.zone.traitor_lost_dialogue)
@@ -1503,6 +1511,7 @@ func _blink(change: Callable) -> void:
 ## Le chapeau du vieux monsieur, posé au bout de la table.
 func _lay_hat() -> void:
 	var hat := Node3D.new()
+	_hat = hat
 	hat.position = Vector3(0, 0.02, -2.0)
 	hat.rotation.y = 0.35
 	add_child(hat)
@@ -1533,12 +1542,51 @@ func _leave_the_white() -> void:
 	_walk.tween_callback(_show_credits)
 
 
+## L'enfant épargné : les trois cartes et le chapeau sur la table, puis seuls dans le blanc,
+## puis seulement les trois cartes, bien en face, et enfin plus rien (Mathis, 11e partie).
 func _fade_into_white() -> void:
-	var away: Transform3D = Transform3D(Basis(), Vector3(0, 4.6, 5.6)).looking_at(Vector3(0, 0, -0.4), Vector3.UP)
+	var near: Transform3D = Transform3D(Basis(), Vector3(0, 3.6, 3.4)).looking_at(Vector3(0, 0.1, -0.9), Vector3.UP)
+	var front: Transform3D = Transform3D(Basis(), Vector3(0, 2.2, 4.4)).looking_at(Vector3(0, 1.25, -0.6), Vector3.UP)
+	var closer: Transform3D = front.translated_local(Vector3(0, 0, -0.55))
+	_walk.tween_property(_camera, "transform", near, 3.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_walk.tween_property(_transition, "modulate:a", 1.0, 1.1)
+	_walk.tween_callback(_empty_the_white)
+	_walk.tween_interval(0.3)
+	_walk.tween_property(_transition, "modulate:a", 0.0, 1.6)
+	_walk.tween_interval(1.8)
+	# Le chapeau s'efface, les cartes se lèvent.
+	_walk.tween_method(_fade_hat, 1.0, 0.0, 1.6)
+	_walk.tween_property(_camera, "transform", front, 2.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	var cards: Array = _scene_cards.values()
+	for i: int in cards.size():
+		var side: float = i - (cards.size() - 1) / 2.0
+		var stands := Basis.from_euler(Vector3(PI / 2.0 - 0.17, 0, 0)).rotated(Vector3.UP, -0.14 * side)
+		var pose := Transform3D(stands.scaled(Vector3.ONE * 1.25), Vector3(side * 1.75, 1.3 - 0.06 * absf(side), -0.5 + 0.22 * absf(side)))
+		_walk.parallel().tween_property(cards[i], "transform", pose, 2.2).set_delay(0.18 * i).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_walk.tween_property(_camera, "transform", closer, 7.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_walk.parallel().tween_property(_transition, "modulate:a", 1.0, 4.0).set_delay(3.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	_walk.tween_interval(0.8)
-	_walk.tween_property(_camera, "transform", away, 8.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_walk.parallel().tween_property(_transition, "modulate:a", 1.0, 5.5).set_delay(2.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	_walk.tween_interval(0.6)
+
+
+## Plus de table ni de décor : il ne reste que les cartes de la fin et le chapeau, sur du blanc.
+func _empty_the_white() -> void:
+	var kept: Array = _scene_cards.values() + _scene_props + [_room, _camera]
+	for part: Node in get_children():
+		var thing := part as Node3D
+		if thing != null and thing.visible and not thing in kept:
+			thing.visible = false
+			_put_away.append(thing)
+	_room.show_decor(false)
+	var soft := Node3D.new()
+	add_child(soft)
+	_scene_props.append(soft)
+	Props.light(soft, Vector3(0, 3.4, 3.2), Color(1.0, 0.97, 0.92), 1.5, 9.0)
+
+
+func _fade_hat(much: float) -> void:
+	for node: Node in (_hat.find_children("*", "MeshInstance3D", true, false) if is_instance_valid(_hat) else []):
+		(node as MeshInstance3D).transparency = 1.0 - much
+		(node as MeshInstance3D).visible = much > 0.01
 
 
 func _rewind_home() -> void:
@@ -1548,12 +1596,16 @@ func _rewind_home() -> void:
 		_rewind_film.visible = on
 		_dialogue.visible = false
 	_walk.tween_callback(show_film.bind(true))
+	_flock = CardFlock.new()
+	_camera.add_child(_flock)
 	_walk.tween_method(func(much: float) -> void: film.set_shader_parameter("strength", much), 0.0, 1.0, 0.5)
 	for i: int in PLACES.size():
-		var time: float = maxf(0.95 - 0.09 * i, 0.55)  # de plus en plus vite
+		var time: float = maxf(1.35 - 0.12 * i, 0.75)  # de plus en plus vite
 		if i > 0:
 			_flash_to(film, func() -> void: _show_empty_room(PLACES[i]))
-		_walk.tween_callback(func() -> void: _sfx(&"turn"))
+		_walk.tween_callback(func() -> void:
+			_sfx(&"turn")
+			_free_the_cards(PLACES[i]))
 		_walk.tween_property(_camera, "transform", _backwards(1.0), time).from(_backwards(0.0)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	# Et dehors, il fait beau.
 	var door: Transform3D = Transform3D(Basis(), Vector3(0, -0.45, -5.7)).looking_at(Vector3(0, -0.45, -7.0), Vector3.UP)
@@ -1563,14 +1615,51 @@ func _rewind_home() -> void:
 		_table_top.visible = false
 		_room.show_sun(true)
 		_room.open_exit(0.01)
-		_camera.transform = door)
+		_camera.transform = door
+		_go_outside())
 	_walk.tween_method(func(much: float) -> void: film.set_shader_parameter("strength", much), 1.0, 0.0, 0.8)
 	_walk.tween_callback(show_film.bind(false))
 	_walk.tween_callback(func() -> void: _sfx(&"door"))
 	_walk.tween_property(_camera, "transform", outside, 4.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_walk.parallel().tween_callback(_room.close_exit.bind(1.6)).set_delay(1.8)
-	_walk.tween_interval(2.6)
-	_walk.tween_property(_transition, "modulate:a", 1.0, 1.8)
+	# Les cartes passent au-dessus de nous et montent ; on les suit des yeux.
+	var sky: Transform3D = Transform3D(Basis(), Vector3(0.2, 1.0, 5.0)).looking_at(Vector3(2.6, 5.6, -6.4), Vector3.UP)
+	_walk.tween_property(_camera, "transform", sky, 4.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_walk.parallel().tween_callback(_room.close_exit.bind(1.6)).set_delay(0.6)
+	_walk.tween_interval(0.8)
+	_walk.tween_property(_transition, "modulate:a", 1.0, 2.2)
+
+
+## Quelques cartes de la salle rejoignent le vol : « J'ai beaucoup de monde à laisser sortir. »
+func _free_the_cards(place: StringName) -> void:
+	var zone: ZoneData = ZONE_1
+	while zone != null and zone.place_name() != place:
+		zone = zone.next_zone
+	if zone == null or not is_instance_valid(_flock):
+		return
+	var from: Array[CardData] = zone.boss_choice_cards if not zone.boss_choice_cards.is_empty() else zone.merchant_cards
+	for i: int in 3:
+		_flock.add_bird(from[i % from.size()].art if not from.is_empty() else null)
+
+
+## Dehors : le vol sort du garage, des traces de pas s'en vont dans l'herbe, et un ballon
+## rouge monte.
+func _go_outside() -> void:
+	if is_instance_valid(_flock):
+		_flock.reparent(self, false)
+		_flock.transform = Transform3D.IDENTITY
+		_flock.release(Vector3(0, -0.5, -6.9))
+	var garden := Node3D.new()
+	add_child(garden)
+	_scene_props.append(garden)
+	VoidRoom.steps_home(garden)
+	var balloon := Node3D.new()
+	garden.add_child(balloon)
+	Props.ball(balloon, 0.3, Vector3.ZERO, Props.plain(Color(0.86, 0.2, 0.2), 0.25), Vector3(1.0, 1.18, 1.0))
+	Props.tube(balloon, 0.0, 0.055, 0.08, Vector3(0, -0.38, 0), Props.plain(Color(0.7, 0.14, 0.15)), 8)
+	Props.rod(balloon, Vector3(0, -0.4, 0), Vector3(0.05, -1.3, 0), 0.007, Props.plain(Color(0.9, 0.88, 0.82)))
+	balloon.position = Vector3(-3.6, -0.6, -4.6)
+	var rise: Tween = balloon.create_tween()
+	rise.tween_property(balloon, "position", Vector3(3.2, 9.5, -9.0), 13.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 
 ## Un éclair : la salle change pendant qu'on ne voit que du blanc.
@@ -1609,7 +1698,7 @@ func _show_credits() -> void:
 		SaveGame.erase(save_path)
 		autosave = false
 	_look_button.visible = false
-	_credits.play("Fin : le vieux monsieur a rejoint l'enfant" if run.child_spared else "Fin : l'enfant est libre")
+	_credits.play()
 
 
 ## Une nouvelle partie (ou zone) commence : plus rien de la fin sur la table.
@@ -1620,6 +1709,11 @@ func _clear_ending() -> void:
 	_scene_cards.clear()
 	_scene_props.clear()
 	_old_man_is_card = false
+	_hat = null
+	if is_instance_valid(_flock):
+		_flock.queue_free()
+	_flock = null
+	_room.show_decor(true)
 	for thing: Node3D in _put_away:
 		if is_instance_valid(thing):
 			thing.visible = true
@@ -3178,6 +3272,8 @@ func _on_card_placed(side: int, lane: int, card: CardInstance) -> void:
 		node.move_to(_slot_pos(side, lane))
 		_sfx(&"place", 0.12)
 		return 0.4)
+	if side == P and not card.data.is_strange:
+		_remark_on_arrival(card)
 
 
 ## Boss : une ombre grandit sur la case où un objet va tomber au tour suivant.
@@ -3305,6 +3401,35 @@ func _card_says(data: CardData, lines: Array[String], during: float = 0.0) -> fl
 	return hold
 
 
+## Une carte qui a du caractère dit un mot pendant le combat, sans arrêter la partie. Jamais
+## deux fois de suite la même phrase, et pas plus d'une fois par tour. `chance` : de 0 à 1.
+func _remark(card: CardInstance, lines: Array[String], chance: float) -> void:
+	if lines.is_empty() or _remark_turn == combat.turn or randf() >= chance:
+		return
+	_remark_turn = combat.turn
+	var fresh: Array[String] = lines.filter(func(line: String) -> bool: return line != _last_remark)
+	_last_remark = (fresh if not fresh.is_empty() else lines).pick_random()
+	var line: Array[String] = [_last_remark]
+	_queue.append(func() -> float:
+		var node: Card3D = _nodes.get(card)
+		if node != null and not instant:
+			node.hop()
+		var hold: float = _card_says(card.data, line)
+		return minf(hold, 0.6))
+
+
+## On vient de poser une carte du joueur : face à un boss, de retour, ou comme d'habitude.
+func _remark_on_arrival(card: CardInstance) -> void:
+	if run.is_boss_fight() and not _boss_was_named.has(card.data.id) and not card.data.boss_lines.is_empty():
+		_boss_was_named[card.data.id] = true
+		_remark(card, card.data.boss_lines, 1.0)
+	elif _fallen.has(card.data.id) and not card.data.return_lines.is_empty():
+		_fallen.erase(card.data.id)
+		_remark(card, card.data.return_lines, 1.0)
+	else:
+		_remark(card, card.data.placed_lines, 0.6)
+
+
 func _on_card_removed(side: int, _lane: int, card: CardInstance) -> void:
 	if side == P and not card.data.sacrifice_lines.is_empty():
 		_queue.append(func() -> float:
@@ -3377,6 +3502,8 @@ func _on_card_attacked(side: int, lane: int, attacker: CardInstance, target: Car
 			else:
 				_sfx(&"hit", 0.06)
 		return 0.8 if damage >= BIG_HIT else 0.45)
+	if target_side == P and target_health > 0 and damage > 0 and not target.data.is_strange:
+		_remark(target, target.data.hurt_lines, 0.45)
 
 
 func _on_direct_damage(side: int, lane: int, amount: int) -> void:
@@ -3402,7 +3529,10 @@ func _on_direct_damage(side: int, lane: int, amount: int) -> void:
 		return 0.35)
 
 
-func _on_card_died(_side: int, _lane: int, card: CardInstance) -> void:
+func _on_card_died(side: int, _lane: int, card: CardInstance) -> void:
+	if side == P and not card.data.is_strange and not card.data.death_lines.is_empty():
+		_fallen[card.data.id] = true
+		_remark(card, card.data.death_lines, 0.8)
 	_queue.append(func() -> float:
 		var node: Card3D = _nodes.get(card)
 		if node == null:
@@ -3920,6 +4050,8 @@ func _slot_pos(side: int, lane: int) -> Vector3:
 
 
 func _lane_x(lane: int) -> float:
+	if combat != null and combat.board.only_lane == lane:
+		return 0.0  # un seul couloir : au milieu de la table
 	return (lane - (Board.LANE_COUNT - 1) / 2.0) * LANE_SPACING
 
 
@@ -4022,8 +4154,10 @@ func _refresh_hud() -> void:
 	_refresh_items()
 	# Couloirs, flèche et Ordures ne servent qu'en combat : la table se vide ensuite.
 	var fighting: bool = run.stage == ZoneRun.Stage.COMBAT
-	for slot: MeshInstance3D in _player_slots + _enemy_slots:
-		slot.visible = fighting
+	for lane: int in Board.LANE_COUNT:
+		for slot: MeshInstance3D in [_player_slots[lane], _enemy_slots[lane]]:
+			slot.visible = fighting and combat.board.is_open_lane(lane)
+			slot.position.x = _lane_x(lane)
 	_arrow.visible = fighting
 	(_piles["trash"] as Node3D).visible = fighting
 	(_piles["discard"] as Node3D).visible = fighting
@@ -4052,7 +4186,7 @@ func _refresh_hud() -> void:
 
 
 ## Une ligne en bas de l'écran, seulement quand on ne peut pas deviner : une action refusée,
-## un choix à faire hors combat, une règle de zone qui arrive. Le reste du temps, rien.
+## un choix à faire hors combat. Le reste du temps, rien.
 func _help() -> String:
 	if _paths.visible:
 		return ""
@@ -4070,36 +4204,7 @@ func _help() -> String:
 		return input.message
 	if input.mode == PlayInput.Mode.CHOOSE_SACRIFICES:
 		return input.hint()
-	if not input.can_draw() or run.on_projection:
-		return ""
-	if combat.current_rule() != Combat.ZoneRule.NONE:
-		return _rule_hint()
-	if combat.turn == 1 and not combat.board.echoes.is_empty():
-		return _echo_hint()
-	if combat.is_disc_coming():
-		return ""  # les flèches le montrent sur la table
-	return ""
-
-
-## Boss final : ce que fait la règle, le tour où elle arrive, puis celle qui suit, un tour avant.
-func _rule_hint() -> String:
-	if combat.turns_before_rule() == 1:
-		return "Au prochain tour : %s." % RuleWheel.NAMES[combat.rule_at(combat.turn + 1)]
-	if combat.turn > 1 and combat.rule_at(combat.turn - 1) == combat.current_rule():
-		return ""
-	return ["Obstacles : un objet tombe là où une ombre grandit.",
-		"Terre fertile : une carte posée sur la terre pousse à chaque tour.",
-		"Givre : la carte posée sur la case givrée à la fin de ton tour gèle.",
-		"Écho : les cartes du couloir qui résonne attaquent deux fois.",
-		""][combat.current_rule()]
-
-
-## Au premier tour, on explique l'écho.
-func _echo_hint() -> String:
-	var lanes: Array = combat.board.echoes.map(func(lane: int) -> String: return str(lane + 1))
-	if lanes.size() == 1:
-		return "Le couloir %s résonne : ses cartes attaquent deux fois." % lanes[0]
-	return "Les couloirs %s résonnent : leurs cartes attaquent deux fois." % " et ".join(lanes)
+	return ""  # les effets du terrain ne sont jamais expliqués : on les découvre (Mathis)
 
 
 ## Première carte étrange : le jour s'éteint d'un coup, la lumière vire au froid (puis le

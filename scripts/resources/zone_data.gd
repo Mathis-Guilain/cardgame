@@ -122,6 +122,11 @@ extends Resource
 ## Vrai : les adversaires jouent les cartes que le joueur a perdues ou laissées dans toute la partie.
 @export var recalls_lost_cards: bool = false
 
+## Petite scène en entrant dans la zone, seulement si cette carte est dans le deck (après la
+## trahison et les adieux, s'il y en a). Null = pas de scène.
+@export var companion_card: CardData
+@export var companion_dialogue: DialogueData
+
 ## Dialogue joué en arrivant dans la zone, avant le premier combat. Null = aucun.
 @export var arrival_dialogue: DialogueData
 

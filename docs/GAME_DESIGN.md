@@ -147,7 +147,7 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 - Ce choix se fait **sur la table, sans texte ni menu** et sans bouger la caméra (Mathis, 2e partie) : la **maquette en relief** d'un petit terrain aux couleurs de la zone sort de la table (Mathis, 9e partie) ; un sentier pavé s'y sépare en deux, avec au bout l'objet de chaque événement en miniature (stand, coffre, autel, établi). Les lanternes du chemin survolé s'allument. L'objet choisi grandit et prend sa place.
 - Indicateur de progression : **une lumière par combat, soit 5** (pas de plan de la zone). Elles sont **au mur derrière l'adversaire, une version différente par zone** (Mathis, 7e partie ; avant : sur la table) : lampions pendus sous le toit au stand, phares de voiture au garage, fleurs qui s'ouvrent sur une liane dans la serre, thermomètre qui remonte dans la chambre froide, maison de poupées dont les fenêtres s'allument au grenier, pellicule dont les images se développent dans la salle des souvenirs. Après une victoire, la caméra lève les yeux et la lumière s'allume ; après une défaite, elles s'éteignent une par une.
 - **Voir son deck** (Mathis, 7e partie : on ne pouvait pas l'ouvrir, le clic piochait) : bouton « Voir mon deck » ou touche **D**, à tout moment du combat ; clic droit sur le deck aussi. Un clic gauche pioche si c'est le moment, sinon ouvre le deck.
-- **Un allié par zone**, libéré après le combat 4, unique.
+- **Un allié par zone**, libéré après le combat 4, unique. Sauf dans la chambre froide : l'Esquimau trouillard a été retiré, il y avait trop d'alliés (Mathis, 11e partie).
 - **Une seule spécificité de gameplay par zone**, jamais cumulée.
 - Adversaires normaux : cartes de la zone + cartes **corrompues** des zones précédentes.
 - Dosage des corrompues : ~60 % zone précédente, ~25 % deux zones avant, ≤10 % plus anciennes. Zone 7 : égal entre toutes les zones.
@@ -245,7 +245,7 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
    - Dialogues (hermine, répliques après défaite) : brouillons écrits par Claude, à réécrire plus tard.
 2. **Entrée du garage.** Établi encombré : un obstacle avec des PV occupe une case. Allié : **Sergent Boulon** (peluche). Boss : **la voiture** ; tous les 2 tours, un obstacle tombe du ciel (ombre un tour avant) et écrase la carte qui est là, avec 2 obstacles au maximum ; elle utilise les cartes des adversaires précédents (chat voisin, mécano, transformés en cartes).
 3. **Serre.** Terre fertile : +1 PV par tour aux cartes, plafond à +3, sur plus de cases. Allié : **nain/naine de jardin** qui **trahit** plus tard. Boss : **plante géante** (décor, pas une carte). Ennemis : hérisson, oiseau, taupe. Indice : un nom visible au pied de la plante, jamais commenté.
-4. **Chambre froide.** Givre : une carte gelée par tour. Allié : personnage de glace avec Givrant. Boss : **bonhomme de neige** imposant, 2 cartes gelées par tour. Ennemis : poulet, homard, œuf (aliments).
+4. **Chambre froide.** Givre : une carte gelée par tour. Pas d'allié (Mathis, 11e partie). Boss : **bonhomme de neige** imposant, 2 cartes gelées par tour. Ennemis : poulet, homard, œuf (aliments).
 5. **Grenier.** Écho. Au début de la zone, **trahison de la naine de jardin** (un petit combat bonus + moment émotionnel ; vu une seule fois même en cas de défaite à ce moment). Allié : **poupée de chiffon** avec Rapiécée. Boss : **grand miroir**, double écho. Ennemis : soldat de plomb, toupie, portrait (+ objets de famille). Indices : photo du garage, reflet dans le miroir.
 6. **Salle des souvenirs.** Disque tournant toutes les 3 tours. Allié : **boîte à musique** avec Berceuse. Boss : **platine géante**, toutes les 2 tours. Ennemis : cheval à bascule, livre d'images, lanterne magique. Après le boss : **scène du sacrifice du Sergent**, à moment fixe : après 4 tours, la projection du vieux monsieur retire les cartes du joueur, le Sergent se sacrifie et les libère. (Seulement si le Sergent est encore dans le deck.)
 7. **Vide blanc** (hors de la maison). Point sur l'histoire. 2 combats contre toutes les cartes laissées derrière. Boss : le **vieux monsieur**, qui fait tourner les règles des zones toutes les 3 tours. Puis il sort une dernière carte : **l'enfant**.
@@ -283,7 +283,7 @@ Le chat, le voisin et le mécano sont les **ennemis** de la zone : ils ne sont *
 **Adversaires des combats** : ils jouent le chat, le voisin, le mécano, et des **versions corrompues des cartes de la zone 1** (+1 ATK, +1 PV, comme les cartes étranges), Mathis.
 Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le voisin », « Le mécano », « Le voisin et son chat », « Le mécano furieux », puis « La voiture ». Les cartes corrompues arrivent **déjà transformées** (elles ne mutent pas sous les yeux du joueur, contrairement aux copies du vieux monsieur).
 
-**Passages d'une zone à l'autre** (Mathis, 6e partie) : animés. La caméra quitte la table, la porte du garage bascule et on entre ; du garage à la serre, on passe par une porte vitrée cachée sous une bâche ; de la serre à la chambre froide, par une lourde porte givrée cachée sous des lianes ; de la chambre froide au grenier, par une trappe au plafond et son échelle ; du grenier à la salle des souvenirs, par une porte de cinéma cachée derrière le miroir. Un clic accélère.
+**Passages d'une zone à l'autre** (Mathis, 6e partie) : animés. La caméra quitte la table, la porte du garage bascule et on entre ; du garage à la serre, on passe par une porte vitrée cachée sous une bâche ; de la serre à la chambre froide, par une trappe givrée dans le sol, avec une échelle (Mathis, 12e partie) ; de la chambre froide au grenier, par une trappe au plafond et son échelle ; du grenier à la salle des souvenirs, par une porte de cinéma cachée derrière le miroir. Un clic accélère.
 
 **Difficulté** (Mathis, 2e partie : « un peu trop facile ») : chaque adversaire de la zone commence avec 2 ou 3 cartes, et ses renforts arrivent un tour plus tôt qu'avant.
 
@@ -330,7 +330,7 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 ### Zone 4 : détails (Mathis)
 
-**Structure** : comme les zones 2 et 3 : **5 combats** avec le choix de 2 événements entre chacun, l'**Esquimau trouillard** libéré après le combat 4, puis le bonhomme de neige. Après lui, le joueur garde **une carte sur 3** (poulet congelé, homard, œuf).
+**Structure** : comme les zones 2 et 3 : **5 combats** avec le choix de 2 événements entre chacun, sans allié (Mathis, 11e partie), puis le bonhomme de neige. Après lui, le joueur garde **une carte sur 3** (poulet congelé, homard, œuf).
 
 **Givre** : au début du tour du joueur, du givre apparaît sur **une case tirée au hasard parmi les 8**. La carte qui s'y trouve **à la fin du tour du joueur** gèle : elle n'agit pas à la prochaine attaque de son camp. Case vide : rien ne se passe.
 
@@ -338,7 +338,6 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 | Carte | Attaque/PV | Coût | Sigil | Où |
 |---|---|---|---|---|
-| Esquimau trouillard | 1/4 | 1 | Givrant | allié |
 | Poulet congelé | 3/4 | 2 | Lent | ennemi |
 | Homard | 2/4 | 1 | Crabe | ennemi |
 | Œuf | 0/3 | 0 | Éclosion | ennemi |
@@ -355,7 +354,12 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Adversaires** (brouillon de Claude, à équilibrer après test) : « L'œuf », « Le homard », « Le poulet congelé », « Le poulet et l'œuf », « Le homard, encore ». Ils jouent aussi, corrompues, **les deux cartes que le joueur n'a pas gardées** après la plante géante, et quelques cartes des zones 1 et 2.
 
-**Dialogues** de l'Esquimau (brouillons de Claude) : `popsicle_meeting.tres` et `popsicle_return.tres`. Il a peur de fondre et s'excuse tout le temps ; l'hermine le trouve pathétique.
+### Le Sergent Boulon parle davantage (Mathis, 11e partie)
+
+But : que le joueur s'attache à lui avant la zone 6. Textes : brouillons de Claude.
+
+- **En combat**, de temps en temps et une fois par tour au plus : quand on le pose, quand il est touché, quand il meurt, quand il revient, et la première fois qu'on le pose face à un boss. Les phrases sont dans `sergeant_bolt.tres`.
+- **Une petite scène à l'entrée des zones 3, 4, 5 et 6**, seulement s'il est dans le deck : `sergeant_greenhouse`, `sergeant_cold_room`, `sergeant_attic` (après la trahison de la Naine et ses adieux), `sergeant_memories`. Son mot de passe, « lapin », revient dans `sergeant_mourning`.
 
 ### Zone 5 : détails (Mathis)
 
@@ -417,13 +421,15 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Souvenirs** (images sans explication ; contenu choisi par Claude, à valider) : après chaque combat gagné, un souvenir passe à l'écran et l'hermine le commente, de moins en moins sûre d'elle. 1 : l'enfant et l'homme au chapeau pêchent des canards devant le garage. 2 : l'enfant tient l'hermine, près d'une veilleuse en forme de lapin. 3 : des mains cousent le Sergent. 4 : un lit vide, l'hermine attend dessus. 5 : l'homme tend une carte vers la lumière.
 
-**Le film et le disque ne sont jamais expliqués** (Mathis, 10e partie) : personne ne commente les images, aucun texte ne décrit le disque. Le sens de rotation est **dans le décor** : un ruban de film incrusté dans le tapis, entre les deux rangées, dont les flèches s'allument un tour avant et défilent quand le disque tourne.
+**Le film et le disque ne sont jamais expliqués** (Mathis, 10e partie), et la caméra ne va plus sur l'écran quand l'image change : au joueur de le voir (Mathis, 11e partie) : personne ne commente les images, aucun texte ne décrit le disque. Le sens de rotation est **dans le décor** : un ruban de film incrusté dans le tapis, entre les deux rangées, dont les flèches s'allument un tour avant et défilent quand le disque tourne.
 
 **Dialogues** (brouillons de Claude) : `music_box_meeting`, `music_box_return`, `projection_arrival`, `sergeant_sacrifice`, `sergeant_mourning`. La Boîte à musique est une diva fatiguée qui réclame des applaudissements et s'endort au milieu de ses phrases.
 
 **Difficulté** (Mathis, 6e partie : trop simple, surtout après la Naine) : les adversaires de la zone jouent leurs cartes plus tôt, et souvent davantage de cartes.
 
 **Entre deux zones**, les objets du joueur sont gardés (c'était un bug).
+
+**Effets du terrain** (Mathis, 12e partie) : **aucun texte ne les explique**, le joueur les découvre lui-même (terre fertile, givre, écho, disque, objets qui tombent, règles du boss final). On voit seulement ce qui se passe sur la table.
 
 ### Zone 7 : détails (Mathis)
 
@@ -433,15 +439,15 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Le vieux monsieur (boss final)** : les règles des zones se suivent, **3 tours chacune, une seule à la fois, annoncée un tour avant** : obstacles, terre fertile, givre, écho, disque, puis on recommence. Son deck : des corrompues de la zone liée à la règle en cours, et quelques copies étranges des cartes du joueur. Précisions de Claude : 2 cases fertiles par camp, 1 case givrée, 1 couloir en écho, au plus 2 boîtes à outils à la fois ; pendant le disque, les cartes glissent à chaque tour ; quand la règle change, la précédente s'arrête.
 
-**L'enfant** : carte 0/10, n'attaque pas, ne peut être ni poussée ni coupée aux ciseaux. **Impossible de perdre.** Le terrain est vide au début : le joueur choisit de poser des cartes en face ou non. Détruire la carte = l'enfant est libéré. **3 tours de suite sans qu'elle perde de PV** = elle est épargnée ; un seul coup et on recompte. L'hermine réagit à chaque tour.
+**L'enfant** : carte 0/10, n'attaque pas, ne peut être ni poussée ni coupée aux ciseaux. **Impossible de perdre.** Il n'y a qu'**une seule colonne**, celle de l'enfant, au milieu de la table : on ne peut pas attaquer le vieux monsieur à côté (Mathis, 12e partie). Toutes les attaques vont donc sur l'enfant, et rien ne touche la balance (un Fantôme passe à travers, pour rien : précision de Claude). Le terrain est vide au début : le joueur choisit de poser une carte en face ou non. Détruire la carte = l'enfant est libéré. **3 tours de suite sans qu'elle perde de PV** = elle est épargnée ; un seul coup et on recompte. L'hermine réagit à chaque tour.
 
 **Défaite** : on recommence le même combat, sans rien perdre (les 2 combats et le boss).
 
-**Après la fin** : une scène par fin, un court générique, le menu. **Enfant libéré** : retour en arrière très rapide, comme un film qu'on rembobine, par toutes les salles vides, puis on ressort du garage au soleil. **Enfant épargné** : tout reste blanc et la scène s'efface lentement (Mathis, 10e partie). La partie est terminée, « Continuer » n'est plus proposé.
+**Après la fin** : une scène par fin, un court générique, le menu. **Enfant libéré** : retour en arrière très rapide, comme un film qu'on rembobine, par toutes les salles vides, puis on ressort du garage au soleil. Des cartes de chaque salle s'envolent avec la caméra et sortent du garage (choix de Claude). **Enfant épargné** : les 3 cartes et le chapeau sur la table, puis seuls dans le blanc, puis seulement les 3 cartes en évidence, puis tout redevient blanc (Mathis, 11e partie). La partie est terminée, « Continuer » n'est plus proposé.
 
 **Adversaires** (brouillon de Claude, à équilibrer après test) : « Ceux que tu as laissés », « Ceux que tu as jetés ».
 
-**Dialogues** (brouillons de Claude) : `void_arrival`, `last_card`, `ending_freed`, `ending_spared`. Le générique est dans `scripts/ui/credits.gd`.
+**Dialogues** (brouillons de Claude) : `void_arrival`, `last_card`, `ending_freed`, `ending_spared`. Le générique est dans `scripts/ui/credits.gd` : il ne nomme pas la fin obtenue, et le jeu est signé « Un jeu de Guigui » (Mathis, 12e partie).
 
 ### Zone 1 : détails (propositions de Claude validées par Mathis, étape 4)
 
@@ -476,7 +482,7 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 - La **table** change avec la zone : comptoir rayé, établi, planches moussues, inox givré, malle et dentelle, laque et velours, bois délavé qui s'effrite.
 - Les **lumières d'avancée** s'allument discrètement : pas de mouvement de caméra, pas de son.
 - Chaque adversaire dit une **phrase de fin** quand on le bat, et une autre quand il gagne (zones 2 à 6). Un clic la passe.
-- **Défaite** : une musique à part, et les cartes qui ont du caractère (Sergent Boulon, Naine de jardin, Esquimau trouillard, Poupée de chiffon, Boîte à musique) disent **adieu** avant de partir. L'hermine, qui ne part jamais, commente.
+- **Défaite** : une musique à part, et les cartes qui ont du caractère (Sergent Boulon, Naine de jardin, Poupée de chiffon, Boîte à musique) disent **adieu** avant de partir. L'hermine, qui ne part jamais, commente.
 - **Fantôme** : le double de la carte traverse celle d'en face. **Attrapeur** : une pince de fête foraine descend et déplace la carte.
 - **La voiture** a l'air d'une vraie voiture ; elle « parle » avec ses phares.
 
@@ -493,6 +499,8 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 **Musique** (Mathis, 5e et 6e parties) : **une musique par décor**, et une pour les boss. Stand : valse de fête foraine toute douce ; garage : contrebasse et balais, un peu louche ; serre : marimba et nappes, humide et étrange ; chambre froide : boîte à musique lente, ronron de moteur et dents qui claquent ; grenier : boîte à musique avec écho, tic-tac et plancher qui craque ; salle des souvenirs : berceuse au piano désaccordé, cliquetis de pellicule, et la valse du stand au loin ; boss : gros tambours et cuivres graves. Une couche de malaise s'ajoute quand l'histoire s'assombrit (nuit, zones suivantes, boss). Toutes ont le même tempo et la même grille d'accords : en combat, **chaque carte du joueur en jeu ajoute son instrument** ; il s'arrête quand elle quitte le plateau. L'instrument est dans la carte (`instrument`) ; une carte créée par le joueur en reçoit un d'après son nom. Volume réglable à part. Fabriquée par `tools/make_music.py` et `tools/pack_music.gd` ; chaque piste de `audio/music/` peut être remplacée.
 
 **Annonces** (Mathis, 6e partie) : pas de fenêtre. Tout s'affiche **en bas de l'écran, comme un dialogue** (« L'hermine rejoint ton deck. »).
+
+**Décors de la 11e partie** (Mathis) : la serre reste claire, mais entourée d'une **jungle** qui cache les bords du décor ; le grenier est plus décoré (fauteuil, tapis, guirlande, petit train) ; le vide blanc est un **dessin inachevé** : les pièces d'avant, au crayon, s'effacent et se redessinent autour du joueur.
 
 **Décors vivants** (Mathis, 6e partie ; détails de Claude) : de petites animations permanentes ou de passage. Stand : feuilles, papillons, chat, oiseaux… ; garage : goutte d'eau, ventilateur, souris, yeux qui clignent… ; serre : mare et grenouille, plante qui claque des dents, escargot… ; chambre froide : neige, ventilateur, congélateur qui s'entrouvre, manchot qui glisse… Ceux qui traversent sortent de derrière une haie, des caisses ou un mur : on ne les voit jamais apparaître ni disparaître (Mathis, 10e partie).
 

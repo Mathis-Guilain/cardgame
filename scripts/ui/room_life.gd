@@ -281,15 +281,42 @@ func _greenhouse() -> void:
 	for i: int in 3:
 		_butterfly(Vector3(-4.2 + 4.2 * i, 0.9 + 0.3 * i, -3.9), [Color(0.4, 0.75, 1.0), Color(0.8, 0.5, 1.0), Color(0.5, 1.0, 0.8)][i], false, 1.0, 0.7)
 	_snail()
-	# Quelque chose de long passe derrière les vitres.
-	var shadow: Node3D = _node(Vector3.ZERO)
-	var dark: Material = Props.plain(Color(0.02, 0.06, 0.05))
-	for i: int in 9:
-		Props.ball(shadow, 0.34 - 0.025 * i, Vector3(-0.42 * i, 0, 0), dark, Vector3(1.2, 0.9, 0.06))
-	_visit(shadow, 22.0, 16.0, func(at: float) -> void:
-		shadow.position = Vector3(lerpf(-17.0, 20.0, at), 2.3 + 0.35 * sin(at * 9.0), Room.WALL_Z - 0.03)
-		for i: int in shadow.get_child_count():
-			(shadow.get_child(i) as Node3D).position.y = 0.3 * sin(at * 40.0 - i * 0.7))
+	_watching_eyes()
+	# Un perroquet traverse la jungle. Il sort des feuilles d'un côté et y rentre de l'autre.
+	var parrot: Node3D = _node(Vector3.ZERO)
+	var red: Material = Props.plain(Color(0.82, 0.2, 0.16))
+	Props.ball(parrot, 0.13, Vector3.ZERO, red, Vector3(1.7, 0.9, 0.9))
+	Props.ball(parrot, 0.1, Vector3(0.23, 0.07, 0), red)
+	Props.ball(parrot, 0.045, Vector3(0.33, 0.05, 0), Props.plain(Color(0.92, 0.8, 0.5)), Vector3(1.1, 0.9, 0.7))
+	Props.ball(parrot, 0.02, Vector3(0.27, 0.11, 0.085), Props.plain(Color.BLACK, 0.2))
+	Props.box(parrot, Vector3(0.42, 0.02, 0.09), Vector3(-0.38, -0.03, 0), Props.plain(Color(0.2, 0.4, 0.75)))
+	var wings: Array[Node3D] = []
+	for side: float in [-1.0, 1.0]:
+		var wing: Node3D = _node(Vector3(0, 0.05, side * 0.06), parrot)
+		Props.box(wing, Vector3(0.22, 0.02, 0.34), Vector3(0, 0, side * 0.17), Props.plain(Color(0.95, 0.7, 0.2)))
+		Props.box(wing, Vector3(0.18, 0.02, 0.2), Vector3(-0.04, 0, side * 0.4), Props.plain(Color(0.2, 0.4, 0.75)))
+		wings.append(wing)
+	_visit(parrot, 6.5, 13.0, func(at: float) -> void:
+		parrot.position = Vector3(lerpf(-12.5, 12.5, at), 2.1 + 0.5 * sin(at * 7.0), Room.WALL_Z - 0.75)
+		for i: int in 2:
+			wings[i].rotation.x = (1.0 if i == 0 else -1.0) * 0.75 * sin(_time * 15.0))
+
+
+## Des yeux dans les feuilles, qui s'ouvrent de temps en temps, et suivent la partie.
+func _watching_eyes() -> void:
+	var spots: Array[Vector3] = [Vector3(-5.2, 0.55, 0), Vector3(-1.9, 1.35, 0), Vector3(2.1, 0.7, 0), Vector3(5.9, 1.0, 0)]
+	for i: int in spots.size():
+		var pair: Node3D = _node(spots[i] + Vector3(0, 0, Room.WALL_Z - 0.55))
+		for x: float in [-0.09, 0.09]:
+			Props.ball(pair, 0.055, Vector3(x, 0, 0), Props.glowing(Color(0.95, 0.85, 0.35), 0.7), Vector3(1.0, 1.0, 0.4))
+			Props.ball(pair, 0.026, Vector3(x, 0, 0.02), Props.plain(Color.BLACK, 0.2), Vector3(0.6, 1.4, 0.4))
+		_always.append(func(time: float) -> void:
+			var at: float = fmod(time + i * 5.3, 17.0)
+			var open: float = clampf(minf(at, 6.0 - at) * 4.0, 0.0, 1.0)
+			if at > 2.6 and at < 2.75:
+				open = 0.1  # un clin d'œil
+			pair.visible = open > 0.02
+			pair.scale.y = maxf(open, 0.02))
 
 
 ## Une bassine d'eau, un nénuphar, et une grenouille qui saute de temps en temps.
@@ -532,7 +559,7 @@ func _attic() -> void:
 	var needles: Array[Node3D] = [spider.get_child(0), spider.get_child(1)]
 	_visit(spider, 14.0, 9.0, func(at: float) -> void:
 		var low: float = clampf(minf(at, 1.0 - at) * 5.0, 0.0, 1.0)
-		spider.position = Vector3(2.55, lerpf(5.2, 1.5, smoothstep(0.0, 1.0, low)), -4.3)
+		spider.position = Vector3(-1.9, lerpf(5.6, 1.55, smoothstep(0.0, 1.0, low)), -3.6)  # une colonne libre
 		spider.rotation.z = 0.06 * sin(_time * 1.7)
 		for i: int in 2:
 			needles[i].rotation.z = (0.5 + 0.22 * sin(_time * 9.0 + i * PI)) * (1.0 if i == 0 else -1.0))
@@ -544,28 +571,50 @@ func _attic() -> void:
 	_visit(wool, 7.0, 10.0, func(at: float) -> void:
 		wool.position = Vector3(lerpf(-8.3, 8.3, at), FLOOR_Y + 0.2 + 0.1 * absf(sin(at * 25.0)), -3.7 + 0.25 * sin(at * 5.0))
 		wool.rotation.z = -at * 40.0)
-	# Une ombre passe derrière la lucarne.
-	var shade: Node3D = _node(Vector3.ZERO)
-	var dark: Material = Props.plain(Color(0.03, 0.03, 0.06))
-	Props.ball(shade, 0.2, Vector3(0, 0.05, 0), dark, Vector3(1, 1.15, 0.05))
-	Props.ball(shade, 0.32, Vector3(0, -0.42, 0), dark, Vector3(1, 1, 0.05))
-	Props.box(shade, Vector3(0.56, 0.035, 0.02), Vector3(0, 0.2, 0), dark)
-	Props.box(shade, Vector3(0.3, 0.22, 0.02), Vector3(0, 0.3, 0), dark)
-	_visit(shade, 5.0, 16.0, func(at: float) -> void:
-		shade.position = Vector3(3.75, lerpf(1.5, 1.98, clampf(minf(at, 1.0 - at) * 3.0, 0.0, 1.0)), Room.WALL_Z + 0.2)
-		shade.scale = Vector3.ONE * 0.62)
+	# Un bonhomme de neige monte à la lucarne, et regarde. Il est peint dans la vitre.
+	_always.append(func(time: float) -> void:
+		var glass := get_parent().get_node_or_null("Skylight/Glass") as MeshInstance3D if get_parent() != null else null
+		if glass == null:
+			return
+		var at: float = fmod(time + 9.0, 24.0) / 9.0
+		var night := glass.get_active_material(0) as ShaderMaterial
+		night.set_shader_parameter("peek", smoothstep(0.0, 0.25, at) * smoothstep(1.0, 0.75, at))
+		night.set_shader_parameter("look", sin(time * 0.9)))
+	_toy_train()
+
+
+## Le petit train de l'étagère : il sort d'un tunnel et rentre dans l'autre.
+func _toy_train() -> void:
+	var train: Node3D = _node(Vector3.ZERO)
+	var brass: Material = Props.plain(Color(0.82, 0.62, 0.26), 0.35, 0.5)
+	var dark: Material = Props.plain(Color(0.08, 0.07, 0.08), 0.5)
+	var cars: Array[Node3D] = []
+	for i: int in 4:
+		var car: Node3D = _node(Vector3.ZERO, train)
+		cars.append(car)
+		var paint: Material = Props.plain([Color(0.66, 0.16, 0.14), Color(0.2, 0.34, 0.45), Color(0.72, 0.56, 0.24), Color(0.28, 0.42, 0.28)][i], 0.4)
+		Props.box(car, Vector3(0.24, 0.07 if i == 0 else 0.11, 0.13), Vector3(0, 0.06 if i == 0 else 0.08, 0), paint)
+		for x: float in [-0.075, 0.075]:
+			for z: float in [-0.07, 0.07]:
+				Props.tube(car, 0.032, 0.032, 0.018, Vector3(x, 0.032, z), dark, 12).rotation.x = PI / 2.0
+		if i == 0:  # la locomotive
+			Props.tube(car, 0.05, 0.05, 0.15, Vector3(0.045, 0.13, 0), paint, 14).rotation.z = PI / 2.0
+			Props.box(car, Vector3(0.08, 0.15, 0.13), Vector3(-0.08, 0.15, 0), paint)
+			Props.box(car, Vector3(0.11, 0.018, 0.16), Vector3(-0.08, 0.235, 0), dark)
+			Props.tube(car, 0.026, 0.017, 0.07, Vector3(0.085, 0.2, 0), brass, 10)
+			Props.ball(car, 0.02, Vector3(0.127, 0.13, 0), Props.glowing(Color(1.0, 0.85, 0.5), 2.0))
+	_visit(train, 11.0, 9.0, func(at: float) -> void:
+		for i: int in cars.size():
+			var x: float = lerpf(-Attic.TUNNEL_X - 0.2, Attic.TUNNEL_X + 1.2, at) - 0.29 * i
+			cars[i].visible = absf(x) < Attic.TUNNEL_X + 0.12  # le reste est dans le tunnel
+			cars[i].position = Attic.SHELF + Vector3(x, 0.05 + 0.004 * absf(sin(_time * 22.0 + i)), 0))
 
 
 ## Un drap qui respire, avec deux trous. On ne sait pas s'il y a un meuble dessous.
 func _breathing_sheet(at: Vector3) -> void:
 	var node: Node3D = _node(at)
 	node.rotation.y = -0.7
-	var cloth: Material = Props.speckle(Attic.SHEET, Attic.SHEET.darkened(0.12), 1.4, 12.0)
-	Props.ball(node, 0.5, Vector3(0, 1.0, 0), cloth, Vector3(1.0, 1.1, 0.9))
-	Props.tube(node, 0.46, 0.72, 1.0, Vector3(0, 0.5, 0), cloth, 18)
-	for i: int in 8:
-		var angle: float = TAU * i / 8.0
-		Props.ball(node, 0.2, Vector3(cos(angle) * 0.62, 0.06, sin(angle) * 0.62), cloth, Vector3(1, 0.5, 1))
+	Attic.drape(node, Vector3.ZERO, [Vector2(0.0, 1.55), Vector2(0.3, 1.5), Vector2(0.45, 1.28), Vector2(0.48, 0.95), Vector2(0.6, 0.45), Vector2(0.78, 0.02)], 0.9, 5)
 	for x: float in [-0.17, 0.17]:
 		Props.ball(node, 0.08, Vector3(x, 1.1, 0.42), Props.plain(Color(0.05, 0.03, 0.05)), Vector3(0.9, 1.3, 0.4))
 	_always.append(func(time: float) -> void:
@@ -663,21 +712,10 @@ func _memories() -> void:
 		plane.position = Vector3(lerpf(-9.0, 9.0, at), 2.5 + 0.45 * sin(at * 9.0), -4.7)
 		plane.rotation.z = 0.35 * cos(at * 9.0))
 	# Un lapin en ombre chinoise passe devant l'écran. Personne ne lève les mains.
-	var shade: Node3D = _node(Vector3.ZERO)
-	var dark: Material = Props.plain(Color(0.05, 0.02, 0.03))
-	Props.ball(shade, 0.26, Vector3.ZERO, dark, Vector3(1.0, 0.85, 0.05))
-	Props.ball(shade, 0.36, Vector3(-0.2, -0.45, 0), dark, Vector3(0.9, 1.0, 0.05))
-	var ears: Array[Node3D] = []
-	for x: float in [-0.08, 0.08]:
-		var ear: Node3D = _node(Vector3(x - 0.05, 0.16, 0), shade)
-		Props.ball(ear, 0.09, Vector3(0, 0.2, 0), dark, Vector3(0.75, 2.6, 0.1))
-		ears.append(ear)
-	_visit(shade, 8.0, 14.0, func(at: float) -> void:
-		var up: float = clampf(minf(at, 1.0 - at) * 5.0, 0.0, 1.0)
-		shade.position = MemoryRoom.SCREEN + Vector3(lerpf(-0.9, 0.9, at), lerpf(-1.05, -0.42, up), 0.06)
-		shade.scale = Vector3.ONE * clampf(up * 2.0, 0.05, 1.0)
-		for i: int in 2:
-			ears[i].rotation.z = (0.25 if i == 0 else -0.25) + 0.25 * sin(_time * 5.0 + i * 1.8))
+	_always.append(func(time: float) -> void:
+		for part: Node in (get_parent().get_children() if get_parent() != null else []):
+			if part is MovieScreen:
+				(part as MovieScreen).shade(clampf(fmod(time + 8.0, 22.0) / 8.0, 0.0, 1.0)))
 
 
 ## Un jouet assis dans un fauteuil. Rend sa tête (qui regarde l'écran).
@@ -707,6 +745,16 @@ func _spectator(at: Vector3, kind: int) -> Node3D:
 
 func _void() -> void:
 	_floating(Color(0.62, 0.66, 0.74), 60)
+	# Les pièces se dessinent en arrivant, puis s'effacent et reviennent, chacune son tour.
+	_always.append(func(time: float) -> void:
+		var index: int = 0
+		for part: Node in (get_parent().get_children() if get_parent() != null else []):
+			if not part.is_in_group(&"sketches"):
+				continue
+			var look := (part as MeshInstance3D).material_override as ShaderMaterial
+			var steady: float = 1.0 - 0.62 * smoothstep(0.35, 1.0, sin(time * 0.16 + index * 0.9 - 1.6))
+			look.set_shader_parameter("drawn", minf(clampf((time - 0.25 * index) / 5.0, 0.0, 1.0), steady))
+			index += 1)
 	# Des cartes vierges tombent, sans se presser, et ne touchent jamais le sol.
 	for i: int in 9:
 		var card: Node3D = _node(Vector3.ZERO)

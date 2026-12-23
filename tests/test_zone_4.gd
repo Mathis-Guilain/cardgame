@@ -166,7 +166,7 @@ func test_zone_4_is_complete() -> void:
 	check_eq((load("res://data/zones/zone_3.tres") as ZoneData).next_zone, zone, "elle suit la serre")
 	check_eq(zone.encounters.size(), 5, "5 combats")
 	check(zone.boss.frost_per_side == 1 and zone.frost_cells == 1, "le givre")
-	check(zone.ally_card.has_sigil(&"freezing"), "l'allié est Givrant")
+	check(zone.ally_card == null, "plus d'allié ici (Mathis, 11e partie)")
 	for card: CardData in zone.merchant_cards:
 		check(card.price > 0, "%s a un prix" % card.display_name)
 

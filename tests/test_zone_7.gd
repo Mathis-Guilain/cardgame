@@ -192,13 +192,31 @@ func test_child_can_be_freed() -> void:
 	var child: CardInstance = combat.board.get_card(E, 1)
 	check_eq([child.data.id, child.data.attack, child.health], [&"lost_child", 0, 10], "0/10")
 	combat.board.place_card(P, 1, CardInstance.new(make_data(5, 5)))
-	combat.board.place_card(P, 0, CardInstance.new(make_data(9, 5)))
 	next_turn(combat)
-	check_eq([combat.phase, combat.calm_turns, combat.board.balance.value], [Combat.Phase.DRAW, 0, 6], "la balance ne décide de rien")
+	check_eq([combat.phase, combat.calm_turns, combat.board.balance.value], [Combat.Phase.DRAW, 0, 0], "la balance ne bouge pas")
 	next_turn(combat)
 	check(combat.phase == Combat.Phase.ENDED and not combat.spared, "la carte est détruite")
 	run.finish_combat(combat)
 	check(run.stage == ZoneRun.Stage.ENDING and not run.child_spared, "fin : l'enfant est libéré")
+
+
+func test_child_fight_has_a_single_lane() -> void:
+	var combat: Combat = child_fight().create_combat(card("trash"))
+	combat.start()
+	for lane: int in Board.LANE_COUNT:
+		check_eq(combat.board.is_lane_free(P, lane), lane == 1, "couloir %d" % lane)
+	combat.draw_turn()
+	check(not combat.can_play_card(combat.player_cards.hand.back(), 0), "rien à côté de l'enfant")
+	var child: CardInstance = combat.board.get_card(E, 1)
+	var before: int = child.health
+	for id: StringName in [&"double_strike", &"uncontrollable", &"ghost"]:  # jamais le vieux monsieur
+		var data := make_data(2, 5)
+		data.sigils = [load("res://data/sigils/%s.tres" % id) as SigilData] as Array[SigilData]
+		combat.board.remove_card(P, 1)
+		combat.board.place_card(P, 1, CardInstance.new(data))
+		combat.board.resolve_attacks(P)
+		check_eq(combat.board.balance.value, 0, "%s ne touche pas le vieux monsieur" % id)
+	check_eq(child.health, before - 4, "Attaque double et Incontrôlable frappent l'enfant, Fantôme passe à travers")
 
 
 func test_child_can_be_spared() -> void:

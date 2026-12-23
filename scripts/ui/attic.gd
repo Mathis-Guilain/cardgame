@@ -32,6 +32,12 @@ static func build(decor: Node3D, swaying: Array[Node3D]) -> void:
 	_floor_lamp(decor, Vector3(-5.0, FLOOR_Y, -3.7))
 	_books(decor, Vector3(4.9, FLOOR_Y, -4.4))
 	_webs(decor)
+	_rug(decor, Vector3(0, FLOOR_Y, -3.7))
+	_moonbeam(decor, Vector3(3.75, 2.2, WALL_Z + 0.3))
+	_shelf(decor)
+	_garland(decor)
+	_mobile(decor, swaying)
+	_window_seat(decor, Vector3(-6.1, FLOOR_Y, -4.4))
 	# Une ampoule nue, au bout de son fil.
 	var bulb := Node3D.new()
 	bulb.position = Vector3(2.0, 4.6, -4.4)
@@ -70,8 +76,14 @@ static func _skylight(decor: Node3D, at: Vector3) -> void:
 	node.position = at
 	decor.add_child(node)
 	var wood: Material = Props.wood(Color(0.62, 0.45, 0.32), 0.2)
-	Props.tube(node, 0.62, 0.62, 0.04, Vector3.ZERO, Props.glowing(Color(0.3, 0.42, 0.72), 0.8), 32).rotation.x = PI / 2.0
-	Props.tube(node, 0.2, 0.2, 0.02, Vector3(0.16, 0.2, 0.03), Props.glowing(Color(1.0, 0.96, 0.8), 1.6), 24).rotation.x = PI / 2.0
+	node.name = "Skylight"
+	var pane := QuadMesh.new()
+	pane.size = Vector2(1.26, 1.26)
+	var night := ShaderMaterial.new()
+	night.shader = preload("res://art/shaders/skylight.gdshader")
+	var glass: MeshInstance3D = Props.add(node, pane, Vector3(0, 0, 0.005), night)
+	glass.name = "Glass"
+	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Props.ring(node, 0.58, 0.76, Vector3(0, 0, 0.03), wood).rotation.x = PI / 2.0
 	Props.box(node, Vector3(0.05, 1.2, 0.05), Vector3(0, 0, 0.05), wood)
 	Props.box(node, Vector3(1.2, 0.05, 0.05), Vector3(0, 0, 0.05), wood)
@@ -123,18 +135,190 @@ static func _frames(decor: Node3D) -> void:
 
 ## Des meubles sous des draps. Il y en a un qui a l'air assis.
 static func _ghosts(decor: Node3D) -> void:
-	var cloth: Material = Props.speckle(SHEET, SHEET.darkened(0.12), 1.4, 12.0)
-	for spot: Array in [[Vector3(4.55, FLOOR_Y, -5.5), 1.0, 0.95], [Vector3(-5.3, FLOOR_Y, -5.3), 1.25, 0.8]]:
+	drape(decor, Vector3(4.6, FLOOR_Y, -5.45), [Vector2(0.0, 1.62), Vector2(0.24, 1.6), Vector2(0.36, 1.4), Vector2(0.42, 1.12), Vector2(0.66, 0.95), Vector2(0.72, 0.5), Vector2(0.86, 0.02)], 0.8, 3)
+	drape(decor, Vector3(-4.75, FLOOR_Y, -5.6), [Vector2(0.0, 2.0), Vector2(0.52, 1.98), Vector2(0.62, 1.86), Vector2(0.64, 1.0), Vector2(0.74, 0.02)], 0.62, 8)
+
+
+## Un drap jeté sur quelque chose : `profile` = (rayon, hauteur) de haut en bas. Il tombe en
+## plis de plus en plus larges.
+static func drape(parent: Node3D, at: Vector3, profile: Array[Vector2], depth: float, seed_of: int) -> MeshInstance3D:
+	const SIDES: int = 72
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0)
+	var rows: Array[PackedVector3Array] = []
+	for i: int in range(0, (profile.size() - 1) * 4 + 1):
+		var from: Vector2 = profile[i / 4]
+		var to: Vector2 = profile[mini(i / 4 + 1, profile.size() - 1)]
+		var here: Vector2 = from.lerp(to, (i % 4) / 4.0)
+		var loose: float = clampf(1.0 - here.y / profile[0].y, 0.0, 1.0)
+		var row := PackedVector3Array()
+		for k: int in SIDES:
+			var angle: float = TAU * k / SIDES
+			var fold: float = 1.0 + 0.13 * loose * sin(angle * 9.0 + seed_of) + 0.05 * loose * sin(angle * 17.0 + seed_of * 2.0)
+			row.append(Vector3(cos(angle) * here.x * fold, here.y + 0.05 * loose * loose * sin(angle * 5.0 + seed_of), sin(angle) * here.x * depth * fold))
+		rows.append(row)
+	for i: int in rows.size() - 1:
+		for k: int in SIDES:
+			var next: int = (k + 1) % SIDES
+			for point: Vector3 in [rows[i][k], rows[i][next], rows[i + 1][next], rows[i][k], rows[i + 1][next], rows[i + 1][k]]:
+				tool.add_vertex(point)
+	tool.generate_normals()
+	var cloth: ShaderMaterial = Props.surface(&"linen", SHEET, SHEET.darkened(0.14), 1.4, 1.6)
+	tool.set_material(cloth)
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.position = at
+	parent.add_child(node)
+	return node
+
+
+## Un grand tapis rond, usé, aux couleurs d'autrefois.
+static func _rug(decor: Node3D, at: Vector3) -> void:
+	var tones: Array[Color] = [Color(0.36, 0.13, 0.13), Color(0.66, 0.5, 0.27), Color(0.16, 0.24, 0.3), Color(0.58, 0.4, 0.26), Color(0.4, 0.15, 0.15), Color(0.72, 0.6, 0.38)]
+	for i: int in tones.size():
+		var wide: float = 2.7 - 0.42 * i
+		var ring: MeshInstance3D = Props.tube(decor, wide, wide, 0.012, at + Vector3(0, 0.012 + 0.006 * i, 0), Props.surface(&"hessian", tones[i], tones[i].darkened(0.25), 3.0, 1.6), 48)
+		ring.scale.z = 0.72
+	for i: int in 40:  # les franges
+		var angle: float = TAU * i / 40.0
+		var edge := Vector3(cos(angle) * 2.78, 0.014, sin(angle) * 2.78 * 0.72)
+		Props.box(decor, Vector3(0.18, 0.008, 0.03), at + edge, Props.plain(Color(0.72, 0.6, 0.4), 0.95)).rotation.y = -angle
+
+
+## La lumière de la lune, de la lucarne au plancher.
+static func _moonbeam(decor: Node3D, from: Vector3) -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var foot := Vector3(2.5, FLOOR_Y + 0.05, -3.1)
+	for i: int in 24:
+		var a: float = TAU * i / 24.0
+		var b: float = TAU * (i + 1) / 24.0
+		var top: Array[Vector3] = [from + Vector3(cos(a), sin(a), 0) * 0.55, from + Vector3(cos(b), sin(b), 0) * 0.55]
+		var low: Array[Vector3] = [foot + Vector3(cos(a) * 0.8, 0, -sin(a) * 0.6), foot + Vector3(cos(b) * 0.8, 0, -sin(b) * 0.6)]
+		for point: Array in [[top[0], 0.09], [top[1], 0.09], [low[1], 0.0], [top[0], 0.09], [low[1], 0.0], [low[0], 0.0]]:
+			tool.set_color(Color(0.5, 0.66, 1.0, point[1]))
+			tool.add_vertex(point[0])
+	var light := StandardMaterial3D.new()
+	light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	light.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	light.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	light.cull_mode = BaseMaterial3D.CULL_DISABLED
+	light.vertex_color_use_as_albedo = true
+	var node := MeshInstance3D.new()
+	node.name = "Moonbeam"
+	node.mesh = tool.commit()
+	node.material_override = light
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	decor.add_child(node)
+
+
+## Au-dessus du miroir, une étagère : une voie ferrée et ses deux tunnels (RoomLife y fait
+## passer le train).
+const SHELF := Vector3(0, 2.98, WALL_Z + 0.72)
+const TUNNEL_X: float = 3.55
+
+
+static func _shelf(decor: Node3D) -> void:
+	var node := Node3D.new()
+	node.position = SHELF
+	decor.add_child(node)
+	var wood: Material = Props.wood(Color(0.5, 0.33, 0.2), 0.3)
+	Props.box(node, Vector3(8.3, 0.07, 0.46), Vector3.ZERO, wood)
+	for x: float in [-3.4, -1.15, 1.15, 3.4]:
+		Props.box(node, Vector3(0.07, 0.32, 0.07), Vector3(x, -0.18, -0.1), wood)
+		Props.rod(node, Vector3(x, -0.32, -0.12), Vector3(x, -0.04, 0.17), 0.022, wood)
+	var steel: Material = Props.plain(Color(0.6, 0.62, 0.66), 0.35, 0.6)
+	for z: float in [-0.07, 0.07]:
+		Props.box(node, Vector3(7.9, 0.014, 0.014), Vector3(0, 0.052, z), steel)
+	for i: int in 40:
+		Props.box(node, Vector3(0.05, 0.012, 0.22), Vector3(-3.9 + 0.2 * i, 0.04, 0), Props.plain(Color(0.3, 0.2, 0.14), 0.9))
+	for side: float in [-1.0, 1.0]:  # deux montagnes en papier mâché
+		var hill := Node3D.new()
+		hill.position = Vector3(side * (TUNNEL_X + 0.32), 0.03, 0)
+		node.add_child(hill)
+		var rock: Material = Props.speckle(Color(0.4, 0.46, 0.32), Color(0.5, 0.42, 0.3), 5.0, 30.0)
+		Props.ball(hill, 0.3, Vector3(side * 0.08, 0.1, 0), rock, Vector3(1.25, 1.15, 0.78))
+		Props.ball(hill, 0.17, Vector3(side * 0.16, 0.36, -0.02), Props.plain(Color(0.9, 0.9, 0.92)), Vector3(1.0, 0.7, 0.9))
+		Props.ball(hill, 0.13, Vector3(-side * 0.25, 0.11, 0), Props.plain(Color(0.03, 0.025, 0.03), 1.0), Vector3(0.5, 1.15, 1.0))
+	# Entre les deux : un moulin, un sapin, une petite maison éclairée.
+	Props.tube(node, 0.05, 0.09, 0.22, Vector3(-2.75, 0.14, -0.16), Props.plain(Color(0.8, 0.72, 0.58)), 10)
+	for i: int in 2:
+		Props.box(node, Vector3(0.3, 0.025, 0.01), Vector3(-2.75, 0.22, -0.07), wood).rotation.z = 0.5 + PI / 2.0 * i
+	for x: float in [-0.7, 0.55, 0.75, 2.6]:
+		Props.tube(node, 0.0, 0.075, 0.22, Vector3(x, 0.16, -0.17), Props.plain(Color(0.2, 0.36, 0.24)), 9)
+	Props.box(node, Vector3(0.2, 0.15, 0.12), Vector3(1.75, 0.11, -0.16), Props.plain(Color(0.68, 0.36, 0.26)))
+	Props.box(node, Vector3(0.05, 0.05, 0.01), Vector3(1.75, 0.11, -0.097), Props.glowing(Color(1.0, 0.75, 0.36), 1.6))
+	var roof := PrismMesh.new()
+	roof.size = Vector3(0.25, 0.1, 0.16)
+	Props.add(node, roof, Vector3(1.75, 0.235, -0.16), Props.plain(Color(0.24, 0.26, 0.33)))
+
+
+## Une guirlande d'ampoules de toutes les couleurs, d'une poutre à l'autre.
+static func _garland(decor: Node3D) -> void:
+	var wire: Material = Props.plain(Color(0.09, 0.08, 0.07))
+	var bulbs: Array[Color] = [Color(1.0, 0.66, 0.3), Color(0.95, 0.36, 0.26), Color(0.45, 0.72, 0.85), Color(0.95, 0.85, 0.5)]
+	for line: Array in [[Vector3(-4.7, 3.0, -4.7), Vector3(-1.7, 4.1, -4.9), 0.36], [Vector3(-1.7, 4.1, -4.9), Vector3(1.7, 4.1, -4.9), 0.3], [Vector3(1.7, 4.1, -4.9), Vector3(4.7, 3.0, -4.7), 0.36]]:
+		RoomDetails.cable(decor, line[0], line[1], line[2], 0.009, wire)
+		for i: int in range(1, 8):
+			var t: float = i / 8.0
+			var at: Vector3 = (line[0] as Vector3).lerp(line[1], t) - Vector3(0, float(line[2]) * 4.0 * t * (1.0 - t) + 0.06, 0)
+			Props.ball(decor, 0.042, at, Props.glowing(bulbs[i % 4], 1.5), Vector3(1.0, 1.35, 1.0))
+	for x: float in [-2.6, 2.6]:
+		Props.light(decor, Vector3(x, 3.1, -4.2), Color(1.0, 0.72, 0.42), 0.9, 4.2)
+
+
+## Une lune et des étoiles en papier doré, au bout de leurs fils.
+static func _mobile(decor: Node3D, swaying: Array[Node3D]) -> void:
+	var gilt: Material = Props.plain(Color(0.92, 0.75, 0.36), 0.45, 0.3)
+	for i: int in 5:
 		var node := Node3D.new()
-		node.position = spot[0]
+		node.position = Vector3([-3.6, -2.75, -1.1, 1.05, 3.1][i], 5.2, -4.1 - 0.2 * (i % 2))
 		decor.add_child(node)
-		var tall: float = spot[1]
-		var wide: float = spot[2]
-		Props.ball(node, 0.62, Vector3(0, tall * 1.15, 0), cloth, Vector3(wide, 0.7, 0.75))
-		Props.box(node, Vector3(1.12 * wide, tall * 1.1, 0.8), Vector3(0, tall * 0.56, 0.05), cloth)
-		for i: int in 9:  # les plis qui tombent
-			var angle: float = PI * i / 8.0
-			Props.tube(node, 0.09, 0.17, tall * 1.15, Vector3(cos(angle) * 0.62 * wide, tall * 0.55, 0.12 + sin(angle) * 0.42), cloth, 9)
+		swaying.append(node)
+		var low: float = [2.55, 2.15, 1.35, 1.3, 2.35][i]
+		Props.rod(node, Vector3.ZERO, Vector3(0, -low, 0), 0.005, Props.plain(Color(0.6, 0.55, 0.45)))
+		if i == 1:  # la lune
+			for k: int in 11:
+				var angle: float = lerpf(-1.9, 1.9, k / 10.0) + PI
+				Props.ball(node, 0.052 * (1.1 - 0.75 * absf(k - 5.0) / 5.0) + 0.006, Vector3(cos(angle) * 0.17, -low - 0.17 + sin(angle) * 0.17, 0), gilt, Vector3(1, 1, 0.4))
+			continue
+		for k: int in 5:
+			var angle: float = TAU * k / 5.0 + PI / 2.0
+			Props.tube(node, 0.0, 0.06, 0.15, Vector3(cos(angle) * 0.085, -low - 0.1 + sin(angle) * 0.085, 0), gilt, 4).rotation.z = angle - PI / 2.0
+		Props.ball(node, 0.062, Vector3(0, -low - 0.1, 0), gilt, Vector3(1, 1, 0.55))
+
+
+## Un fauteuil à oreilles, un coussin rapiécé, et un vieil ours qui a gardé la place.
+static func _window_seat(decor: Node3D, at: Vector3) -> void:
+	var node := Node3D.new()
+	node.position = at
+	node.rotation.y = 0.75
+	decor.add_child(node)
+	var velvet: Material = Props.surface(&"velvet", Color(0.2, 0.32, 0.31), Color(0.14, 0.23, 0.24), 1.6, 2.4)
+	var wood: Material = Props.wood(Color(0.36, 0.22, 0.14), 0.2)
+	Props.box(node, Vector3(1.15, 0.42, 0.95), Vector3(0, 0.42, 0), velvet)
+	Props.ball(node, 0.5, Vector3(0, 0.68, 0.05), velvet, Vector3(0.98, 0.26, 0.86))
+	Props.ball(node, 0.62, Vector3(0, 1.15, -0.4), velvet, Vector3(0.95, 1.2, 0.32))
+	for side: float in [-1.0, 1.0]:
+		Props.rod(node, Vector3(side * 0.56, 0.82, -0.36), Vector3(side * 0.56, 0.82, 0.42), 0.15, velvet)
+		Props.ball(node, 0.15, Vector3(side * 0.56, 0.82, 0.42), velvet)
+		Props.box(node, Vector3(0.2, 0.5, 0.86), Vector3(side * 0.56, 0.5, 0.02), velvet)
+		Props.ball(node, 0.3, Vector3(side * 0.5, 1.3, -0.26), velvet, Vector3(0.4, 1.3, 0.75))
+		for z: float in [-0.38, 0.38]:
+			Props.tube(node, 0.05, 0.035, 0.2, Vector3(side * 0.48, 0.1, z), wood, 10)
+	for i: int in 9:  # les boutons du dossier
+		Props.ball(node, 0.024, Vector3(-0.24 + 0.24 * (i % 3), 0.95 + 0.22 * (i / 3), -0.205), Props.plain(GOLD, 0.4, 0.4))
+	var bear: Material = Props.speckle(Color(0.6, 0.42, 0.24), Color(0.5, 0.34, 0.2), 2.0, 80.0)
+	Props.ball(node, 0.2, Vector3(0.05, 0.98, -0.02), bear, Vector3(1.0, 1.15, 0.9))
+	Props.ball(node, 0.17, Vector3(0.06, 1.28, 0.02), bear)
+	Props.ball(node, 0.075, Vector3(0.06, 1.24, 0.17), Props.plain(Color(0.78, 0.64, 0.45)), Vector3(1.1, 0.8, 0.8))
+	Props.ball(node, 0.025, Vector3(0.06, 1.27, 0.235), Props.plain(Color(0.08, 0.05, 0.05), 0.3))
+	for side: float in [-1.0, 1.0]:
+		Props.ball(node, 0.065, Vector3(0.06 + side * 0.13, 1.42, 0.0), bear, Vector3(1, 1, 0.6))
+		Props.ball(node, 0.022, Vector3(0.06 + side * 0.065, 1.32, 0.165), Props.plain(Color(0.05, 0.03, 0.03), 0.15))
+		Props.rod(node, Vector3(0.05 + side * 0.14, 0.88, 0.05), Vector3(0.05 + side * 0.2, 0.83, 0.38), 0.075, bear)
+		Props.rod(node, Vector3(0.05 + side * 0.17, 1.08, 0.0), Vector3(0.05 + side * 0.28, 0.9, 0.16), 0.055, bear)
 
 
 ## Une malle ouverte, deux valises, et tout ce qui dépasse.

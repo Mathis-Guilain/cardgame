@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/dialogue_data.gd" id="1_dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("2_line")
+speaker = ""
+text = "La salle est vide et il y a des fauteuils partout. Le Sergent Boulon vient s'asseoir juste à côté de toi."
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2_line")
+speaker = "Sergent Boulon"
+text = "Il restait de la place ailleurs. Mais on reste groupés. C'est le règlement."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "C'est toi qui l'as écrit, le règlement."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2_line")
+speaker = "Sergent Boulon"
+text = "Justement. Il est très bien."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2_line")
+speaker = "Sergent Boulon"
+text = "Dis, recrue. Quand on sortira… tu me montreras un matin ? J'ai gardé beaucoup de nuits. Je n'ai jamais vu la fin."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "… On te montrera."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2_line")
+speaker = "Sergent Boulon"
+text = "Promis ?"
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2_line")
+speaker = ""
+text = "Tu hoches la tête. Il s'essuie un œil avec sa manche."
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("2_line")
+speaker = "Sergent Boulon"
+text = "C'est de l'huile. Allez, chut. Ça commence."
+
+[resource]
+script = ExtResource("1_dialogue")
+lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8")])

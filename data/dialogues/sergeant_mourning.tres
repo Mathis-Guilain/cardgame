@@ -21,8 +21,13 @@ text = "Il a laissé sa lampe tactique. En forme de lapin. Elle est encore allum
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2_line")
 speaker = "Hermine"
+text = "Lapin. … C'était ça, le mot de passe. Il l'avait dit à nous deux."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2_line")
+speaker = "Hermine"
 text = "Ne referme pas le couvercle."
 
 [resource]
 script = ExtResource("1_dialogue")
-lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3")])
+lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4")])

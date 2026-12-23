@@ -31,7 +31,7 @@ Cartes d'invocation (boutique et coffres des zones 1 et 2 ; cartes inventées pa
 | 1 | Hermine | ? | ? | Parle, fait avancer l'histoire. Jamais perdue ni sacrifiable. |
 | 2 | Sergent Boulon (peluche) | 1/3, coût 1 | Chef de bande | Pas de prénom à taper (Mathis, étape 6). Se sacrifie en zone 6. |
 | 3 | Naine de jardin | 2/3, coût 1 | Attaque double | Trahit à l'entrée de la zone 5 si elle est encore dans le deck. Libérée, jamais récupérée. |
-| 4 | Esquimau trouillard | 1/4, coût 1 | Givrant | Une glace à l'eau qui a peur de fondre et s'excuse tout le temps. |
+| 4 | — | | | Pas d'allié : l'Esquimau trouillard a été retiré (Mathis, 11e partie). |
 | 5 | Poupée de chiffon | 2/3, coût 1 | Rapiécée | Rêveuse et oublieuse. L'hermine est presque gentille avec elle. |
 | 6 | Boîte à musique (avec sa ballerine) | 1/3 | Berceuse | |
 

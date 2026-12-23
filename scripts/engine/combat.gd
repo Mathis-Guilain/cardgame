@@ -130,6 +130,7 @@ func _init(deck: DeckData, trash_card: CardData, rng: RandomNumberGenerator = nu
 	if _enemy_plan.scripted_turns > 0 or _enemy_plan.mercy_turns > 0:
 		board.balance.limit = Balance.WIN_GAP - 1
 		board.balance.limits_player_only = _enemy_plan.scripted_turns > 0
+	board.only_lane = _enemy_plan.only_lane
 	board.card_died.connect(_on_card_died)
 	board.card_revived.connect(_on_card_revived)
 	board.card_called.connect(_on_card_called)

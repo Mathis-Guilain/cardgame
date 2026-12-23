@@ -9,6 +9,10 @@ extends RefCounted
 ## Les cartes et les sigils venant d'un fichier .tres sont enregistrés par leur
 ## chemin ; les cartes modifiées (améliorées, greffées, créées) en entier.
 
+## Cartes qui n'existent plus : elles sortent aussi des anciennes sauvegardes (l'Esquimau,
+## Mathis, 11e partie).
+const RETIRED_CARDS: Array[String] = ["popsicle"]
+
 const DEFAULT_PATH: String = "user://save.json"
 const VERSION: int = 1
 
@@ -105,9 +109,13 @@ static func from_dict(data: Dictionary) -> ZoneRun:
 	run.encounter_index = int(data.get("encounter_index", 0))
 	run.defeats_on_current = int(data.get("defeats_on_current", 0))
 	run.gained_this_zone.clear()
+	# Une carte retirée du jeu a pu disparaître de la liste : on compte sur la liste écrite.
+	var written: Array = data.get("deck", []) if data.get("deck", []) is Array else []
 	for index: Variant in data.get("gained_this_zone", []):
-		if int(index) >= 0 and int(index) < run.deck.size():
-			run.gained_this_zone.append(run.deck[int(index)])
+		if int(index) >= 0 and int(index) < written.size():
+			var before: int = _cards_from_list(written.slice(0, int(index))).size()
+			if _cards_from_list([written[int(index)]]).size() == 1:
+				run.gained_this_zone.append(run.deck[before])
 	run.starter_cards = _cards_from_list(data.get("starter_cards", []))
 	run.zone_defeats = int(data.get("zone_defeats", 0))
 	run.on_shortcut = bool(data.get("on_shortcut", false))
@@ -141,6 +149,8 @@ static func from_dict(data: Dictionary) -> ZoneRun:
 	run.lost_cards = _cards_from_list(data.get("lost_cards", []))
 	run.on_child = bool(data.get("on_child", false))
 	run.child_spared = bool(data.get("child_spared", false))
+	if run.stage == ZoneRun.Stage.ALLY and zone.ally_card == null:
+		run.skip_ally()  # sauvegarde d'avant : cette zone n'a plus d'allié
 	return run
 
 
@@ -175,7 +185,9 @@ static func _card_to_dict(card: CardData) -> Dictionary:
 
 static func _card_from_dict(data: Dictionary) -> CardData:
 	if data.has("path"):
-		return load(str(data["path"])) as CardData
+		return load(str(data["path"])) as CardData if ResourceLoader.exists(str(data["path"])) else null
+	if str(data.get("id", "")) in RETIRED_CARDS:
+		return null
 	var card := CardData.new()
 	card.id = StringName(str(data.get("id", "")))
 	card.display_name = str(data.get("display_name", ""))
@@ -214,6 +226,12 @@ static func _card_from_dict(data: Dictionary) -> CardData:
 		card.summoned_card = model.summoned_card
 		card.sacrifice_lines = model.sacrifice_lines
 		card.upgrade_lines = model.upgrade_lines
+		card.farewell_lines = model.farewell_lines
+		card.placed_lines = model.placed_lines
+		card.hurt_lines = model.hurt_lines
+		card.death_lines = model.death_lines
+		card.return_lines = model.return_lines
+		card.boss_lines = model.boss_lines
 		card.instrument = model.instrument
 	return card
 

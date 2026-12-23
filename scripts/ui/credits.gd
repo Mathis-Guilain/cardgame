@@ -8,10 +8,9 @@ signal finished()
 const INK := Color(0.2, 0.2, 0.26)
 const PAGE_TIME: float = 3.4
 
-## Une page = un titre et une ligne plus petite. {title} : le nom du jeu, {ending} : la fin vue.
+## Une page = un titre et une ligne plus petite. {title} : le nom du jeu.
 const PAGES: Array[Array] = [
-	["{ending}", ""],
-	["{title}", "Un jeu de Mathis"],
+	["{title}", "Un jeu de Guigui"],
 	["Fabriqué avec Godot Engine", "godotengine.org/license"],
 	["Photos de matières : Poly Haven", "polyhaven.com, domaine public (CC0)"],
 	["Merci d'avoir joué.", "Et si tu vois un stand devant un garage…"],
@@ -19,7 +18,6 @@ const PAGES: Array[Array] = [
 
 var page: int = -1
 
-var _ending: String = ""
 var _box: VBoxContainer
 var _big: Label
 var _small: Label
@@ -55,8 +53,7 @@ func _label(font_size: int) -> Label:
 	return label
 
 
-func play(ending: String) -> void:
-	_ending = ending
+func play() -> void:
 	page = -1
 	visible = true
 	_box.modulate.a = 0.0
@@ -76,7 +73,7 @@ func next() -> void:
 	if page >= PAGES.size():
 		finished.emit()
 		return
-	var words: Dictionary = { "ending": _ending, "title": ProjectSettings.get_setting("application/config/name", "JeuCartes") }
+	var words: Dictionary = { "title": ProjectSettings.get_setting("application/config/name", "JeuCartes") }
 	_big.text = String(PAGES[page][0]).format(words)
 	_small.text = String(PAGES[page][1]).format(words)
 	_small.visible = _small.text != ""

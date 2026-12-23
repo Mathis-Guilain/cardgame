@@ -33,6 +33,8 @@
 [ext_resource type="Resource" path="res://data/dialogues/gnome_farewell_won.tres" id="gnome_farewell_won"]
 [ext_resource type="Resource" path="res://data/dialogues/gnome_farewell_lost.tres" id="gnome_farewell_lost"]
 [ext_resource type="Resource" path="res://data/zones/zone_6.tres" id="60_zone_6"]
+[ext_resource type="Resource" path="res://data/cards/sergeant_bolt.tres" id="companion"]
+[ext_resource type="Resource" path="res://data/dialogues/sergeant_attic.tres" id="companion_scene"]
 
 [resource]
 script = ExtResource("1_zone")
@@ -58,6 +60,8 @@ traitor_dialogue = ExtResource("gnome_betrayal")
 traitor_won_dialogue = ExtResource("gnome_farewell_won")
 traitor_lost_dialogue = ExtResource("gnome_farewell_lost")
 darkness = 0.8
+companion_card = ExtResource("companion")
+companion_dialogue = ExtResource("companion_scene")
 next_zone = ExtResource("60_zone_6")
 place = &"attic"
 intro_text = "L'échelle grince, mais seulement derrière toi.

@@ -1596,7 +1596,7 @@ func test_attic_shows_the_echo() -> void:
 			check_eq(table._echoes[lane].visible, table.combat.is_echoing(lane), "les ondes sont sur le bon couloir")
 			shown += int(table._echoes[lane].visible)
 		check_eq(shown, 1, "un couloir par tour")
-		check_eq(table._help().contains("résonne"), turn == 0, "expliqué une seule fois, au premier tour")
+		check_eq(table._help(), "", "rien d'écrit : on le découvre")
 		table._on_draw_pressed()
 		table._on_end_turn_pressed()
 	table.run.encounter_index = table.run.zone.encounters.size()
@@ -1673,6 +1673,8 @@ func open_memories(with_sergeant: bool = true) -> Node3D:
 	if with_sergeant:
 		cards.append(load("res://data/cards/sergeant_bolt.tres") as CardData)
 	table._new_run(load("res://data/zones/zone_6.tres") as ZoneData, cards, 9)
+	while table._dialogue.visible:  # le Sergent a quelque chose à dire en entrant
+		table._dialogue.advance()
 	return table
 
 
@@ -1698,7 +1700,7 @@ func test_disc_turns_the_cards_on_the_table() -> void:
 	table._on_draw_pressed()
 	table._on_end_turn_pressed()
 	check(table._disc.warning and table._disc._band.is_visible_in_tree(), "un tour avant : les flèches du ruban s'allument")
-	check(not table._help().contains("disque") and not table._rule_hint().contains("disque"), "et rien d'écrit : on le découvre")
+	check(table._help() == "", "et rien d'écrit : on le découvre")
 	check_nodes_match(table, "avant la rotation")
 	table._on_draw_pressed()
 	table._on_end_turn_pressed()
@@ -1770,6 +1772,8 @@ func test_sacrifice_can_be_resumed() -> void:
 	cards.append(load("res://data/cards/ermine.tres") as CardData)
 	cards.append(load("res://data/cards/sergeant_bolt.tres") as CardData)
 	table._new_run(load("res://data/zones/zone_6.tres") as ZoneData, cards, 9)
+	while table._dialogue.visible:  # le Sergent a quelque chose à dire en entrant
+		table._dialogue.advance()
 	beat_turntable(table)
 	table.queue_free()
 	var again := open_saving_table()
@@ -1849,7 +1853,7 @@ func test_rule_wheel_follows_the_boss() -> void:
 			table._run_queue()
 			if i == 2:
 				check_eq(table._wheel.next_rule, rule, "la règle %d est annoncée" % rule)
-				check(table._help().contains(RuleWheel.NAMES[rule]), "le conseil aussi")
+				check(table._help() == "", "mais rien n'est écrit")
 			table._on_draw_pressed()
 			table._on_end_turn_pressed()
 		check_eq(table._wheel.rule, rule, "règle %d" % rule)
@@ -1868,6 +1872,9 @@ func test_freeing_the_child() -> void:
 	skip_dialogue(table)
 	check(table.run.on_child and table.combat.phase == Combat.Phase.DRAW, "face à l'enfant")
 	check_eq(table._music.theme, &"void", "sans la musique de boss")
+	for lane: int in Board.LANE_COUNT:
+		check_eq([table._player_slots[lane].visible, table._enemy_slots[lane].visible], [lane == 1, lane == 1], "une seule colonne, %d" % lane)
+	check_eq(table._player_slots[1].position.x, 0.0, "au milieu de la table")
 	var child: CardInstance = table.combat.board.get_card(E, 1)
 	child.health = 1
 	table.combat.board.place_card(P, 1, CardInstance.new(load("res://data/cards/goblin.tres") as CardData))
@@ -1956,7 +1963,7 @@ func test_credits_go_page_by_page() -> void:
 	(Engine.get_main_loop() as SceneTree).root.add_child(credits)
 	var done: Array[bool] = []
 	credits.finished.connect(func() -> void: done.append(true))
-	credits.play("Fin")
+	credits.play()
 	for i: int in Credits.PAGES.size():
 		credits.next()
 		check(done.is_empty() and credits.page == i, "page %d" % (i + 1))
@@ -2085,11 +2092,12 @@ func test_freed_child_rewinds_every_room_then_the_sun() -> void:
 	for step: int in 400:
 		if table._credits.visible:
 			break
-		table._walk.custom_step(0.05)
+		table._walk.custom_step(0.08)
 		if seen.is_empty() or seen.back() != table._room._place:
 			seen.append(table._room._place)
 	check_eq(seen, [&"void", &"memories", &"attic", &"cold_room", &"greenhouse", &"garage", &"stand"], "toutes les salles, à l'envers")
 	check(table._credits.visible and table._room._bright, "le soleil, puis le générique")
+	check(table._flock._released and table._flock.amount() >= 15, "les cartes de chaque salle sortent du garage et s'envolent")
 	check(not table._bell.visible and not table._figure.visible and not table._table_top.visible, "il n'y a plus de stand")
 	table.instant = true
 	table._new_run(table.ZONE_1)
@@ -2104,12 +2112,29 @@ func test_spared_child_fades_slowly_into_white() -> void:
 	table.run.stage = ZoneRun.Stage.ENDING
 	table._dialogue.visible = false
 	table.instant = false
+	table._scene_cards.clear()
+	for card: CardData in [table._child_card(), table.run.zone.old_man_card, table.run.deck[0]]:
+		table._put_scene_card(card)
+	table._lay_hat()
 	table._leave_the_white()
-	table._walk.custom_step(5.0)
-	check(not table._credits.visible and table._transition.modulate.a < 0.6, "au bout de 5 secondes, on voit encore la table")
+	table._walk.custom_step(3.0)
+	check(table._table_top.visible and table._transition.modulate.a < 0.1, "d'abord la table, les trois cartes et le chapeau")
+	table._walk.custom_step(4.0)
+	check(not table._table_top.visible and not table._room._decor.visible and table._hat.visible and table._transition.modulate.a < 0.1, "puis les cartes et le chapeau, seuls dans le blanc")
+	table._walk.custom_step(5.5)
+	var hat_is_gone := true
+	for part: Node in table._hat.find_children("*", "MeshInstance3D", true, false):
+		hat_is_gone = hat_is_gone and not (part as MeshInstance3D).visible
+	check(hat_is_gone and table._transition.modulate.a < 0.1, "puis seulement les trois cartes")
+	var eye: Transform3D = table._camera.global_transform
+	for node: Card3D in table._scene_cards.values():
+		check(node.visible and node.global_position.y > 1.0 and node.global_basis.y.normalized().dot((eye.origin - node.global_position).normalized()) > 0.85, "%s se tient face à nous" % node.card.data.display_name)
 	check_eq(table._room._place, &"void", "on reste dans le blanc")
-	table._walk.custom_step(6.0)
-	check(table._credits.visible and is_equal_approx(table._transition.modulate.a, 1.0), "puis tout est blanc")
+	table._walk.custom_step(9.5)
+	check(table._credits.visible and is_equal_approx(table._transition.modulate.a, 1.0), "enfin, tout est blanc")
+	table.instant = true
+	table._new_run(table.ZONE_1)
+	check(table._room._decor.visible and table._table_top.visible, "une nouvelle partie remet le décor")
 	table.queue_free()
 
 
@@ -2131,5 +2156,5 @@ func test_only_characters_say_farewell() -> void:
 		if not file.ends_with(".tres"):
 			continue
 		var data := load("res://data/cards/" + file) as CardData
-		var speaks: bool = data.id in [&"ermine", &"sergeant_bolt", &"garden_gnome", &"popsicle", &"rag_doll", &"music_box"]
+		var speaks: bool = data.id in [&"ermine", &"sergeant_bolt", &"garden_gnome", &"rag_doll", &"music_box"]
 		check_eq(not data.farewell_lines.is_empty(), speaks, "%s" % data.display_name)

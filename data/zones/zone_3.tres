@@ -29,6 +29,8 @@
 [ext_resource type="Resource" path="res://data/items/big_candy.tres" id="big_candy"]
 [ext_resource type="Resource" path="res://data/cards/chatty_mushroom.tres" id="31_chatty_mushroom"]
 [ext_resource type="Resource" path="res://data/zones/zone_4.tres" id="40_zone_4"]
+[ext_resource type="Resource" path="res://data/cards/sergeant_bolt.tres" id="companion"]
+[ext_resource type="Resource" path="res://data/dialogues/sergeant_greenhouse.tres" id="companion_scene"]
 
 [resource]
 script = ExtResource("1_zone")
@@ -49,6 +51,8 @@ ally_return_dialogue = ExtResource("return")
 boss_choice_cards = Array[ExtResource("3_card")]([ExtResource("hedgehog"), ExtResource("bird"), ExtResource("mole")])
 fertile_cells = 2
 darkness = 0.6
+companion_card = ExtResource("companion")
+companion_dialogue = ExtResource("companion_scene")
 next_zone = ExtResource("40_zone_4")
 place = &"greenhouse"
 intro_text = "Au fond du garage, derrière une bâche, il y a une porte vitrée.

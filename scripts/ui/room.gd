@@ -12,10 +12,13 @@ enum Mood { NORMAL, STRANGE, WON, LOST }
 
 const FLOOR_Y: float = -1.9
 const WALL_Z: float = -6.4
-## Dans le garage et la serre : place de la porte de sortie, au mur de droite.
+## Dans le garage : place de la porte de sortie, au mur de droite.
 const EXIT_Z: float = -2.6
 ## Dans la chambre froide, on sort par le plafond : place de la trappe.
 const HATCH := Vector3(2.6, 3.9, -2.5)
+## Dans la serre, on sort par le sol, derrière la table : place et côté de la trappe.
+const FLOOR_HATCH := Vector3(1.8, FLOOR_Y, -3.15)
+const HATCH_SIZE: float = 1.2
 ## Où est le soleil derrière les vitres de la serre.
 const GREENHOUSE_SUN := Vector3(0.30, 0.17, -1.0)
 const CANDLE: float = 0.75
@@ -221,6 +224,8 @@ func exit_views() -> Array[Transform3D]:
 		return [_view(Vector3(0, 1.3, 1.6), Vector3(0, -0.2, WALL_Z)), _view(Vector3(0, -0.45, WALL_Z + 0.5), Vector3(0, -0.5, WALL_Z - 3.0))]
 	if _place == &"cold_room":
 		return [_view(Vector3(1.4, 1.0, 1.0), HATCH + Vector3(0, -0.5, 0)), _view(HATCH + Vector3(0, -0.7, 0.35), HATCH + Vector3(0, 3.0, -0.6))]
+	if _place == &"greenhouse":
+		return [_view(FLOOR_HATCH + Vector3(0, 3.1, 0.65), FLOOR_HATCH + Vector3(0, 0, -0.15)), _view(FLOOR_HATCH + Vector3(0, 0.35, 0.12), FLOOR_HATCH + Vector3(0, -3.0, -0.2))]
 	if _place in [&"attic", &"memories"]:
 		return [_view(Vector3(0, 1.55, 0.6), Vector3(0, -0.1, WALL_Z)), _view(Vector3(0, 0.15, WALL_Z + 0.75), Vector3(0, 0.0, WALL_Z - 3.0))]
 	return [_view(Vector3(2.4, 1.7, 0.6), Vector3(7.4, -0.5, EXIT_Z)), _view(Vector3(6.9, -0.35, EXIT_Z), Vector3(9.0, -0.4, EXIT_Z))]
@@ -239,6 +244,12 @@ func open_exit(duration: float) -> void:
 		var drop: Tween = create_tween()
 		drop.tween_property(_exit_door, "rotation:x", deg_to_rad(104.0), duration * 0.35).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		drop.tween_property(_exit_cover, "position:y", 0.0, duration * 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		return
+	if _place == &"greenhouse":  # la trappe colle, puis se rabat vers le fond
+		var lift: Tween = create_tween()
+		for angle: float in [-7.0, -2.0]:
+			lift.tween_property(_exit_door, "rotation:x", deg_to_rad(angle), duration * 0.14)
+		lift.tween_property(_exit_door, "rotation:x", deg_to_rad(-112.0), duration * 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		return
 	if _place == &"attic":  # le miroir glisse sur le côté, puis la porte s'ouvre
 		var slide: Tween = create_tween().set_parallel(true)
@@ -271,6 +282,12 @@ func close_exit(duration: float) -> void:
 		return
 	var tilt: Tween = create_tween()
 	tilt.tween_property(_exit_door, "rotation:x", 0.0, duration).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
+## Cache tout le décor (la fin dans le blanc : il ne reste que la couleur du fond).
+func show_decor(on: bool) -> void:
+	if _decor != null:
+		_decor.visible = on
 
 
 ## Le soleil au-dessus du garage, le temps de la fin : au stand, le ciel est voilé d'habitude.
@@ -316,44 +333,65 @@ func _greenhouse_door() -> void:
 	Props.light(_decor, Vector3(6.6, 0.2, EXIT_Z), Color(1.0, 0.85, 0.5), 0.9, 3.2)
 
 
-## Dans la serre, au mur de droite : une lourde porte de chambre froide, cachée par des
-## lianes. Du givre dépasse déjà de ses bords.
-func _cold_door() -> void:
+## Dans la serre : une trappe de bois dans la terre, bordée de givre. Dessous, un puits glacé
+## et une échelle qui descend dans la chambre froide.
+func _floor_hatch() -> void:
 	var frame := Node3D.new()
-	frame.position = Vector3(7.36, FLOOR_Y, EXIT_Z)
-	frame.rotation.y = -PI / 2.0
+	frame.position = FLOOR_HATCH
 	_decor.add_child(frame)
-	var steel: Material = Props.plain(Color(0.72, 0.8, 0.85), 0.3, 0.45)
-	var dark: Material = Props.plain(Color(0.4, 0.48, 0.55), 0.4, 0.5)
-	Props.box(frame, Vector3(1.9, 2.9, 0.02), Vector3(0, 1.45, 0.0), Props.glowing(Color(0.45, 0.75, 0.95), 0.9))
-	for x: float in [-1.08, 1.08]:
-		Props.box(frame, Vector3(0.24, 3.2, 0.24), Vector3(x, 1.6, 0.05), dark)
-	Props.box(frame, Vector3(2.4, 0.24, 0.24), Vector3(0, 3.1, 0.05), dark)
-	_exit_door = Node3D.new()
-	_exit_door.position = Vector3(-0.96, 0, 0.12)
+	var wood: Material = Props.wood(Color(0.42, 0.29, 0.19), 0.3)
+	var iron: Material = Props.plain(Color(0.34, 0.36, 0.38), 0.5, 0.5)
+	var ice: Material = Props.plain(Color(0.86, 0.95, 1.0), 0.15)
+	var wall: Material = Props.speckle(Color(0.4, 0.52, 0.6), Color(0.62, 0.76, 0.84), 1.2, 12.0)
+	var half: float = HATCH_SIZE / 2.0
+	const DEEP: float = 4.2
+	for side: float in [-1.0, 1.0]:  # le puits, puis le cadre
+		Props.box(frame, Vector3(0.1, DEEP, HATCH_SIZE + 0.2), Vector3(side * (half + 0.05), -DEEP / 2.0, 0), wall)
+		Props.box(frame, Vector3(HATCH_SIZE, DEEP, 0.1), Vector3(0, -DEEP / 2.0, side * (half + 0.05)), wall)
+		Props.box(frame, Vector3(0.14, 0.12, HATCH_SIZE + 0.28), Vector3(side * (half + 0.07), 0.04, 0), wood)
+		Props.box(frame, Vector3(HATCH_SIZE, 0.12, 0.14), Vector3(0, 0.04, side * (half + 0.07)), wood)
+	Props.box(frame, Vector3(HATCH_SIZE, 0.04, HATCH_SIZE), Vector3(0, -DEEP, 0), Props.glowing(Color(0.45, 0.75, 0.95), 1.0))
+	for x: float in [-0.3, 0.3]:  # l'échelle, contre le bord du fond
+		Props.rod(frame, Vector3(x, -0.12, -half + 0.12), Vector3(x, -DEEP, -half + 0.12), 0.035, wood)
+	for i: int in 11:
+		Props.rod(frame, Vector3(-0.3, -0.3 - 0.36 * i, -half + 0.12), Vector3(0.3, -0.3 - 0.36 * i, -half + 0.12), 0.025, wood)
+	for i: int in 28:  # le givre déborde sur la terre
+		var turn: float = TAU * i / 28.0
+		var out := Vector3(cos(turn), 0, sin(turn))
+		var edge: Vector3 = out * (half + 0.16) / maxf(absf(out.x), absf(out.z))
+		var spike: MeshInstance3D = Props.tube(frame, 0.0, 0.035, 0.12 + 0.05 * (i % 3), edge + Vector3(0, 0.05, 0), ice, 5)
+		spike.rotation = Vector3(out.z * 0.5, 0, -out.x * 0.5)
+	_exit_door = Node3D.new()  # les gonds sont au fond
+	_exit_door.position = Vector3(0, 0.08, -half)
 	frame.add_child(_exit_door)
-	Props.box(_exit_door, Vector3(1.92, 2.9, 0.16), Vector3(0.96, 1.46, 0), steel)
-	Props.box(_exit_door, Vector3(1.5, 2.4, 0.03), Vector3(0.96, 1.46, 0.09), Props.plain(Color(0.8, 0.87, 0.91), 0.3, 0.3))
-	Props.tube(_exit_door, 0.24, 0.24, 0.05, Vector3(0.96, 2.1, 0.1), Props.glowing(Color(0.55, 0.85, 1.0), 0.8), 20).rotation.x = PI / 2.0
-	Props.ring(_exit_door, 0.22, 0.29, Vector3(0.96, 2.1, 0.12), dark).rotation.x = PI / 2.0
-	Props.rod(_exit_door, Vector3(1.66, 1.0, 0.2), Vector3(1.66, 1.75, 0.2), 0.045, Props.plain(Color(0.8, 0.25, 0.2), 0.35))
-	for y: float in [0.6, 2.3]:
-		Props.box(_exit_door, Vector3(0.34, 0.12, 0.06), Vector3(0.18, y, 0.1), dark)
-	for i: int in 9:  # le givre
-		Props.tube(frame, 0.07, 0.0, 0.2 + 0.09 * (i % 3), Vector3(-0.98 + 0.245 * i, 2.9 - 0.05 * (i % 3), 0.24), Props.plain(Color(0.86, 0.95, 1.0), 0.1), 6)
-	_exit_cover = Node3D.new()
-	_exit_cover.position = Vector3(0, 0, 0.42)
-	frame.add_child(_exit_cover)
-	for i: int in 13:
-		var x: float = -1.26 + 0.21 * i
-		var before := Vector3(x, 3.3, 0)
-		for k: int in 6:
-			var next := Vector3(x + 0.07 * sin(k * 1.9 + i), 3.3 - (0.44 + 0.03 * (i % 4)) * (k + 1), 0.05 * cos(k * 2.0 + i))
-			Props.rod(_exit_cover, before, next, 0.022, Props.plain(Color(0.2, 0.4, 0.2)))
-			var leaf: MeshInstance3D = Props.ball(_exit_cover, 0.17, next, Props.plain(Color(0.24, 0.5, 0.26).lightened(0.06 * ((i + k) % 3))), Vector3(0.8, 1.15, 0.3))
-			leaf.rotation.z = 0.6 * sin(i * 1.3 + k)
-			before = next
-	Props.light(_decor, Vector3(6.5, 0.2, EXIT_Z), Color(0.5, 0.85, 1.0), 1.0, 3.2)
+	for i: int in 5:
+		Props.box(_exit_door, Vector3(HATCH_SIZE / 5.0 - 0.012, 0.07, HATCH_SIZE), Vector3((i - 2) * HATCH_SIZE / 5.0, 0, half), wood)
+	for z: float in [0.22, HATCH_SIZE - 0.22]:
+		Props.box(_exit_door, Vector3(HATCH_SIZE - 0.06, 0.02, 0.09), Vector3(0, 0.042, z), iron)
+	Props.ring(_exit_door, 0.07, 0.105, Vector3(0, 0.055, HATCH_SIZE - 0.4), Props.plain(Color(0.8, 0.6, 0.25), 0.3, 0.6))
+	Props.light(frame, Vector3(0, -0.9, 0), Color(0.5, 0.85, 1.0), 1.6, 2.6)
+
+
+## Un sol de `size`, en quatre morceaux autour du trou de la trappe. `at` : son centre.
+func _floor_around_hatch(size: Vector3, at: Vector3, material: Material) -> void:
+	var half: float = HATCH_SIZE / 2.0
+	var left: float = at.x - size.x / 2.0
+	var right: float = at.x + size.x / 2.0
+	var back: float = at.z - size.z / 2.0
+	var front: float = at.z + size.z / 2.0
+	var hole := Rect2(FLOOR_HATCH.x - half, FLOOR_HATCH.z - half, HATCH_SIZE, HATCH_SIZE)
+	var tool := SurfaceTool.new()  # un seul maillage : la terre se raccorde
+	for part: Rect2 in [Rect2(left, back, hole.position.x - left, size.z), Rect2(hole.end.x, back, right - hole.end.x, size.z),
+			Rect2(hole.position.x, back, HATCH_SIZE, hole.position.y - back), Rect2(hole.position.x, hole.end.y, HATCH_SIZE, front - hole.end.y)]:
+		var middle: Vector2 = part.get_center()
+		var slab := BoxMesh.new()
+		slab.size = Vector3(part.size.x, size.y, part.size.y)
+		tool.append_from(slab, 0, Transform3D(Basis(), Vector3(middle.x - at.x, 0, middle.y - at.z)))
+	tool.set_material(material)
+	var ground := MeshInstance3D.new()
+	ground.mesh = tool.commit()
+	ground.position = at
+	_decor.add_child(ground)
 
 
 ## Le plafond ne se voit que d'en dessous : sinon il passerait entre les yeux et la table.
@@ -1139,32 +1177,20 @@ func _build_greenhouse() -> void:
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.86, 0.8, 0.58)
 	environment.fog_density = 0.009
-	Props.box(_decor, Vector3(20, 0.2, 18), Vector3(0, FLOOR_Y - 0.1, -1), Props.surface(&"soil", Color(0.27, 0.2, 0.14), Color(0.17, 0.17, 0.1), 0.9, 0.5, 1.8))
+	_floor_around_hatch(Vector3(20, 0.2, 18), Vector3(0, FLOOR_Y - 0.1, -1), Props.surface(&"soil", Color(0.27, 0.2, 0.14), Color(0.17, 0.17, 0.1), 0.9, 0.5, 1.8))
 	for i: int in 7:  # un chemin de dalles moussues
 		Props.box(_decor, Vector3(1.0, 0.05, 0.8), Vector3(0.12 * sin(i * 2.3), FLOOR_Y + 0.03, -5.6 + 0.9 * i), Props.speckle(Color(0.45, 0.47, 0.4), Color(0.3, 0.42, 0.24), 2.0, 14.0))
-	_sunny_garden()
+	_floor_around_hatch(Vector3(60, 0.2, 60), Vector3(0, FLOOR_Y - 0.14, -8.0), Props.surface(&"soil", Color(0.17, 0.19, 0.1), Color(0.1, 0.13, 0.07), 0.6, 0.4, 1.4))
+	Jungle.build(_decor, _swaying)
 	_glass_house()
 	_planters()
 	_giant_leaves()
 	_hanging_pots()
 	_garden_things()
-	_cold_door()
+	_floor_hatch()
 	Props.light(_decor, Vector3(-3.4, 2.4, -4.4), Color(1.0, 0.92, 0.6), 2.2, 7.0)
 	Props.light(_decor, Vector3(3.6, 2.2, -4.2), Color(1.0, 0.84, 0.55), 2.6, 6.5)
 	_dust()
-
-
-## Derrière les vitres, enfin du dehors : un pré, des collines, des arbres, et le soleil (il est
-## dans le ciel, voir sky.gdshader).
-func _sunny_garden() -> void:
-	Props.box(_decor, Vector3(70, 0.2, 44), Vector3(0, FLOOR_Y - 0.14, -28.5), Props.surface(&"grass", Color(0.5, 0.58, 0.24), Color(0.62, 0.6, 0.3), 0.5, 0.45, 1.4))
-	for hill: Array in [[-15.0, -27.0, 9.0], [4.0, -33.0, 12.0], [20.0, -27.0, 9.0]]:
-		Props.ball(_decor, hill[2], Vector3(hill[0], FLOOR_Y - 2.4, hill[1]), Props.speckle(Color(0.46, 0.6, 0.3), Color(0.58, 0.66, 0.36), 0.25, 3.0), Vector3(1.4, 0.45, 0.6))
-	_round_tree(Vector3(-5.2, FLOOR_Y, -12.0), 4.6)
-	_round_tree(Vector3(8.6, FLOOR_Y, -13.5), 4.8)
-	_round_tree(Vector3(-11.5, FLOOR_Y, -14.0), 5.2)
-	for spot: Vector3 in [Vector3(-2.4, 0.7, -9.6), Vector3(1.6, 0.6, -9.2), Vector3(5.4, 0.8, -9.8), Vector3(-7.6, 0.8, -9.4)]:
-		_bush(Vector3(spot.x, FLOOR_Y, spot.z), spot.y, spot.x > 0.0)
 
 
 ## Une vitre : presque rien, et un reflet. Elle laisse passer le soleil.
@@ -1194,15 +1220,6 @@ func _glass_house() -> void:
 			var bar: MeshInstance3D = Props.box(frame, Vector3(8.4, 0.12, 0.12), Vector3(side * 3.8, 3.7, WALL_Z + 0.2 + 1.5 * i), iron)
 			bar.rotation.z = -side * 0.3
 	Props.box(frame, Vector3(0.16, 0.16, 8), Vector3(0, 4.9, -3.0), iron)
-	# De grandes ombres de feuilles, de l'autre côté des vitres. L'une d'elles a des doigts.
-	var shade: Material = Props.plain(Color(0.2, 0.36, 0.15))
-	for i: int in 9:  # en bas : elles ne cachent pas le soleil
-		var leaf: MeshInstance3D = Props.ball(_decor, 0.7, Vector3(-6.4 + 1.55 * i, -0.5 + 0.35 * (i % 3), WALL_Z - 0.05), shade, Vector3(0.45, 1.6, 0.05))
-		leaf.rotation.z = 0.5 * sin(i * 2.1)
-	for i: int in 5:
-		var finger: MeshInstance3D = Props.ball(_decor, 0.3, Vector3(4.28 + 0.13 * i, 1.75 + 0.1 * (2 - absi(i - 2)), WALL_Z - 0.04), shade, Vector3(0.16, 0.9, 0.05))
-		finger.rotation.z = 0.24 * (2 - i)
-	Props.ball(_decor, 0.24, Vector3(4.54, 1.4, WALL_Z - 0.04), shade, Vector3(1.1, 1.0, 0.05))
 
 
 ## Deux longues tables de semis pleines de pots.

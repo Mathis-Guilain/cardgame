@@ -30,7 +30,7 @@ extends RefCounted
 signal stage_changed(stage: int)
 signal money_changed(money: int)
 
-enum Stage { COMBAT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR, UPGRADE, CARD_CREATION, SHORTCUT_OFFER, ALLY, BOSS_CHOICE, BETRAYAL, FAREWELL, PROJECTION, SACRIFICE, ARRIVAL, CHILD, ENDING }
+enum Stage { COMBAT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR, UPGRADE, CARD_CREATION, SHORTCUT_OFFER, ALLY, BOSS_CHOICE, BETRAYAL, FAREWELL, PROJECTION, SACRIFICE, ARRIVAL, CHILD, ENDING, COMPANION }
 ## Améliorations au maximum par carte, ATK et PV ensemble (Mathis, 10e partie).
 const MAX_UPGRADES: int = 4
 
@@ -350,13 +350,34 @@ func begin_zone() -> bool:
 	if zone.arrival_dialogue != null and stage == Stage.COMBAT and encounter_index == 0:
 		_set_stage(Stage.ARRIVAL)
 		return true
-	if zone.traitor_card == null or zone.traitor_plan == null or stage != Stage.COMBAT or encounter_index > 0:
+	if stage != Stage.COMBAT or encounter_index > 0:
 		return false
+	if zone.traitor_card == null or zone.traitor_plan == null:
+		return _begin_companion_scene()
 	var kept: Array[CardData] = deck.filter(func(card: CardData) -> bool: return card.id != zone.traitor_card.id)
 	if kept.size() == deck.size():
-		return false
+		return _begin_companion_scene()
 	deck = kept
 	_set_stage(Stage.BETRAYAL)
+	return true
+
+
+## Une carte du deck a quelque chose à dire en entrant dans la zone (le Sergent Boulon).
+func _begin_companion_scene() -> bool:
+	if zone.companion_card == null or zone.companion_dialogue == null:
+		return false
+	for card: CardData in deck:
+		if card.id == zone.companion_card.id:
+			_set_stage(Stage.COMPANION)
+			return true
+	return false
+
+
+## La petite scène est finie : place au combat 1.
+func end_companion_scene() -> bool:
+	if stage != Stage.COMPANION:
+		return false
+	_set_stage(Stage.COMBAT)
 	return true
 
 
@@ -374,6 +395,7 @@ func end_betrayal() -> bool:
 	if stage != Stage.FAREWELL:
 		return false
 	_set_stage(Stage.COMBAT)
+	_begin_companion_scene()
 	return true
 
 
@@ -402,6 +424,14 @@ func welcome_ally() -> bool:
 	else:
 		_open_event_choice()
 	return true
+
+
+## Il n'y a personne à libérer ici : on passe directement à la suite.
+func skip_ally() -> void:
+	if is_boss_fight():
+		_set_stage(Stage.COMBAT)
+	else:
+		_open_event_choice()
 
 
 ## Garde un des ennemis de la zone après le mini-boss.
@@ -587,7 +617,7 @@ func _remove_from_deck(index: int) -> void:
 
 ## Nombre de combats normaux gagnés (= lumières allumées).
 func combats_won() -> int:
-	if stage == Stage.ARRIVAL or stage == Stage.BETRAYAL or stage == Stage.FAREWELL or stage == Stage.COMBAT or stage == Stage.CARD_CREATION or stage == Stage.SHORTCUT_OFFER or on_shortcut:
+	if stage == Stage.ARRIVAL or stage == Stage.COMPANION or stage == Stage.BETRAYAL or stage == Stage.FAREWELL or stage == Stage.COMBAT or stage == Stage.CARD_CREATION or stage == Stage.SHORTCUT_OFFER or on_shortcut:
 		return encounter_index
 	return mini(encounter_index + 1, zone.encounters.size())
 

@@ -39,6 +39,7 @@
 [ext_resource type="Texture2D" path="res://art/memories/memory_4.jpg" id="memory_4"]
 [ext_resource type="Texture2D" path="res://art/memories/memory_5.jpg" id="memory_5"]
 [ext_resource type="Resource" path="res://data/zones/zone_7.tres" id="9_next"]
+[ext_resource type="Resource" path="res://data/dialogues/sergeant_memories.tres" id="companion_scene"]
 
 [resource]
 script = ExtResource("1_zone")
@@ -70,4 +71,6 @@ intro_text = "Derrière le miroir, quelqu'un t'a gardé une place assise.
 
 La salle est vide. Le film a déjà commencé.
 On dirait qu'il t'attendait pour la suite."
+companion_card = ExtResource("sergeant_bolt")
+companion_dialogue = ExtResource("companion_scene")
 next_zone = ExtResource("9_next")

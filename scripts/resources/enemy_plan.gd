@@ -62,6 +62,10 @@ extends Resource
 ## détruite, ou après ce nombre de tours de suite sans qu'elle perde de PV. 0 = combat normal.
 @export_range(0, 9) var mercy_turns: int = 0
 
+## Le combat se joue sur ce seul couloir (la carte de l'enfant) : on ne peut pas attaquer
+## l'adversaire à côté. -1 = les 4 couloirs.
+@export_range(-1, 3) var only_lane: int = -1
+
 @export var placements: Array[EnemyPlacement] = []
 
 

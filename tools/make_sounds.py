@@ -273,7 +273,6 @@ def voices():
         "egg": person(215, 0.14, ["ou", "o", "eu", "ou"], throat=1.2, mumble=1000, bend=1.0),
         "chicken_and_egg": person(118, 0.17, ["o", "eu", "a"], throat=0.95, growl=0.15, breath=0.2, mumble=1100) + [syllable(215, 0.14, "ou", throat=1.2, mumble=1000)],
         "snowman": person(56, 0.42, ["ou", "o", "ou", "eu"], throat=0.8, growl=0.35, breath=0.45, mumble=650, bend=-0.6),
-        "popsicle": person(210, 0.1, ["i", "e", "i", "a"], throat=1.15, breath=0.12, mumble=1700, bend=1.6),
         "tin_soldier": person(98, 0.13, ["a", "o", "a", "e"], throat=0.9, growl=0.3, mumble=1400, bend=-1.4),
         "spinning_top": person(205, 0.075, ["i", "e", "ou", "i"], throat=1.15, mumble=1700, bend=2.2),
         "toy_box": person(98, 0.13, ["a", "o"], throat=0.9, growl=0.3, mumble=1400, bend=-1.4) + person(205, 0.075, ["i", "ou"], throat=1.15, mumble=1700, bend=2.2),

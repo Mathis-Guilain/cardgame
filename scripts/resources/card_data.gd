@@ -32,6 +32,15 @@ extends Resource
 ## L'hermine ne part jamais : elle, elle commente le départ des autres.
 @export var farewell_lines: Array[String] = []
 
+## Ce qu'elle dit pendant un combat, de temps en temps : quand on la pose, quand elle est
+## touchée, quand elle meurt, quand on la repose après une mort, et quand on la pose face à un
+## boss. Vide = elle se tait.
+@export var placed_lines: Array[String] = []
+@export var hurt_lines: Array[String] = []
+@export var death_lines: Array[String] = []
+@export var return_lines: Array[String] = []
+@export var boss_lines: Array[String] = []
+
 ## L'instrument que la carte ajoute à la musique quand elle est en jeu (voir Music).
 ## Vide = choisi d'après son nom.
 @export var instrument: StringName = &""

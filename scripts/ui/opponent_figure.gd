@@ -175,8 +175,9 @@ func arrive(new_look: StringName, waiting: bool = false) -> void:
 		_build_person(&"neighbor")
 		_finish(&"neighbor", _body)
 		var cat := Node3D.new()
-		cat.scale = Vector3.ONE * 0.42
-		cat.position = Vector3(0.7, 0.98, 0.0)
+		cat.scale = Vector3.ONE * 0.5  # perché sur son épaule
+		cat.position = Vector3(0.55, 1.13, -0.02)
+		cat.rotation = Vector3(0, -0.25, -0.06)
 		_body.add_child(cat)
 		_build_cat(cat)
 		_finish(&"cat", cat)
@@ -198,8 +199,9 @@ func arrive(new_look: StringName, waiting: bool = false) -> void:
 		_build_hedgehog(_body)
 		_finish(&"hedgehog", _body)
 		var bird := Node3D.new()
-		bird.scale = Vector3.ONE * 0.45
-		bird.position = Vector3(0.95, 0.75, 0.1)
+		bird.scale = Vector3.ONE * 0.52  # posé sur la table, contre lui
+		bird.position = Vector3(0.92, 0.02, 0.42)
+		bird.rotation = Vector3(0, -0.3, 0.05)
 		_body.add_child(bird)
 		_build_bird(bird)
 		_finish(&"bird", bird)
@@ -222,8 +224,8 @@ func arrive(new_look: StringName, waiting: bool = false) -> void:
 		_build_chicken(_body)
 		_finish(&"frozen_chicken", _body)
 		var egg := Node3D.new()
-		egg.scale = Vector3.ONE * 0.4
-		egg.position = Vector3(0.98, 0.1, 0.45)
+		egg.scale = Vector3.ONE * 0.36  # il le couve
+		egg.position = Vector3(0, 0.04, 0.86)
 		_body.add_child(egg)
 		var jaw: Node3D = _jaw
 		_build_egg(egg)
@@ -242,8 +244,8 @@ func arrive(new_look: StringName, waiting: bool = false) -> void:
 		_build_person(&"tin_soldier")
 		_finish(&"tin_soldier", _body)
 		var top := Node3D.new()
-		top.scale = Vector3.ONE * 0.5
-		top.position = Vector3(1.02, 0.02, 0.4)
+		top.scale = Vector3.ONE * 0.62  # sous sa main libre
+		top.position = Vector3(-1.08, 0.02, 0.5)
 		_body.add_child(top)
 		var chin: Node3D = _jaw
 		_build_top(top)
@@ -262,11 +264,17 @@ func arrive(new_look: StringName, waiting: bool = false) -> void:
 		_build_lantern()
 		_finish(&"magic_lantern", _body)
 	elif look == &"horse_and_book":
-		_build_horse(_body)
-		_finish(&"rocking_horse", _body)
+		var horse := Node3D.new()
+		horse.scale = Vector3.ONE * 0.9
+		horse.position = Vector3(-0.5, 0.0, -0.1)
+		horse.rotation.y = 0.16
+		_body.add_child(horse)
+		_build_horse(horse)
+		_finish(&"rocking_horse", horse)
 		var book := Node3D.new()
-		book.scale = Vector3.ONE * 0.48
-		book.position = Vector3(1.12, 0.02, 0.35)
+		book.scale = Vector3.ONE * 0.62
+		book.position = Vector3(0.82, 0.0, 0.22)
+		book.rotation.y = -0.2
 		_body.add_child(book)
 		var muzzle: Node3D = _jaw
 		_build_book(book)
@@ -1259,45 +1267,85 @@ func _build_plant() -> void:
 
 # --- Les oubliés de la chambre froide -------------------------------------------------
 
-## Plumé, givré, l'étiquette de la promotion encore sur l'aile.
+## Un poulet de rayon surgelés : ficelé, des manchettes en papier, une écharpe. Il a très froid.
 func _build_chicken(parent: Node3D) -> void:
 	_stuff = Stuff.SKIN
-	var skin := Color(0.95, 0.8, 0.67)
-	var dark: Color = skin.darkened(0.14)
+	var skin := Color(0.9, 0.73, 0.62)
+	var cold := Color(0.62, 0.62, 0.72)
 	var snow := Color(0.94, 0.98, 1.0)
-	var head := Vector3(0, 1.36, 0.14)
-	_lathe(parent, Vector3(0, 0, -0.05), [Vector2(0.5, -0.5), Vector2(0.68, 0.05), Vector2(0.7, 0.35), Vector2(0.52, 0.7), Vector2(0.27, 0.95), Vector2(0.2, 1.2)], 0.85, skin)
-	_ball(parent, head, Vector3(0.33, 0.35, 0.32), skin)
-	for i: int in 14:  # la chair de poule
-		var angle: float = i * 2.4
-		_ball(parent, Vector3(0.42 * sin(angle), 0.18 + 0.045 * i, 0.4 + 0.1 * cos(angle) - 0.012 * i), Vector3.ONE * 0.022, dark)
-	for i: int in 3:  # la crête, molle
-		_ball(parent, head + Vector3(0.05 * i, 0.38 - 0.05 * i, 0.1 - 0.12 * i), Vector3(0.05, 0.12, 0.09), Color(0.78, 0.25, 0.24))
-	_eyes(parent, head + Vector3(0, 0.08, 0.24), 0.14, 0.105, Color(0.55, 0.4, 0.2), skin, 0.75)
-	var beak := Color(0.95, 0.65, 0.23)
+	var ice := Color(0.7, 0.9, 1.0)
+	var red := Color(0.72, 0.2, 0.19)
+	var paper := Color(0.95, 0.92, 0.84)
+	var head := Vector3(0, 1.42, 0.12)
+	_lathe(parent, Vector3(0, 0, -0.08), [Vector2(0.44, -0.4), Vector2(0.7, 0.05), Vector2(0.74, 0.32), Vector2(0.66, 0.6), Vector2(0.48, 0.84), Vector2(0.29, 1.02), Vector2(0.2, 1.3)], 0.88, skin)
+	_ball(parent, head, Vector3(0.35, 0.36, 0.32), skin)
+	_ball(parent, head + Vector3(0, -0.1, 0.08), Vector3(0.31, 0.21, 0.25), skin)
+	for side: float in [-1.0, 1.0]:
+		_tint(head + Vector3(side * 0.19, -0.04, 0.2), Vector3(0.09, 0.07, 0.1), Color(0.78, 0.45, 0.45))
+		_tint(Vector3(side * 0.42, 0.24, 0.45), Vector3(0.2, 0.2, 0.2), skin.lerp(cold, 0.6))
+		# Les ailes, plaquées contre lui, la pointe bleue de froid.
+		_taper(parent, Vector3(side * 0.52, 0.74, 0.02), Vector3(side * 0.86, 0.46, 0.14), 0.13, 0.12, skin)
+		_taper(parent, Vector3(side * 0.86, 0.46, 0.14), Vector3(side * 0.6, 0.4, 0.5), 0.12, 0.08, skin)
+		for i: int in 3:
+			_taper(parent, Vector3(side * 0.62, 0.4, 0.48), Vector3(side * (0.36 + 0.05 * i), 0.47 - 0.09 * i, 0.58), 0.06, 0.028, skin.lerp(cold, 0.4))
+		# Les pilons, posés devant lui.
+		var knee := Vector3(side * 0.5, 0.17, 0.38)
+		var bone := Vector3(side * 0.66, 0.13, 0.92)
+		_ball(parent, knee, Vector3(0.25, 0.2, 0.28), skin)
+		_taper(parent, knee, bone, 0.21, 0.07, skin)
+		_stuff = Stuff.SHELL
+		_taper(parent, bone, bone + Vector3(side * 0.03, 0, 0.12), 0.05, 0.045, paper)
+		for x: float in [-0.035, 0.035]:
+			_ball(parent, bone + Vector3(side * 0.035 + x, 0.01, 0.14), Vector3.ONE * 0.05, paper)
+		_stuff = Stuff.NONE
+		for i: int in 11:  # la manchette en papier
+			var angle: float = TAU * i / 11.0
+			var out := Vector3(cos(angle), sin(angle), 0)
+			_taper(parent, bone + out * 0.065 + Vector3(0, 0, -0.03), bone + out * 0.15 + Vector3(0, 0, 0.07), 0.03, 0.022, paper if i % 2 == 0 else paper.darkened(0.12))
+		_stuff = Stuff.SKIN
+	for i: int in 5:  # la crête, toute molle
+		_ball(parent, head + Vector3(0.012 * i * i, 0.39 - 0.012 * i * i, 0.17 - 0.09 * i), Vector3(0.04, 0.1 + 0.03 * (i % 2), 0.055), red)
+	_eyes(parent, head + Vector3(0, 0.07, 0.23), 0.155, 0.15, Color(0.3, 0.5, 0.66), skin, 0.3)
+	var beak := Color(0.93, 0.6, 0.2)
 	_stuff = Stuff.SHELL
-	_cone(parent, head + Vector3(0, -0.07, 0.42), 0.1, 0.26, beak).rotation.x = PI / 2.0
+	_taper(parent, head + Vector3(0, -0.07, 0.25), head + Vector3(0, -0.13, 0.54), 0.12, 0.022, beak)
 	var jaw := Node3D.new()
 	parent.add_child(jaw)
 	_jaw = jaw
-	_cone(jaw, head + Vector3(0, -0.14, 0.38), 0.07, 0.18, beak.darkened(0.2)).rotation.x = PI / 2.0
+	_taper(jaw, head + Vector3(0, -0.16, 0.22), head + Vector3(0, -0.2, 0.44), 0.09, 0.02, beak.darkened(0.22))
 	_stuff = Stuff.SKIN
-	for x: float in [-0.04, 0.04]:
-		_ball(jaw, head + Vector3(x, -0.25, 0.32), Vector3(0.04, 0.09, 0.04), Color(0.78, 0.25, 0.24))
-	for side: float in [-1.0, 1.0]:  # les ailes, coudes sur la table
-		_limb(parent, Vector3(side * 0.6, 0.55, 0.1), Vector3(side * 0.82, 0.16, 0.4), 0.12, skin)
-		_ball(parent, Vector3(side * 0.82, 0.16, 0.4), Vector3.ONE * 0.13, skin)
-		_limb(parent, Vector3(side * 0.82, 0.16, 0.4), Vector3(side * 0.4, 0.12, 0.72), 0.085, skin)
-		_ball(parent, Vector3(side * 0.36, 0.11, 0.74), Vector3(0.14, 0.08, 0.1), dark)
+	for x: float in [-0.045, 0.045]:
+		_ball(jaw, head + Vector3(x, -0.26, 0.27), Vector3(0.042, 0.085, 0.04), red)
+	# L'écharpe : trois tours, et un pan qui pend.
+	_stuff = Stuff.CLOTH
+	var wool := Color(0.2, 0.36, 0.42)
+	for i: int in 3:
+		var coil: MeshInstance3D = _ring(parent, Vector3(0, 0.98 + 0.07 * i, -0.04), 0.2 - 0.02 * i, 0.4 - 0.03 * i, wool if i % 2 == 0 else Color(0.78, 0.7, 0.52))
+		coil.rotation = Vector3(0.12, 0, 0.07 * (i - 1))
+	for i: int in 5:
+		_ball(parent, Vector3(-0.2 - 0.012 * i, 0.97 - 0.085 * i, 0.36 + 0.045 * i), Vector3(0.085, 0.055, 0.04), wool if i % 2 == 0 else Color(0.78, 0.7, 0.52))
+	_stuff = Stuff.NONE
+	for i: int in 3:  # la ficelle du boucher
+		var twine: MeshInstance3D = _ring(parent, Vector3(0, 0.12 + 0.17 * i, -0.08), 0.715 + [0.0, 0.03, 0.0][i], 0.739 + [0.0, 0.03, 0.0][i], Color(0.86, 0.78, 0.6))
+		twine.scale.z = 0.885
+	# La neige du congélateur, et des stalactites.
 	_stuff = Stuff.SNOW
-	_ball(parent, head + Vector3(0, 0.27, -0.03), Vector3(0.26, 0.12, 0.24), snow)
-	for i: int in 5:  # des stalactites sous le menton et les coudes
-		_cone(parent, Vector3(-0.68 + 0.34 * i, 0.5 - 0.08 * (i % 2), 0.42 - 0.1 * absi(i - 2)), 0.028, 0.17, Color(0.7, 0.9, 1.0)).rotation.x = PI
-	var tag: MeshInstance3D = _box(parent, Vector3(-0.66, 0.68, 0.36), Vector3(0.36, 0.24, 0.02), Color(1.0, 0.87, 0.3))
-	tag.rotation = Vector3(-0.1, 0.15, 0.25)
+	_ball(parent, head + Vector3(-0.08, 0.32, -0.06), Vector3(0.24, 0.1, 0.22), snow)
+	for side: float in [-1.0, 1.0]:
+		_ball(parent, Vector3(side * 0.47, 0.86, -0.06), Vector3(0.2, 0.075, 0.22), snow)
+	_stuff = Stuff.NONE
+	for spot: Vector3 in [Vector3(-0.9, 0.31, 0.16), Vector3(-0.8, 0.29, 0.26), Vector3(0.9, 0.31, 0.16), Vector3(0.0, 1.21, 0.64)]:
+		_taper(parent, spot + Vector3(0, 0.06, 0), spot - Vector3(0, 0.1, 0), 0.026, 0.003, ice)
+	# L'étiquette du rayon, pendue à l'aile.
+	_limb(parent, Vector3(0.84, 0.46, 0.27), Vector3(0.9, 0.36, 0.4), 0.008, Color(0.86, 0.78, 0.6))
+	var tag := Node3D.new()
+	tag.position = Vector3(0.93, 0.24, 0.42)
+	tag.rotation = Vector3(-0.15, 0.3, -0.3)
+	parent.add_child(tag)
+	_box(tag, Vector3.ZERO, Vector3(0.24, 0.3, 0.015), Color(0.98, 0.82, 0.3))
+	_flat(_box(tag, Vector3(0, 0.05, 0.01), Vector3(0.17, 0.09, 0.008), red))
 	for i: int in 2:
-		var line: MeshInstance3D = _flat(_box(parent, Vector3(-0.65, 0.71 - 0.07 * i, 0.375), Vector3(0.24 - 0.07 * i, 0.03, 0.01), Color(0.8, 0.2, 0.17)))
-		line.rotation = tag.rotation
+		_flat(_box(tag, Vector3(-0.02 * i, -0.04 - 0.05 * i, 0.01), Vector3(0.16 - 0.04 * i, 0.016, 0.008), DARK))
 
 
 ## Digne, les pinces attachées par des élastiques, une serviette autour du cou.
@@ -1739,43 +1787,77 @@ func _build_horse(parent: Node3D) -> void:
 		_flat(_box(_jaw, head + Vector3(-0.09 + 0.06 * i, -0.665, 0.475), Vector3(0.052, 0.06, 0.02), CREAM))
 
 
-## Un livre d'images ouvert, debout : un œil par page, et un marque-page en guise de langue.
+## Un livre animé, ouvert : une forêt en papier se dresse au bas des pages, et il a un visage
+## imprimé qui ne l'était pas la dernière fois.
 func _build_book(parent: Node3D) -> void:
-	var cover := Color(0.2, 0.42, 0.56)
-	var paper := Color(0.98, 0.93, 0.8)
+	_stuff = Stuff.NONE
+	var cover := Color(0.4, 0.13, 0.12)
+	var gold := Color(0.82, 0.62, 0.26)
+	var paper := Color(0.95, 0.87, 0.7)
+	var ink := Color(0.2, 0.13, 0.12)
 	for side: float in [-1.0, 1.0]:
 		var leaf := Node3D.new()
-		leaf.position = Vector3(0, 1.14, 0)
-		leaf.rotation = Vector3(-0.12, -side * 0.34, 0)
+		leaf.position = Vector3(0, 1.12, -0.06)
+		leaf.rotation = Vector3(-0.1, -side * 0.26, 0)
 		parent.add_child(leaf)
-		_box(leaf, Vector3(side * 0.6, 0, -0.08), Vector3(1.24, 1.72, 0.08), cover)
-		for i: int in 3:  # les pages
-			_box(leaf, Vector3(side * (0.56 - 0.015 * i), 0, -0.02 + 0.03 * i), Vector3(1.12 - 0.03 * i, 1.6 - 0.03 * i, 0.03), paper.darkened(0.06 * (2 - i)))
-		var top: float = 0.072
-		if side < 0.0:  # une montagne et un soleil
-			for k: int in 3:
-				var hill: MeshInstance3D = _flat(_cone(leaf, Vector3(-0.85 + 0.27 * k, -0.42 + 0.05 * (k % 2), top), 0.2, 0.34 + 0.1 * (k % 2), Color(0.5, 0.72, 0.45).darkened(0.1 * k)))
-				hill.scale.z = 0.05
-			_flat(_ball(leaf, Vector3(-0.92, 0.6, top), Vector3(0.1, 0.1, 0.01), Color(0.97, 0.75, 0.3)))
-		else:  # une petite maison
-			_flat(_box(leaf, Vector3(0.62, -0.46, top), Vector3(0.34, 0.26, 0.012), Color(0.9, 0.56, 0.44)))
-			var gable: MeshInstance3D = _flat(_cone(leaf, Vector3(0.62, -0.24, top), 0.25, 0.2, Color(0.6, 0.24, 0.24)))
-			gable.scale.z = 0.05
-			_flat(_box(leaf, Vector3(0.62, -0.51, top + 0.008), Vector3(0.08, 0.16, 0.01), Color(0.4, 0.2, 0.18)))
-		for k: int in 2:
-			_flat(_box(leaf, Vector3(side * 0.56, -0.68 - 0.07 * k, top), Vector3(0.8 - 0.2 * k, 0.022, 0.008), Color(0.6, 0.5, 0.4)))
-		for k: int in 4:  # ses doigts tiennent la table
-			_ball(parent, Vector3(side * (0.62 + 0.11 * k), 0.08, 0.72), Vector3(0.05, 0.06, 0.12), cover.lightened(0.1))
-		_limb(parent, Vector3(side * 0.95, 0.5, 0.1), Vector3(side * 0.8, 0.1, 0.62), 0.06, cover)
-	_limb(parent, Vector3(0, 0.3, -0.1), Vector3(0, 2.0, -0.18), 0.09, cover.darkened(0.2))
-	_eyes(parent, Vector3(0, 1.45, 0.16), 0.36, 0.19, Color(0.6, 0.35, 0.2), paper, 0.1)
-	_animal_brows(parent, Vector3(0, 1.78, 0.2), 0.38, Color(0.25, 0.15, 0.12), 0.3)
+		_box(leaf, Vector3(side * 0.62, 0, -0.09), Vector3(1.26, 1.76, 0.07), cover)
+		for up: float in [-1.0, 1.0]:  # les coins dorés
+			_box(leaf, Vector3(side * 1.17, up * 0.8, -0.085), Vector3(0.2, 0.2, 0.1), gold)
+		# Les pages, bombées près de la reliure.
+		for layer: int in 3:
+			var rings: Array[PackedVector3Array] = []
+			for i: int in 15:
+				var t: float = i / 14.0
+				var x: float = side * (0.015 + (1.15 - 0.03 * layer) * t)
+				var bulge: float = 0.13 * sin(PI * pow(t, 0.55)) * (1.0 - 0.45 * t) + 0.035 * layer - 0.02
+				rings.append(Props.loop(Vector3.ZERO, Vector2(0.8 - 0.015 * layer, 0.016), 7.0))
+				for k: int in rings[i].size():
+					var flat_point: Vector3 = rings[i][k]
+					rings[i][k] = Vector3(x, flat_point.x, bulge + flat_point.y)
+			Props.loft(leaf, rings, _paint(paper.darkened(0.12 * (2 - layer))))
+		for k: int in 5:  # des lignes de texte, trop serrées pour être lues
+			_flat(_box(leaf, Vector3(side * (0.66 - 0.03 * (k % 2)), 0.68 - 0.055 * k, 0.125 - 0.012 * k), Vector3(0.72 - 0.12 * (k % 3), 0.014, 0.02), ink.lightened(0.25)))
+		# Ses mains : des lanières de cuir qui agrippent la table.
+		_taper(parent, Vector3(side * 0.98, 0.42, 0.18), Vector3(side * 0.94, 0.13, 0.62), 0.07, 0.055, cover)
+		_ball(parent, Vector3(side * 0.94, 0.12, 0.64), Vector3(0.11, 0.06, 0.09), cover.lightened(0.05))
+		for k: int in 4:
+			var knuckle := Vector3(side * (0.86 + 0.055 * k), 0.13, 0.7)
+			_taper(parent, knuckle, knuckle + Vector3(side * 0.008 * (k - 1), -0.07, 0.11 + 0.02 * float(k in [1, 2])), 0.03, 0.018, cover.lightened(0.05))
+	_limb(parent, Vector3(0, 0.24, -0.16), Vector3(0, 2.0, -0.3), 0.085, cover.darkened(0.2))
+	# La forêt en papier découpé, sur trois rangs de plus en plus clairs.
+	for row: int in 3:
+		var green: Color = [Color(0.12, 0.2, 0.2), Color(0.2, 0.32, 0.25), Color(0.36, 0.46, 0.28)][row]
+		for i: int in 7 - row:
+			var x: float = -0.9 + 0.3 * i + 0.15 * row
+			if absf(x) < [0.2, 0.2, 0.35][row]:
+				continue  # la clairière
+			var tall: float = 0.62 - 0.13 * row + 0.08 * sin(i * 2.3 + row)
+			var z: float = 0.2 + 0.11 * row
+			for k: int in 2:
+				_cone(parent, Vector3(x, 0.33 + tall * (0.42 + 0.3 * k), z), 0.19 - 0.05 * k, tall * 0.62, green.lightened(0.05 * k)).scale.z = 0.05
+	for i: int in 2:  # deux silhouettes dans la clairière : une grande avec un chapeau, une petite
+		var tall: float = 0.3 - 0.13 * i
+		var x: float = -0.07 + 0.17 * i
+		_flat(_box(parent, Vector3(x, 0.36 + tall * 0.4, 0.44), Vector3(0.09 - 0.03 * i, tall * 0.8, 0.012), ink))
+		_flat(_ball(parent, Vector3(x, 0.36 + tall * 0.95, 0.44), Vector3(0.042, 0.046, 0.01) * (1.0 - 0.2 * i), ink))
+	_flat(_box(parent, Vector3(-0.07, 0.36 + 0.33, 0.44), Vector3(0.15, 0.014, 0.012), ink))
+	_flat(_box(parent, Vector3(-0.07, 0.36 + 0.37, 0.44), Vector3(0.085, 0.08, 0.012), ink))
+	_box(parent, Vector3(0, 0.34, 0.36), Vector3(1.9, 0.05, 0.34), Color(0.3, 0.34, 0.2))
+	# Le visage : des yeux ronds dans deux trous de la page.
+	for side: float in [-1.0, 1.0]:
+		var at := Vector3(side * 0.33, 1.42, 0.17)
+		_flat(_ball(parent, at + Vector3(0, 0, -0.035), Vector3(0.175, 0.185, 0.045), ink))
+		_eye(parent, at, side, 0.135, Color(0.62, 0.3, 0.14), paper.darkened(0.15), 0.15)
+		var brow: MeshInstance3D = _box(parent, at + Vector3(side * 0.02, 0.25, 0.05), Vector3(0.3, 0.05, 0.025), ink)
+		brow.rotation = Vector3(0, -side * 0.2, -side * 0.24)
+	_cone(parent, Vector3(0, 1.28, 0.14), 0.075, 0.2, paper.darkened(0.2)).scale.z = 0.7  # un nez plié
 	_jaw = Node3D.new()
 	parent.add_child(_jaw)
-	for i: int in 9:
-		var t: float = (i - 4) / 4.0
-		_flat(_ball(_jaw, Vector3(t * 0.4, 0.98 + 0.12 * t * t, 0.12 + 0.13 * absf(t)), Vector3(0.06, 0.035, 0.03), Color(0.45, 0.12, 0.14)))
-	_box(_jaw, Vector3(0.04, 0.74, 0.16), Vector3(0.17, 0.46, 0.02), Color(0.82, 0.22, 0.24)).rotation.z = 0.08
+	_flat(_ball(_jaw, Vector3(0, 1.08, 0.13), Vector3(0.24, 0.085, 0.07), ink))
+	for i: int in 6:  # des dents de papier
+		_flat(_box(_jaw, Vector3(-0.15 + 0.06 * i, 1.12 - 0.012 * absf(i - 2.5), 0.2), Vector3(0.045, 0.045, 0.008), paper))
+	var ribbon: MeshInstance3D = _box(_jaw, Vector3(0.06, 0.95, 0.24), Vector3(0.075, 0.28, 0.012), Color(0.78, 0.2, 0.2))
+	ribbon.rotation = Vector3(-0.2, 0, 0.08)
 
 
 ## Une lanterne magique : une boîte en laiton, une cheminée, et une lentille en guise de nez.
@@ -1866,62 +1948,153 @@ func _build_turntable() -> void:
 	_box(_body, Vector3(-0.53, 0.93, 0.44), Vector3(0.12, 0.09, 0.2), Color(0.85, 0.83, 0.86))
 
 
-## Passe tout le personnage dans la lumière d'un vieux film.
-## Une carte de papier, posée n'importe comment. `kind` choisit sa couleur.
-func _loose_card(at: Vector3, turn: Vector3, kind: int) -> MeshInstance3D:
-	var paper: Color = [Color(0.93, 0.88, 0.76), Color(0.47, 0.13, 0.18), Color(0.8, 0.77, 0.7), Color(0.86, 0.79, 0.64)][kind % 4]
-	var card: MeshInstance3D = _box(_body, at, Vector3(0.36, 0.52, 0.018), paper)
+## Une carte du jeu, avec son cadre et une tache d'encre à la place du dessin.
+func _loose_card(at: Vector3, turn: Vector3, kind: int, big: float = 1.0) -> Node3D:
+	var card := Node3D.new()
+	card.position = at
 	card.rotation = turn
+	card.scale = Vector3.ONE * big
+	_body.add_child(card)
+	var back: bool = kind % 4 == 1
+	var paper: Color = [Color(0.88, 0.8, 0.63), Color(0.4, 0.1, 0.13), Color(0.76, 0.7, 0.57), Color(0.82, 0.73, 0.54)][kind % 4]
+	_box(card, Vector3.ZERO, Vector3(0.36, 0.52, 0.016), paper)
+	if back:
+		_flat(_box(card, Vector3(0, 0, 0.009), Vector3(0.28, 0.44, 0.004), Color(0.55, 0.2, 0.2)))
+		_flat(_box(card, Vector3(0, 0, 0.012), Vector3(0.13, 0.13, 0.004), Color(0.85, 0.7, 0.4))).rotation.z = PI / 4.0
+	else:
+		_flat(_box(card, Vector3(0, 0.07, 0.009), Vector3(0.28, 0.24, 0.004), paper.darkened(0.3)))
+		_flat(_ball(card, Vector3(0.02 * (kind % 3 - 1), 0.06, 0.011), Vector3(0.07 + 0.015 * (kind % 3), 0.085, 0.003), DARK))
+		for i: int in 2:
+			_flat(_box(card, Vector3(0, -0.12 - 0.06 * i, 0.009), Vector3(0.24 - 0.08 * i, 0.016, 0.004), paper.darkened(0.45)))
 	return card
 
 
-## Ceux que tu as laissés (zone 7) : un tas de cartes qui se tient debout, avec des yeux entre.
+## Ceux que tu as laissés (zone 7) : une grande robe de cartes, une collerette de cartes, et une
+## carte vierge en guise de visage. D'autres yeux regardent entre les rangs.
 func _build_forgotten() -> void:
+	var shade := Color(0.13, 0.12, 0.17)
 	_stuff = Stuff.CLOTH
-	_ball(_body, Vector3(0, 0.6, -0.05), Vector3(0.5, 0.75, 0.38), DARK)
-	_ball(_body, Vector3(0, 1.45, -0.05), Vector3(0.32, 0.4, 0.3), DARK)
-	for i: int in 46:
-		var t: float = i / 45.0
-		var angle: float = i * 2.4
-		var wide: float = lerpf(0.72, 0.36, t) + 0.06 * sin(i * 1.7)
-		if cos(angle - PI / 2.0) > 0.6 and i % 3 == 0:
-			continue  # un trou pour voir les yeux
-		_loose_card(Vector3(cos(angle) * wide, 0.16 + 1.62 * t, sin(angle) * wide * 0.72), Vector3(-0.25 + 0.3 * sin(i * 1.3), PI / 2.0 - angle, 0.55 * sin(i * 2.1)), i)
-	var gaze: Array = [[Vector3(0, 1.62, 0.4), 0.13, 0.1, Color(0.3, 0.45, 0.6)], [Vector3(-0.3, 1.02, 0.55), 0.085, 0.06, Color(0.4, 0.55, 0.3)], [Vector3(0.34, 0.7, 0.62), 0.09, 0.065, Color(0.62, 0.4, 0.2)]]
-	for eyes: Array in gaze:
-		_ball(_body, eyes[0] + Vector3(0, 0, -0.06), Vector3(eyes[1] * 2.3, eyes[2] * 1.7, 0.07), DARK)
-		_stuff = Stuff.SKIN
-		_eyes(_body, eyes[0], eyes[1], eyes[2], eyes[3], Color(0.2, 0.16, 0.18), 0.25)
-		_stuff = Stuff.CLOTH
+	_lathe(_body, Vector3(0, 0, -0.08), [Vector2(0.74, -0.3), Vector2(0.7, 0.1), Vector2(0.58, 0.6), Vector2(0.44, 1.0), Vector2(0.2, 1.2), Vector2(0.14, 1.36)], 0.8, shade)
+	_ball(_body, Vector3(0, 1.5, -0.02), Vector3(0.3, 0.36, 0.29), shade)
+	_ball(_body, Vector3(0, 1.66, -0.12), Vector3(0.31, 0.27, 0.28), shade)  # la capuche
+	_taper(_body, Vector3(0, 1.84, -0.18), Vector3(0.06, 1.98, -0.34), 0.13, 0.03, shade)
+	for side: float in [-1.0, 1.0]:  # de longs bras de tissu
+		_taper(_body, Vector3(side * 0.42, 0.98, 0.0), Vector3(side * 0.82, 0.44, 0.28), 0.14, 0.1, shade)
+		_taper(_body, Vector3(side * 0.82, 0.44, 0.28), Vector3(side * 0.62, 0.13, 0.76), 0.1, 0.055, shade)
+		_ball(_body, Vector3(side * 0.61, 0.12, 0.79), Vector3(0.08, 0.05, 0.09), shade)
+		for i: int in 4:
+			var root := Vector3(side * (0.55 + 0.045 * i), 0.12, 0.84)
+			_taper(_body, root, root + Vector3(side * 0.02 * (i - 1.5), -0.06, 0.15), 0.024, 0.012, shade)
+	_stuff = Stuff.NONE
+	var kind: int = 0
+	for row: int in 6:  # les cartes se recouvrent comme les tuiles d'un toit
+		var t: float = row / 5.0
+		var amount: int = 11 - row
+		for i: int in amount:
+			var angle: float = lerpf(-0.35, PI + 0.35, (i + 0.5 * (row % 2)) / (amount - 0.5))
+			var wide: float = lerpf(0.8, 0.52, t)
+			var card: Node3D = _loose_card(Vector3(cos(angle) * wide, 0.12 + 0.185 * row, sin(angle) * wide * 0.8 - 0.06), Vector3.ZERO, kind * 3 + row, 0.86)
+			card.rotation = Vector3(-0.3 + 0.05 * sin(kind * 1.9), PI / 2.0 - angle, 0.06 * sin(kind * 2.7))
+			kind += 1
+	for i: int in 11:  # la collerette, en éventail derrière la tête
+		var angle: float = lerpf(-0.45, PI + 0.45, i / 10.0)
+		_loose_card(Vector3(cos(angle) * 0.56, 1.42 + sin(angle) * 0.52, -0.2 - 0.012 * (i % 2)), Vector3(-0.1, 0, angle - PI / 2.0), i + 1, 1.05)
+	# Son visage : une carte vierge, fendue, trop petite pour lui.
+	var face := Node3D.new()
+	face.position = Vector3(0, 1.5, 0.3)
+	face.rotation = Vector3(-0.04, 0, 0.05)
+	_body.add_child(face)
+	_box(face, Vector3.ZERO, Vector3(0.48, 0.66, 0.03), Color(0.93, 0.89, 0.79))
+	for edge: Array in [[Vector3(0, 0.3, 0.017), Vector3(0.42, 0.012, 0.004)], [Vector3(0, -0.3, 0.017), Vector3(0.42, 0.012, 0.004)], [Vector3(-0.21, 0, 0.017), Vector3(0.012, 0.6, 0.004)], [Vector3(0.21, 0, 0.017), Vector3(0.012, 0.6, 0.004)]]:
+		_flat(_box(face, edge[0], edge[1], Color(0.35, 0.28, 0.24)))
+	for i: int in 4:  # la fente
+		_flat(_box(face, Vector3(0.1 + 0.016 * (i % 2), 0.3 - 0.055 * i, 0.018), Vector3(0.008, 0.065, 0.004), DARK)).rotation.z = 0.5 if i % 2 == 0 else -0.4
+	for side: float in [-1.0, 1.0]:
+		var at := Vector3(side * 0.115, 0.06, 0.012)
+		_flat(_ball(face, at, Vector3(0.085, 0.1, 0.012), DARK))
+		_eye(face, at + Vector3(0, 0, -0.03), side, 0.066, Color(0.35, 0.5, 0.66), Color(0.8, 0.76, 0.66), 0.2)
+		for i: int in 3:  # l'encre a coulé
+			_flat(_box(face, at + Vector3(side * 0.02 * (i - 1), -0.12 - 0.02 * (i % 2), 0.008), Vector3(0.01, 0.09 - 0.02 * i, 0.004), DARK))
 	_jaw = Node3D.new()
-	_body.add_child(_jaw)
-	var lip: MeshInstance3D = _box(_jaw, Vector3(0, 1.36, 0.45), Vector3(0.34, 0.12, 0.02), Color(0.93, 0.88, 0.76))
-	lip.rotation.x = 0.3
+	face.add_child(_jaw)
+	for i: int in 7:  # une bouche dessinée à la main, qui descend
+		var k: float = (i - 3) / 3.0
+		_flat(_ball(_jaw, Vector3(0.1 * k, -0.17 - 0.03 * k * k, 0.02), Vector3(0.021, 0.013, 0.006), DARK))
+	# Entre les rangs, d'autres regards.
+	for spot: Array in [[Vector3(-0.3, 0.92, 0.5), Color(0.55, 0.62, 0.3)], [Vector3(0.34, 0.6, 0.62), Color(0.7, 0.4, 0.2)], [Vector3(-0.12, 0.4, 0.74), Color(0.45, 0.4, 0.66)]]:
+		_ball(_body, spot[0] + Vector3(0, 0, -0.05), Vector3(0.17, 0.085, 0.06), DARK)
+		for side: float in [-1.0, 1.0]:
+			_eye(_body, spot[0] + Vector3(side * 0.068, 0, -0.01), side, 0.045, spot[1], DARK, 0.3)
 
 
-## Ceux que tu as jetés (zone 7) : deux sacs poubelle qui n'ont pas oublié.
+## Ceux que tu as jetés (zone 7) : un gros sac poubelle déchiré, avec des cartes pour dents, et un
+## petit sac qui se cache contre lui.
 func _build_thrown_away() -> void:
 	_stuff = Stuff.LEATHER
-	var bag := Color(0.17, 0.2, 0.24)
-	for sack: Array in [[Vector3(-0.12, 0, 0), 1.0], [Vector3(0.98, 0, 0.3), 0.52]]:
+	var bag := Color(0.17, 0.2, 0.26)
+	var tie := Color(0.8, 0.2, 0.17)
+	for sack: Array in [[Vector3(-0.15, 0, -0.05), 1.0], [Vector3(0.94, 0, 0.32), 0.5]]:
 		var at: Vector3 = sack[0]
 		var k: float = sack[1]
-		_ball(_body, at + Vector3(0, 0.52, 0) * k, Vector3(0.82, 0.62, 0.6) * k, bag)
-		_ball(_body, at + Vector3(0.05, 0.92, 0) * k, Vector3(0.6, 0.46, 0.48) * k, bag.lightened(0.04))
-		for i: int in 7:  # les plis
-			var angle: float = PI * (0.08 + 0.84 * i / 6.0)
-			_ball(_body, at + Vector3(cos(angle) * 0.62, 0.3 + 0.07 * (i % 2), sin(angle) * 0.42) * k, Vector3(0.22, 0.24, 0.2) * k, bag.lightened(0.03 * (i % 3)))
-		_cone(_body, at + Vector3(0.05, 1.45, 0) * k, 0.2 * k, 0.34 * k, bag.lightened(0.08))
-		_ring(_body, at + Vector3(0.05, 1.36, 0) * k, 0.09 * k, 0.17 * k, Color(0.85, 0.32, 0.26))
-		_eyes(_body, at + Vector3(0.03, 0.95, 0.42) * k, 0.18 * k, 0.12 * k, Color(0.55, 0.62, 0.3), bag.lightened(0.1), 0.38)
-	for spot: Array in [[Vector3(-0.62, 1.12, 0.1), 0.6, 1], [Vector3(-0.42, 1.3, -0.05), 0.2, 0], [Vector3(0.52, 1.2, 0.08), -0.5, 2], [Vector3(-0.85, 0.12, 0.62), 1.2, 3], [Vector3(0.45, 0.1, 0.78), -1.0, 1]]:
-		_loose_card(spot[0], Vector3(-0.3 if spot[0].y > 0.5 else -1.45, 0.2, spot[1]), spot[2])
-	# Il parle avec une carte à moitié avalée.
-	_flat(_ball(_body, Vector3(-0.1, 0.62, 0.6), Vector3(0.2, 0.07, 0.04), DARK))
+		_lathe(_body, at, [Vector2(0.6 * k, -0.3 * k), Vector2(0.84 * k, 0.12 * k), Vector2(0.86 * k, 0.45 * k), Vector2(0.7 * k, 0.86 * k), Vector2(0.42 * k, 1.18 * k), Vector2(0.15 * k, 1.36 * k), Vector2(0.12 * k, 1.42 * k)], 0.78, bag)
+		for i: int in 9:  # les plis, du nœud vers le bas
+			var angle: float = TAU * i / 9.0 + 0.2
+			var out := Vector3(cos(angle), 0, sin(angle) * 0.78)
+			_taper(_body, at + (out * 0.14 + Vector3(0, 1.36, 0)) * k, at + (out * (0.68 + 0.05 * (i % 2)) + Vector3(0, 0.86, 0)) * k, 0.035 * k, 0.075 * k, bag.lightened(0.04))
+			_ball(_body, at + (out * 0.74 + Vector3(0, 0.2 + 0.16 * (i % 3), 0)) * k, Vector3(0.2, 0.19, 0.18) * k, bag.lightened(0.02 * (i % 3)))
+		for side: float in [-1.0, 1.0]:  # le nœud fait deux oreilles
+			_taper(_body, at + Vector3(side * 0.05, 1.42, 0) * k, at + Vector3(side * 0.3, 1.72, -0.04) * k, 0.07 * k, 0.12 * k, bag.lightened(0.06))
+			_ball(_body, at + Vector3(side * 0.33, 1.76, -0.04) * k, Vector3(0.13, 0.12, 0.06) * k, bag.lightened(0.06))
+	_stuff = Stuff.NONE
+	for sack: Array in [[Vector3(-0.15, 0, -0.05), 1.0], [Vector3(0.94, 0, 0.32), 0.5]]:
+		var at: Vector3 = sack[0]
+		var k: float = sack[1]
+		_ring(_body, at + Vector3(0, 1.4, 0) * k, 0.1 * k, 0.18 * k, tie)
+		for side: float in [-1.0, 1.0]:  # les bouts du lien
+			_taper(_body, at + Vector3(side * 0.05, 1.38, 0.15) * k, at + Vector3(side * 0.17, 1.17, 0.36) * k, 0.028 * k, 0.018 * k, tie)
+	# Le gros : deux yeux dépareillés, et la déchirure qui lui sert de bouche.
+	for spot: Array in [[Vector3(-0.38, 0.98, 0.42), 0.155, -1.0], [Vector3(0.1, 1.0, 0.43), 0.125, 1.0]]:
+		_ball(_body, spot[0] + Vector3(0, 0, -0.05), Vector3(1.22, 1.22, 0.6) * float(spot[1]), DARK)
+		_eye(_body, spot[0], spot[2], spot[1], Color(0.78, 0.68, 0.2), bag.lightened(0.1), 0.25)
+		_taper(_body, spot[0] + Vector3(-0.2, 0.17 + 0.03 * spot[2], 0.03), spot[0] + Vector3(0.2, 0.17 - 0.03 * spot[2], 0.03), 0.045, 0.045, bag.lightened(0.09))
+	_flat(_ball(_body, Vector3(-0.15, 0.52, 0.58), Vector3(0.44, 0.17, 0.09), DARK))
+	_flat(_ball(_body, Vector3(-0.15, 0.52, 0.55), Vector3(0.48, 0.2, 0.09), bag.lightened(0.16)))
 	_jaw = Node3D.new()
 	_body.add_child(_jaw)
-	var tongue: MeshInstance3D = _box(_jaw, Vector3(-0.1, 0.5, 0.66), Vector3(0.24, 0.3, 0.016), Color(0.93, 0.88, 0.76))
-	tongue.rotation = Vector3(-0.35, 0, 0.1)
+	for i: int in 6:  # des coins de cartes en guise de dents
+		var x: float = -0.45 + 0.12 * i
+		var tooth: Color = [Color(0.9, 0.82, 0.66), Color(0.82, 0.73, 0.55), Color(0.55, 0.16, 0.17)][i % 3]
+		var bend: float = 0.05 * absf(i - 2.5) / 2.5
+		_box(_body, Vector3(x, 0.66 - bend, 0.655 - bend), Vector3(0.1, 0.13, 0.014), tooth).rotation = Vector3(0.1, 0, 0.16 * sin(i * 2.1))
+		_box(_jaw, Vector3(x + 0.05, 0.4 + bend, 0.67 - bend), Vector3(0.1, 0.12, 0.014), tooth.darkened(0.08)).rotation = Vector3(-0.1, 0, 0.18 * sin(i * 1.7))
+	# Un sparadrap, une arête de poisson, une boîte de conserve : ses affaires.
+	for turn: float in [0.7, -0.7]:
+		_flat(_box(_body, Vector3(0.42, 0.74, 0.47), Vector3(0.26, 0.075, 0.02), Color(0.85, 0.66, 0.5))).rotation = Vector3(-0.2, 0.55, turn)
+	var fish := Node3D.new()
+	fish.position = Vector3(-0.78, 0.96, 0.12)
+	fish.rotation = Vector3(0, 0.2, 0.75)
+	_body.add_child(fish)
+	var bone := Color(0.88, 0.85, 0.74)
+	_limb(fish, Vector3(-0.2, 0, 0), Vector3(0.25, 0, 0), 0.014, bone)
+	for i: int in 4:
+		_limb(fish, Vector3(-0.1 + 0.08 * i, 0.09 - 0.012 * i, 0), Vector3(-0.1 + 0.08 * i, -0.09 + 0.012 * i, 0), 0.011, bone)
+	_ball(fish, Vector3(-0.25, 0, 0), Vector3(0.085, 0.07, 0.03), bone)
+	_flat(_ball(fish, Vector3(-0.265, 0.018, 0.03), Vector3.ONE * 0.016, DARK))
+	var can: MeshInstance3D = _cylinder(_body, Vector3(-0.98, 0.12, 0.6), 0.12, 0.24, STEEL)
+	can.rotation = Vector3(0.0, 0.4, 0.0)
+	_cylinder(_body, Vector3(-0.98, 0.12, 0.6), 0.124, 0.15, Color(0.62, 0.22, 0.18))
+	_cylinder(_body, Vector3(-0.98, 0.27, 0.5), 0.115, 0.012, STEEL).rotation.x = 1.1
+	# Le petit : tout en yeux.
+	_ball(_body, Vector3(0.94, 0.46, 0.5), Vector3(0.25, 0.15, 0.06), DARK)
+	_eyes_small(Vector3(0.94, 0.46, 0.56))
+	for spot: Array in [[Vector3(-0.72, 1.28, -0.1), 0.6, 1], [Vector3(-0.46, 1.42, -0.2), 0.25, 0], [Vector3(0.36, 1.36, -0.12), -0.45, 2], [Vector3(-0.42, 0.03, 0.88), 0.5, 3], [Vector3(0.42, 0.03, 0.84), -0.4, 1]]:
+		var lies: bool = spot[0].y < 0.5
+		_loose_card(spot[0], Vector3(-1.5 if lies else -0.15, 0.0, spot[1]), spot[2])
+
+
+func _eyes_small(center: Vector3) -> void:
+	for side: float in [-1.0, 1.0]:
+		_eye(_body, center + Vector3(side * 0.1, 0, 0), side, 0.082, Color(0.45, 0.62, 0.7), Color(0.27, 0.3, 0.36), 0.0)
 
 
 func _project() -> void:
@@ -1979,7 +2152,7 @@ func _draw(who: StringName, root: Node3D) -> void:
 				continue
 			var wet: bool = before.roughness <= 0.2
 			paint.set_shader_parameter("painted_vertices", before.vertex_color_use_as_albedo)
-			paint.set_shader_parameter("pen", 0.8 if before.vertex_color_use_as_albedo else 0.0)
+			paint.set_shader_parameter("pen", 0.8 if before.vertex_color_use_as_albedo and not piece.has_meta(&"fused") else 0.0)
 			paint.set_shader_parameter("gloss", 1.0 if wet else (0.7 if before.metallic > 0.3 or before.roughness <= 0.45 else 0.0))
 			_make_glow(paint, Color.BLACK, 0.0)
 			if before.emission_enabled:
@@ -2046,7 +2219,56 @@ func _finish(figure: StringName, root: Node3D) -> void:
 			_place_sculpture(load(path) as ArrayMesh, part[1])
 	_hollows.clear()
 	_stuff = Stuff.NONE
+	if figure in [&"picture_book", &"forgotten", &"thrown_away"]:
+		_fuse(root)
 	_draw(figure, root)
+
+
+## Tous les petits morceaux mats de `root` en deux maillages (avec et sans contour) : des
+## dizaines de cartes ne coûtent pas plus cher qu'une. Les yeux et la mâchoire restent à part.
+func _fuse(root: Node3D) -> void:
+	for group: Node3D in [root, _jaw]:
+		var piles: Array[SurfaceTool] = [SurfaceTool.new(), SurfaceTool.new()]
+		var used: Array[MeshInstance3D] = []
+		for pile: SurfaceTool in piles:
+			pile.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for node: Node in group.find_children("*", "MeshInstance3D", true, false):
+			var piece := node as MeshInstance3D
+			if piece in _lids or piece in _faces or (group == root and _jaw.is_ancestor_of(piece)) or piece.mesh.get_surface_count() != 1:
+				continue
+			var paint := piece.get_active_material(0) as StandardMaterial3D
+			if paint == null or paint.vertex_color_use_as_albedo or paint.emission_enabled or paint.roughness <= 0.2 or paint.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				continue
+			var tone: Color = paint.albedo_color.srgb_to_linear() * (PHOTO_LIGHT if paint.albedo_texture != null else 1.0)
+			tone.a = 1.0
+			var arrays: Array = piece.mesh.surface_get_arrays(0)
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+			var place: Transform3D = _within(piece, group)
+			var turn: Basis = place.basis.inverse().transposed()
+			var pile: SurfaceTool = piles[1 if piece.has_meta(&"flat") else 0]
+			for i: int in (points.size() if order.is_empty() else order.size()):
+				var k: int = i if order.is_empty() else order[i]
+				pile.set_color(tone.linear_to_srgb())
+				pile.set_normal((turn * normals[k]).normalized())
+				pile.add_vertex(place * points[k])
+			used.append(piece)
+		for i: int in 2:
+			var mesh: ArrayMesh = piles[i].commit()
+			if mesh.get_surface_count() == 0:
+				continue
+			var look_of := StandardMaterial3D.new()
+			look_of.vertex_color_use_as_albedo = true
+			mesh.surface_set_material(0, look_of)
+			var all := MeshInstance3D.new()
+			all.mesh = mesh
+			all.set_meta(&"fused", true)
+			if i == 1:
+				_flat(all)
+			group.add_child(all)
+		for piece: MeshInstance3D in used:
+			piece.free()
 
 
 func _place_sculpture(mesh: ArrayMesh, parent: Node3D) -> void:

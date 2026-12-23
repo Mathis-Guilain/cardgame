@@ -74,6 +74,10 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Chaque entrée : { side, lane, card }.
 var _pending_revivals: Array[Dictionary] = []
 
+## Un seul couloir sur le plateau (la carte de l'enfant) : on ne pose et on n'attaque que là, et
+## rien ne touche l'adversaire. -1 = les 4 couloirs.
+var only_lane: int = -1
+
 ## Une liste de LANE_COUNT cases par camp ; null = couloir vide.
 var _lanes: Dictionary = {
 	Side.PLAYER: [null, null, null, null],
@@ -97,7 +101,12 @@ func get_card(side: int, lane: int) -> CardInstance:
 
 
 func is_lane_free(side: int, lane: int) -> bool:
-	return is_valid_lane(lane) and get_card(side, lane) == null
+	return is_open_lane(lane) and get_card(side, lane) == null
+
+
+## Faux pour un couloir retiré du plateau (voir `only_lane`).
+func is_open_lane(lane: int) -> bool:
+	return is_valid_lane(lane) and (only_lane == -1 or lane == only_lane)
 
 
 ## Couloir où se trouve cette carte, ou -1 si elle n'est pas sur le plateau.
@@ -451,6 +460,8 @@ func _attack_from(side: int, lane: int, attacker: CardInstance) -> void:
 		var split: Array[int] = sigil.split_lanes(aim_lane)
 		if not split.is_empty():
 			aims = split
+	if only_lane != -1:
+		aims = [only_lane]
 	for aim: int in aims:
 		if lane_of(side, attacker) == -1:
 			return  # morte pendant sa première attaque (Rancunier)
@@ -539,6 +550,8 @@ func _kill(side: int, lane: int, card: CardInstance) -> void:
 
 
 func _damage_balance(side: int, lane: int, amount: int) -> void:
+	if only_lane != -1:
+		return  # il n'y a que la carte en face, pas d'adversaire à toucher
 	if side == Side.PLAYER:
 		balance.add_player_damage(amount)
 	else:

@@ -16,4 +16,5 @@ opponent_name = "L'enfant"
 look = &"old_man"
 opening_lines = Array[String]([])
 mercy_turns = 3
+only_lane = 1
 placements = Array[ExtResource("2_placement")]([SubResource("placement_0")])

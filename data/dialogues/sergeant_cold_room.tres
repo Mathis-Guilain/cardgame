@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/dialogue_data.gd" id="1_dialogue"]
+[ext_resource type="Script" path="res://scripts/resources/dialogue_line.gd" id="2_line"]
+
+[sub_resource type="Resource" id="line_0"]
+script = ExtResource("2_line")
+speaker = "Sergent Boulon"
+text = "Moins dix-huit degrés. Un soldat n'a pas froid. Un soldat est rembourré."
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Tu trembles."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2_line")
+speaker = "Sergent Boulon"
+text = "C'est de la gymnastique."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2_line")
+speaker = "Sergent Boulon"
+text = "Recrue, montre tes mains. … Elles sont gelées ! Mets-les là, sous mon bras. C'est du coton, ça tient chaud."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2_line")
+speaker = "Hermine"
+text = "Et moi ?"
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2_line")
+speaker = "Sergent Boulon"
+text = "Il y a deux bras, la belette."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2_line")
+speaker = ""
+text = "Pendant un moment, personne ne dit rien. C'est presque agréable."
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2_line")
+speaker = "Sergent Boulon"
+text = "Bon. Fin du câlin tactique. En avant."
+
+[resource]
+script = ExtResource("1_dialogue")
+lines = Array[ExtResource("2_line")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7")])

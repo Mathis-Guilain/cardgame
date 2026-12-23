@@ -147,7 +147,7 @@ static func _thread(parent: Node3D, from: Vector3, to: Vector3, material: Materi
 
 
 ## Des débris au sol dans [x, z] : éclats, gravier, feuilles mortes ou papiers.
-static func litter(parent: Node3D, mesh: Mesh, material: Material, amount: int, area: Rect2, seed_of: int, big: Vector2 = Vector2(0.6, 1.5), flat: bool = true) -> void:
+static func litter(parent: Node3D, mesh: Mesh, material: Material, amount: int, area: Rect2, seed_of: int, big: Vector2 = Vector2(0.6, 1.5), flat: bool = true, hole: Rect2 = Rect2()) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = seed_of
 	var spots: Array[Transform3D] = []
@@ -155,6 +155,8 @@ static func litter(parent: Node3D, mesh: Mesh, material: Material, amount: int, 
 		var at := Vector3(dice.randf_range(area.position.x, area.end.x), FLOOR_Y + 0.012, dice.randf_range(area.position.y, area.end.y))
 		if absf(at.x) < 2.6 and dice.randf() < 0.75:
 			continue  # surtout le long des murs
+		if hole.has_point(Vector2(at.x, at.z)):
+			continue
 		var tilt := Basis(Vector3.UP, dice.randf() * TAU) * Basis(Vector3.RIGHT, (PI / 2.0 if flat else 0.0) + dice.randf_range(-0.25, 0.25))
 		spots.append(Transform3D(tilt.scaled_local(Vector3.ONE * dice.randf_range(big.x, big.y)), at))
 	many(parent, mesh, material, spots, seed_of, 0.6)
@@ -336,17 +338,20 @@ static func _greenhouse(decor: Node3D, swaying: Array[Node3D]) -> void:
 	foliage(decor, ivy, 26, 0.17, Color(0.18, 0.3, 0.13), 31, 0.85)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 5
+	var hatch := Rect2(Room.FLOOR_HATCH.x, Room.FLOOR_HATCH.z, 0, 0).grow(Room.HATCH_SIZE / 2.0 + 0.2)
 	var weeds: Array[Transform3D] = []
 	for i: int in 1500:
 		var side: float = 1.0 if dice.randf() < 0.5 else -1.0
 		var at := Vector3(side * dice.randf_range(0.7, 7.2), FLOOR_Y, dice.randf_range(-6.2, -2.4))
 		var lean := Vector3(dice.randf_range(-0.6, 0.6), 1.0, dice.randf_range(-0.6, 0.6)).normalized()
+		if hatch.has_point(Vector2(at.x, at.z)):
+			continue
 		weeds.append(Transform3D(_basis_along(lean, dice.randf() * TAU).scaled_local(Vector3(0.3, 1.0, 0.6) * dice.randf_range(0.12, 0.42)), at))
 	many(decor, leaf_mesh(0.45), leaf_paint(Color(0.24, 0.35, 0.15)), weeds, 6, 0.55)
-	litter(decor, leaf_mesh(0.8), leaf_paint(Color(0.4, 0.28, 0.12)), 300, Rect2(-7, -6, 14, 5.5), 7, Vector2(0.08, 0.18))
+	litter(decor, leaf_mesh(0.8), leaf_paint(Color(0.4, 0.28, 0.12)), 300, Rect2(-7, -6, 14, 5.5), 7, Vector2(0.08, 0.18), true, hatch)
 	# Des pots cassés, une flaque, un arrosoir rouillé oublié.
 	var clay: Material = Props.surface(&"plaster", Color(0.5, 0.28, 0.19), Color(0.36, 0.24, 0.17), 3.0, 1.6)
-	litter(decor, _chip(Vector3(0.22, 0.17, 0.025)), clay, 34, Rect2(-6.8, -5.9, 13.6, 3.6), 11, Vector2(0.5, 1.2))
+	litter(decor, _chip(Vector3(0.22, 0.17, 0.025)), clay, 34, Rect2(-6.8, -5.9, 13.6, 3.6), 11, Vector2(0.5, 1.2), true, hatch)
 	for i: int in 5:
 		var pot: MeshInstance3D = Props.tube(decor, 0.19, 0.13, 0.3, Vector3([-6.2, -5.7, 5.9, 6.4, 6.1][i], FLOOR_Y + (0.15 if i % 2 == 0 else 0.17), [-3.4, -3.2, -3.6, -3.4, -3.1][i]), clay, 18)
 		if i % 2 == 1:
@@ -432,7 +437,7 @@ static func _attic(decor: Node3D, swaying: Array[Node3D]) -> void:
 	# Des bouquets séchés pendent d'une poutre.
 	for i: int in 4:
 		var bunch := Node3D.new()
-		bunch.position = Vector3(-5.6 + 3.6 * i, 3.3, -5.4)
+		bunch.position = Vector3([-5.0, -4.2, 4.3, 5.0][i], 2.75, -5.1)
 		decor.add_child(bunch)
 		swaying.append(bunch)
 		Props.rod(bunch, Vector3.ZERO, Vector3(0, -0.35, 0), 0.006, Props.plain(Color(0.5, 0.42, 0.28)))

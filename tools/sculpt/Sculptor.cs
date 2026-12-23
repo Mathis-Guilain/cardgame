@@ -245,7 +245,7 @@ class Sculptor {
                 int d = ax == 0 ? 1 : ax == 1 ? nx : nx * ny; if ((f[i0 + d] < 0) == ins) continue;
                 int u = ax == 0 ? nx : ax == 1 ? nx * ny : 1, v = ax == 0 ? nx * ny : ax == 1 ? 1 : nx;
                 int a = vid[i0 - u - v], b = vid[i0 - v], c = vid[i0], e = vid[i0 - u]; if (a < 0 || b < 0 || c < 0 || e < 0) continue;
-                V mid = (m.p[a] + m.p[c]) * 0.5; if (mid.y < -0.2 || (m.n[a].z < -0.45 && m.n[c].z < -0.45)) continue; // on ne voit jamais son dos
+                V mid = (m.p[a] + m.p[c]) * 0.5; if (mid.y < -0.2) continue; // le dos aussi : on le voit quand il s'en va
                 bool inside = false;
                 if (coarse) foreach (double[] r in fine) if (Math.Abs(mid.x - r[0]) < r[3] - h && Math.Abs(mid.y - r[1]) < r[4] - h && Math.Abs(mid.z - r[2]) < r[5] - h) inside = true;
                 if (inside) continue;

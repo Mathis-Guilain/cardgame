@@ -19,16 +19,15 @@
 [ext_resource type="Resource" path="res://data/cards/plush_claw.tres" id="plush_claw"]
 [ext_resource type="Resource" path="res://data/cards/leg_of_lamb.tres" id="leg_of_lamb"]
 [ext_resource type="Resource" path="res://data/cards/golden_trash.tres" id="golden_trash"]
-[ext_resource type="Resource" path="res://data/cards/popsicle.tres" id="popsicle"]
 [ext_resource type="Resource" path="res://data/cards/frozen_chicken.tres" id="frozen_chicken"]
 [ext_resource type="Resource" path="res://data/cards/lobster.tres" id="lobster"]
 [ext_resource type="Resource" path="res://data/cards/egg.tres" id="egg"]
 [ext_resource type="Resource" path="res://data/items/scissors.tres" id="scissors"]
 [ext_resource type="Resource" path="res://data/items/trash_bag.tres" id="trash_bag"]
 [ext_resource type="Resource" path="res://data/items/big_candy.tres" id="big_candy"]
-[ext_resource type="Resource" path="res://data/dialogues/popsicle_meeting.tres" id="meeting"]
-[ext_resource type="Resource" path="res://data/dialogues/popsicle_return.tres" id="return"]
 [ext_resource type="Resource" path="res://data/zones/zone_5.tres" id="50_zone_5"]
+[ext_resource type="Resource" path="res://data/cards/sergeant_bolt.tres" id="companion"]
+[ext_resource type="Resource" path="res://data/dialogues/sergeant_cold_room.tres" id="companion_scene"]
 
 [resource]
 script = ExtResource("1_zone")
@@ -42,16 +41,14 @@ items = Array[ExtResource("4_item")]([ExtResource("scissors"), ExtResource("tras
 shop_line = "Un manchot en tablier tape sur sa caisse : « Fermez la porte, vous faites entrer le chaud ! »"
 golden_trash_card = ExtResource("golden_trash")
 defeat_resets_zone = true
-ally_notice = "L'esquimau trouillard rejoint ton deck."
-ally_card = ExtResource("popsicle")
-ally_dialogue = ExtResource("meeting")
-ally_return_dialogue = ExtResource("return")
 boss_choice_cards = Array[ExtResource("3_card")]([ExtResource("frozen_chicken"), ExtResource("lobster"), ExtResource("egg")])
 frost_cells = 1
 darkness = 0.7
+companion_card = ExtResource("companion")
+companion_dialogue = ExtResource("companion_scene")
 next_zone = ExtResource("50_zone_5")
 place = &"cold_room"
-intro_text = "La porte est lourde, et la poignée colle aux doigts.
+intro_text = "La trappe est lourde, et la poignée colle aux doigts.
 
 Il fait si froid que ta respiration reste en l'air.
 Quelque chose ronronne. C'est le moteur. Tu espères que c'est le moteur."

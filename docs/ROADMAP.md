@@ -116,7 +116,7 @@ Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur dé
 
 ## Étape 6 octies — Zone 4, la chambre froide
 
-- [x] Givre annoncé, sigil **Éclosion**, 3 ennemis, 6 cartes de boutique, Esquimau trouillard, bonhomme de neige.
+- [x] Givre annoncé, sigil **Éclosion**, 3 ennemis, 6 cartes de boutique, Esquimau trouillard (retiré après la 11e partie), bonhomme de neige.
 - [x] Décor, porte givrée, balance, lumières, musique et voix de la zone.
 - [ ] Après test de Mathis : régler la difficulté de la zone 4, réécrire les dialogues.
 
@@ -167,6 +167,21 @@ Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur dé
 - [x] 4 améliorations au plus par carte ; bonhomme de neige, grenier et cinéma plus durs ; projection impossible à gagner.
 - [x] Film et disque sans explication, flèches dans le tapis ; deux fins prolongées.
 - [ ] Après test de Mathis : régler la lumière de la serre, le rythme des arrivées et la difficulté (rien n'a été vu dans le jeu lancé).
+
+## Étape 6 quindecies — retours de la 11e partie
+
+- [x] Tous les personnages ont un dos ; poulet, livre, adversaires de la zone blanche et binômes refaits.
+- [x] Jungle autour de la serre ; grenier décoré, araignée et bonhomme de neige réparés ; ombre du cinéma réparée, plus de zoom sur l'écran.
+- [x] Zone blanche en dessin inachevé ; les deux fins refaites.
+- [x] Esquimau trouillard retiré ; phrases du Sergent Boulon en combat et 4 petites scènes.
+- [ ] Après test de Mathis : réécrire les phrases du Sergent, régler la chambre froide sans allié (rien n'a été vu dans le jeu lancé).
+
+## Étape 6 sexdecies — retours de la 12e partie
+
+- [x] Serre : la porte est remplacée par une trappe dans le sol, avec un puits glacé et une échelle.
+- [x] Plus aucun texte sur les effets du terrain ; combat de l'enfant sur une seule colonne.
+- [x] Générique : plus de nom de fin, « Un jeu de Guigui ».
+- [ ] Après test de Mathis : régler la descente dans la trappe (rien n'a été vu dans le jeu lancé).
 
 ## Outils de test
 
