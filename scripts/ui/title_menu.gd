@@ -21,7 +21,11 @@ func _ready() -> void:
 		if arg.begins_with("--demo"):
 			_start_table(false, false)
 			return
+	if DebugMenu.in_debug_build():
+		save_path = DebugMenu.SAVE_PATH
 	_build()
+	if DebugMenu.is_enabled():
+		add_child(DebugMenu.new())
 
 
 func _build() -> void:

@@ -168,6 +168,10 @@ Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur dé
 - [x] Film et disque sans explication, flèches dans le tapis ; deux fins prolongées.
 - [ ] Après test de Mathis : régler la lumière de la serre, le rythme des arrivées et la difficulté (rien n'a été vu dans le jeu lancé).
 
+## Outils de test
+
+- [x] Menu de debug (F1) : aller à n'importe quel combat de n'importe quelle zone ; F2 gagne le combat, F3 le perd. Présent dans l'éditeur et dans la version Debug (`tools/make_debug_build.sh`), absent de la version des testeurs. Sauvegarde à part.
+
 ## Conseils
 
 - Si Claude Code te demande de choisir, réponds avec ce que dit GAME_DESIGN.md ; en cas de doute, demande-moi à moi (ou à lui de te poser la question).

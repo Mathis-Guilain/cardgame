@@ -557,6 +557,24 @@ func _check_child(turn_over: bool) -> int:
 	return Balance.Outcome.PLAYER_WON if spared else Balance.Outcome.NONE
 
 
+## Outil de test (menu de debug) : le combat finit tout de suite. Contre la carte de l'enfant,
+## « gagner » la libère et « perdre » l'épargne.
+func force_end(player_wins: bool) -> void:
+	if phase != Phase.DRAW and phase != Phase.PLAY:
+		return
+	if _enemy_plan.mercy_turns > 0:
+		if player_wins:
+			_child.health = 0
+		else:
+			_child_health = _child.health
+			calm_turns = _enemy_plan.mercy_turns - 1
+	elif player_wins:
+		board.balance.add_player_damage(Balance.WIN_GAP - board.balance.value)
+	else:
+		board.balance.add_enemy_damage(board.balance.value + Balance.WIN_GAP)
+	_check_end(true)
+
+
 func _set_phase(new_phase: int) -> void:
 	phase = new_phase
 	phase_changed.emit(phase)

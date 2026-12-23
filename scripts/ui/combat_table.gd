@@ -339,6 +339,8 @@ func _ready() -> void:
 	_build_hud()
 	_pause = PauseMenu.new()
 	add_child(_pause)
+	if DebugMenu.is_enabled():
+		add_child(DebugMenu.new(self))
 	if resume_save and load_saved_game():
 		return
 	var args: PackedStringArray = OS.get_cmdline_user_args()
