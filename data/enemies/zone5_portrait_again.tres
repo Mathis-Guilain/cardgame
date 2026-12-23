@@ -72,6 +72,24 @@ turn = 2
 lane = 3
 card = ExtResource("3_tin_soldier")
 
+[sub_resource type="Resource" id="placement_10"]
+script = ExtResource("2_placement")
+turn = 2
+lane = 0
+card = ExtResource("3_spinning_top")
+
+[sub_resource type="Resource" id="placement_11"]
+script = ExtResource("2_placement")
+turn = 3
+lane = 1
+card = ExtResource("3_tin_soldier")
+
+[sub_resource type="Resource" id="placement_12"]
+script = ExtResource("2_placement")
+turn = 4
+lane = 2
+card = ExtResource("3_spinning_top")
+
 [resource]
 script = ExtResource("1_plan")
 opponent_name = "Le portrait, encore"
@@ -79,4 +97,4 @@ look = &"framed_portrait"
 opening_lines = Array[String](["« Tu as bougé. »"])
 beaten_lines = Array[String](["« Tu seras flou. Tant pis pour toi. »"])
 winning_lines = Array[String](["« Parfait. Je t'accroche où ? »"])
-placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9")])
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9"), SubResource("placement_10"), SubResource("placement_11"), SubResource("placement_12")])

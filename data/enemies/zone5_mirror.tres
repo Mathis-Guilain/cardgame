@@ -84,6 +84,24 @@ turn = 2
 lane = 1
 card = ExtResource("3_spinning_top")
 
+[sub_resource type="Resource" id="placement_12"]
+script = ExtResource("2_placement")
+turn = 1
+lane = 2
+card = ExtResource("3_tin_soldier")
+
+[sub_resource type="Resource" id="placement_13"]
+script = ExtResource("2_placement")
+turn = 2
+lane = 3
+card = ExtResource("3_tin_soldier")
+
+[sub_resource type="Resource" id="placement_14"]
+script = ExtResource("2_placement")
+turn = 4
+lane = 0
+card = ExtResource("3_framed_portrait")
+
 [resource]
 script = ExtResource("1_plan")
 opponent_name = "Le grand miroir"
@@ -92,4 +110,4 @@ opening_lines = Array[String](["« … (Ton reflet s'assoit une seconde après t
 beaten_lines = Array[String](["« … (Ton reflet se lève et part sans toi.) »"])
 winning_lines = Array[String](["« … (Ton reflet applaudit. Pas toi.) »"])
 echo_lanes = 2
-placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9"), SubResource("placement_10"), SubResource("placement_11")])
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9"), SubResource("placement_10"), SubResource("placement_11"), SubResource("placement_12"), SubResource("placement_13"), SubResource("placement_14")])

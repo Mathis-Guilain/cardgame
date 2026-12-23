@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://data/cards/magic_lantern.tres" id="3_magic_lantern"]
 [ext_resource type="Resource" path="res://data/cards/picture_book.tres" id="3_picture_book"]
 [ext_resource type="Resource" path="res://data/cards/rocking_horse.tres" id="3_rocking_horse"]
+[ext_resource type="Resource" path="res://data/cards/tin_soldier.tres" id="3_tin_soldier"]
 
 [sub_resource type="Resource" id="placement_0"]
 script = ExtResource("2_placement")
@@ -64,6 +65,25 @@ turn = 6
 lane = 0
 card = ExtResource("3_picture_book")
 
+[sub_resource type="Resource" id="placement_9"]
+script = ExtResource("2_placement")
+turn = 1
+lane = 3
+card = ExtResource("3_rocking_horse")
+
+[sub_resource type="Resource" id="placement_10"]
+script = ExtResource("2_placement")
+turn = 2
+lane = 1
+card = ExtResource("3_tin_soldier")
+corrupted = true
+
+[sub_resource type="Resource" id="placement_11"]
+script = ExtResource("2_placement")
+turn = 4
+lane = 0
+card = ExtResource("3_magic_lantern")
+
 [resource]
 script = ExtResource("1_plan")
 opponent_name = "Le livre d'images"
@@ -71,4 +91,4 @@ look = &"picture_book"
 opening_lines = Array[String](["« Il était une fois toi. Tourne la page. »"])
 beaten_lines = Array[String](["« La page suivante est arrachée. »"])
 winning_lines = Array[String](["« Et il vécut là. Longtemps. »"])
-placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8")])
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9"), SubResource("placement_10"), SubResource("placement_11")])

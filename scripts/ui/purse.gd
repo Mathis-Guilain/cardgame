@@ -44,7 +44,6 @@ func _init() -> void:
 		Props.rod(_bag, Vector3(side * 0.09, 0.32, 0.25), Vector3(side * 0.12, 0.2, 0.315), 0.011, gold)
 		Props.ball(_bag, 0.026, Vector3(side * 0.12, 0.195, 0.32), gold)
 		Props.tube(_bag, 0.014, 0.036, 0.075, Vector3(side * 0.122, 0.145, 0.33), gold, 12)
-	Props.ink(_bag, 0.008)
 	# L'étiquette devant : le logo de la monnaie et le nombre.
 	# Une petite plaque de bois à bouts ronds, cerclée d'or.
 	var tag := Node3D.new()

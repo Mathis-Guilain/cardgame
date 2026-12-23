@@ -26,7 +26,6 @@ func _init() -> void:
 		Props.box(self, Vector3(0.09, SIZE.y + 0.32, 0.12), Vector3(side * (SIZE.x / 2.0 + 0.12), 0, 0), gold)
 		for up: float in [-1.0, 1.0]:
 			Props.ball(self, 0.11, Vector3(side * (SIZE.x / 2.0 + 0.12), up * (SIZE.y / 2.0 + 0.12), 0.03), gold)
-	Props.ink(self, 0.012)
 	_look = StandardMaterial3D.new()
 	_look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_look.albedo_color = Color.BLACK

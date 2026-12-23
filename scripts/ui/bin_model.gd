@@ -43,7 +43,6 @@ func _init() -> void:
 		Props.rod(self, Vector3(-0.24, 0.63, 0.14), Vector3(-0.3 - 0.06 * i, 0.5 - 0.04 * i, 0.3 - 0.13 * i), 0.026, peel)
 	var paper: MeshInstance3D = Props.box(self, Vector3(0.2, 0.012, 0.28), Vector3(0.24, 0.66, 0.14), Props.plain(Color(0.95, 0.88, 0.7)))
 	paper.rotation = Vector3(0.5, 0.4, -0.7)
-	Props.ink(self, 0.011)
 	# Sa propre lampe : on la voit même dans le coin de la table.
 	Props.light(self, Vector3(0.1, 1.5, 0.7), Color(1.0, 0.9, 0.7), 1.5, 2.2)
 

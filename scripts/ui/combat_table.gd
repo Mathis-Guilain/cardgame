@@ -84,6 +84,8 @@ const TALK_POS := Vector3(0, 0.29, -2.15)
 const LISTEN_POS := Vector3(0, 0.17, -2.45)
 const TALK_SPACING: float = 0.95
 const FIGURE_EYE := Vector3(0, 2.35, 1.15)
+## D'où l'on voit à la fois la balance et l'adversaire quand on gagne.
+static var VICTORY_VIEW := Transform3D(Basis(), Vector3(0.55, 2.45, 3.3)).looking_at(Vector3(-0.55, 0.65, -1.5), Vector3.UP)
 ## Quand le joueur lève les yeux : d'où il regarde, vers quoi, et de combien la souris
 ## tourne la tête (gauche-droite, haut-bas, en radians).
 const LOOK_EYE := Vector3(0, 2.25, 2.35)
@@ -111,6 +113,9 @@ const HAMMER_DOWN: float = 0.0
 
 const SLOT_NORMAL := Color(0.25, 0.2, 0.16)
 const SLOT_ENEMY := Color(0.28, 0.17, 0.15)
+## Dans le vide blanc, la table est blanche : cases gris pâle, tracées au crayon.
+const SLOT_WHITE := Color(0.7, 0.7, 0.73)
+const PENCIL := Color(0.25, 0.25, 0.3, 0.5)
 const HIGHLIGHT := {
 	PlayInput.LaneState.CAN_SACRIFICE: Color(0.86, 0.58, 0.36),
 	PlayInput.LaneState.SACRIFICE: Color(0.86, 0.26, 0.22),
@@ -164,6 +169,9 @@ var _scene_cards: Dictionary = {}
 var _scene_props: Array[Node3D] = []
 var _old_man_is_card: bool = false
 var _credits: Credits
+## Le film qu'on rembobine (fin de l'enfant libéré), et ce qu'on a rangé pour montrer des salles vides.
+var _rewind_film: ColorRect
+var _put_away: Array[Node3D] = []
 ## Écart entre les cartes qui discutent (plus grand quand il y a quelqu'un à voir derrière).
 var _talk_spacing: float = TALK_SPACING
 
@@ -179,6 +187,8 @@ var _busy: bool = false
 
 var _player_slots: Array[MeshInstance3D] = []
 var _slot_chalks: Array[MeshInstance3D] = []
+var _enemy_grounds: Array[StandardMaterial3D] = []
+var _enemy_chalks: Array[StandardMaterial3D] = []
 var _enemy_slots: Array[MeshInstance3D] = []
 var _scale_beam: Node3D
 var _scale_pans: Array[Node3D] = []
@@ -290,7 +300,7 @@ var _chest_cards: Array[Card3D] = []
 var _dialogue: DialoguePanel
 ## Carte qui arrive sur la table pendant une scène (l'hermine, Sergent Boulon…).
 var _guest_node: Card3D
-var _lamp: OmniLight3D
+var _lamp: SpotLight3D
 var _figure: OpponentFigure
 ## Ombre de l'objet qui va tomber (boss), et l'objet qui tombe en ce moment.
 var _fall_shadow: MeshInstance3D
@@ -303,6 +313,9 @@ var _speech: String = ""
 var _speech_tween: Tween
 ## Vrai pendant la phrase d'ouverture : un clic la passe.
 var _opening: bool = false
+## Vrai pendant qu'un clic avance la scène jusqu'au bout : pas de son.
+var _skipping: bool = false
+var _name_plate: NamePlate
 ## Cartes qui discutent, au premier plan (l'hermine, le Sergent…), et celle qui parle.
 var _talkers: Array[Card3D] = []
 var _talking_card: Card3D
@@ -624,7 +637,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _opening:
 		var any_click := event as InputEventMouseButton
 		if any_click != null and any_click.pressed:
+			_skipping = true
 			_speech_tween.custom_step(60.0)
+			_skipping = false
 			get_viewport().set_input_as_handled()
 		return
 	if input == null or _busy:
@@ -885,7 +900,7 @@ func _new_combat() -> void:
 	_room.set_focus(0.0, 0.5)
 	_arrow.point_to(P)
 	if not ((run.on_projection or run.on_child) and _figure.visible and _figure.look == run.current_enemy().look):
-		_figure.arrive(run.current_enemy().look)
+		_figure.arrive(run.current_enemy().look, _boss_makes_entrance())
 	if run.on_projection:
 		_set_room_light(true)  # il n'y a plus que la lumière du film
 	var started: Combat = combat
@@ -903,10 +918,56 @@ func _new_combat() -> void:
 	_show_soils()
 	_refresh_music()
 	if not instant:
+		if _boss_makes_entrance():
+			await _play_boss_entrance()
+			if combat != started:
+				return
 		await _play_opening()
 		if combat != started:
 			return
 	_run_queue()
+
+
+## Un boss fait son entrée la première fois ; quand on rejoue le combat perdu, il s'assoit.
+func _boss_makes_entrance() -> bool:
+	return not instant and run.is_boss_fight() and not run.on_projection and not run.on_child and _defeat_line == "" \
+		and BossEntrance.has(run.current_enemy().look)
+
+
+## L'arrivée du boss, les yeux levés vers lui, et son nom. Un clic la passe.
+func _play_boss_entrance() -> void:
+	_busy = true
+	_opening = true
+	_refresh_hud()
+	if _look_tween != null:
+		_look_tween.kill()
+	if _walk != null and _walk.is_running():  # on vient d'entrer : on découvre d'abord la pièce
+		await _walk.finished
+	var enemy: EnemyPlan = run.current_enemy()
+	var sound := func(what: StringName) -> void:
+		if not _skipping:
+			_sfx(what)
+	var entrance := BossEntrance.new(_figure, _room, self, sound, func() -> void:
+		if not _skipping:
+			_shake_view())
+	_speech_tween = create_tween()
+	create_tween().tween_property(_camera, "transform", _look_view(Vector2.ZERO), 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	entrance.play(_speech_tween, enemy.look, run.zone.is_empty_place, func() -> void: _name_plate.show_name(enemy.opponent_name))
+	await _speech_tween.finished
+	_name_plate.hide_name()
+	_opening = false
+	_busy = false
+
+
+## La vue tremble (la voiture freine, la terre se soulève).
+func _shake_view() -> void:
+	var tremble := create_tween()
+	for i: int in 6:
+		var force: float = 0.05 * (1.0 - i / 6.0)
+		tremble.tween_property(_camera, "h_offset", force * (1.0 if i % 2 == 0 else -1.0), 0.045)
+		tremble.parallel().tween_property(_camera, "v_offset", -force * (1.0 if i % 3 == 0 else -1.0), 0.045)
+	tremble.tween_property(_camera, "h_offset", 0.0, 0.05)
+	tremble.parallel().tween_property(_camera, "v_offset", 0.0, 0.05)
 
 
 ## Début du combat : un zoom sur l'adversaire, une seule phrase, retour à la table.
@@ -919,7 +980,8 @@ func _play_opening() -> void:
 	_opening = true
 	_refresh_hud()
 	# Quand on arrive dans une nouvelle zone, on la regarde d'abord un instant.
-	_speak(line, 1.7 if _walking else 0.35)
+	# Il finit d'arriver avant de parler.
+	_speak(line, maxf(1.7 if _walking else 0.35, _figure.entrance_time() / Tempo.FACTOR - 0.35))
 	await _speech_tween.finished
 	_opening = false
 	_busy = false
@@ -1046,28 +1108,15 @@ func _say_goodbye(won: bool) -> void:
 	_busy = false
 
 
-## Zone 6 : un nouveau souvenir passe à l'écran, et l'hermine le commente. Un clic passe.
+## Zone 6 : un nouveau souvenir passe à l'écran. On le regarde en silence, un clic passe.
 func _show_memory(won: int) -> void:
-	if won < 1 or won > run.zone.memory_lines.size():
-		return
-	var line: String = run.zone.memory_lines[won - 1]
-	journal.add("Hermine : « %s »" % line)
-	if instant or _room.screen == null:
+	if instant or _room.screen == null or won < 1 or won >= run.zone.memories.size():
 		return
 	_busy = true
-	var hold: float = clampf(line.length() * 0.05, 2.4, 4.0)
 	var view: Transform3D = Transform3D(Basis(), Vector3(1.5, 2.1, 0.3)).looking_at(MemoryRoom.SCREEN, Vector3.UP)
 	_speech_tween = create_tween()
 	_speech_tween.tween_property(_camera, "transform", view, Tempo.of(0.7)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	_speech_tween.tween_interval(Tempo.of(0.9))
-	_speech_tween.tween_callback(func() -> void:
-		_speech = "Hermine : « %s »" % line
-		_subtitle_label.text = _speech
-		Sounds.talk(&"ermine", Tempo.of(hold * 0.7)))
-	_speech_tween.tween_interval(Tempo.of(hold))
-	_speech_tween.tween_callback(func() -> void:
-		_speech = ""
-		_subtitle_label.text = "")
+	_speech_tween.tween_interval(Tempo.of(3.0))
 	_speech_tween.tween_property(_camera, "transform", _camera_home, Tempo.of(0.6)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_opening = true
 	await _speech_tween.finished
@@ -1343,7 +1392,7 @@ func _play_ending() -> void:
 	await _raise_eyes()
 	if run != current or run.stage != ZoneRun.Stage.ENDING:
 		return
-	_after_dialogue = _show_credits
+	_after_dialogue = _leave_the_white
 	_dialogue.instant = instant
 	_dialogue.play(run.zone.spared_dialogue if run.child_spared else run.zone.freed_dialogue)
 	_refresh_hud()
@@ -1460,7 +1509,96 @@ func _lay_hat() -> void:
 	Props.tube(hat, 0.5, 0.5, 0.03, Vector3(0, 0.015, 0), felt, 32)
 	Props.tube(hat, 0.3, 0.28, 0.4, Vector3(0, 0.22, 0), felt, 28)
 	Props.tube(hat, 0.292, 0.29, 0.08, Vector3(0, 0.08, 0), Props.plain(Color(0.48, 0.13, 0.15)), 28)
-	Props.ink(hat, 0.01)
+
+
+## Le dernier mot est dit. L'enfant libéré : tout se rembobine, salle après salle, et on
+## ressort du garage au soleil. L'enfant épargné : la table et ses trois cartes s'effacent
+## doucement dans le blanc. Un clic accélère.
+func _leave_the_white() -> void:
+	if instant:
+		_show_credits()
+		return
+	_busy = true
+	_look_button.visible = false
+	_transition.color = Color.WHITE
+	_transition.modulate.a = 0.0
+	_transition.visible = true
+	_walk = create_tween()
+	if run.child_spared:
+		_fade_into_white()
+	else:
+		_rewind_home()
+	_walk.tween_callback(_show_credits)
+
+
+func _fade_into_white() -> void:
+	var away: Transform3D = Transform3D(Basis(), Vector3(0, 4.6, 5.6)).looking_at(Vector3(0, 0, -0.4), Vector3.UP)
+	_walk.tween_interval(0.8)
+	_walk.tween_property(_camera, "transform", away, 8.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_walk.parallel().tween_property(_transition, "modulate:a", 1.0, 5.5).set_delay(2.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_walk.tween_interval(0.6)
+
+
+func _rewind_home() -> void:
+	const PLACES: Array[StringName] = [&"void", &"memories", &"attic", &"cold_room", &"greenhouse", &"garage"]
+	var film: ShaderMaterial = _rewind_film.material
+	var show_film := func(on: bool) -> void:
+		_rewind_film.visible = on
+		_dialogue.visible = false
+	_walk.tween_callback(show_film.bind(true))
+	_walk.tween_method(func(much: float) -> void: film.set_shader_parameter("strength", much), 0.0, 1.0, 0.5)
+	for i: int in PLACES.size():
+		var time: float = maxf(0.95 - 0.09 * i, 0.55)  # de plus en plus vite
+		if i > 0:
+			_flash_to(film, func() -> void: _show_empty_room(PLACES[i]))
+		_walk.tween_callback(func() -> void: _sfx(&"turn"))
+		_walk.tween_property(_camera, "transform", _backwards(1.0), time).from(_backwards(0.0)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	# Et dehors, il fait beau.
+	var door: Transform3D = Transform3D(Basis(), Vector3(0, -0.45, -5.7)).looking_at(Vector3(0, -0.45, -7.0), Vector3.UP)
+	var outside: Transform3D = Transform3D(Basis(), Vector3(0, 0.7, 4.4)).looking_at(Vector3(0.7, 2.5, -6.4), Vector3.UP)
+	_flash_to(film, func() -> void:
+		_show_empty_room(&"stand")
+		_table_top.visible = false
+		_room.show_sun(true)
+		_room.open_exit(0.01)
+		_camera.transform = door)
+	_walk.tween_method(func(much: float) -> void: film.set_shader_parameter("strength", much), 1.0, 0.0, 0.8)
+	_walk.tween_callback(show_film.bind(false))
+	_walk.tween_callback(func() -> void: _sfx(&"door"))
+	_walk.tween_property(_camera, "transform", outside, 4.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_walk.parallel().tween_callback(_room.close_exit.bind(1.6)).set_delay(1.8)
+	_walk.tween_interval(2.6)
+	_walk.tween_property(_transition, "modulate:a", 1.0, 1.8)
+
+
+## Un éclair : la salle change pendant qu'on ne voit que du blanc.
+func _flash_to(film: ShaderMaterial, change: Callable) -> void:
+	var flash := func(much: float) -> void: film.set_shader_parameter("flash", much)
+	_walk.tween_method(flash, 0.0, 1.0, 0.09)
+	_walk.tween_interval(0.03)
+	_walk.tween_callback(change)
+	_walk.tween_interval(0.05)
+	_walk.tween_method(flash, 1.0, 0.0, 0.12)
+
+
+## La caméra qui recule à travers une salle : 0 = contre le mur du fond, 1 = derrière la table.
+static func _backwards(way: float) -> Transform3D:
+	return Transform3D(Basis(), Vector3(0, 0.9, -4.4).lerp(Vector3(0, 2.7, 4.6), way)).looking_at(Vector3(0, 0.9, -7.0).lerp(Vector3(0, 0.4, -4.0), way), Vector3.UP)
+
+
+## Une salle où il n'y a plus personne, avec sa table.
+func _show_empty_room(place: StringName) -> void:
+	if _put_away.is_empty():
+		for part: Node in get_children():
+			var thing := part as Node3D
+			if thing != null and thing.visible and not thing in [_room, _camera, _table_top]:
+				thing.visible = false
+				if not thing in [_figure, _child_figure]:
+					_put_away.append(thing)
+	_room.day = 1.0
+	_room.build(place)
+	_room.set_mood(Room.Mood.NORMAL)
+	_dress_table(place)
 
 
 ## Le générique. La partie est terminée : sa sauvegarde est effacée.
@@ -1480,6 +1618,16 @@ func _clear_ending() -> void:
 	_scene_cards.clear()
 	_scene_props.clear()
 	_old_man_is_card = false
+	for thing: Node3D in _put_away:
+		if is_instance_valid(thing):
+			thing.visible = true
+	_put_away.clear()
+	_table_top.visible = true
+	_room.show_sun(false)
+	_rewind_film.visible = false
+	if _credits.visible:
+		_transition.visible = false
+		_busy = false
 	_child_figure.visible = false
 	_credits.visible = false
 
@@ -2775,6 +2923,7 @@ func _connect_engine_signals() -> void:
 	board.struck_back.connect(_on_struck_back)
 	board.card_grown.connect(_on_card_grown)
 	board.card_frozen.connect(_on_card_frozen)
+	board.card_stuck.connect(_on_card_stuck)
 	board.card_hatched.connect(_on_card_hatched)
 	combat.echo_announced.connect(_on_echo_announced)
 	board.attack_echoed.connect(_on_attack_echoed)
@@ -3345,6 +3494,26 @@ func _on_card_frozen(_side: int, _lane: int, card: CardInstance) -> void:
 		return 0.3)
 
 
+## Gelée au moment d'agir : on la voit tirer dans la glace, puis la glace éclate.
+func _on_card_stuck(side: int, lane: int, card: CardInstance) -> void:
+	_queue.append(func() -> float:
+		var node: Card3D = _nodes.get(card)
+		if node == null or instant:
+			return 0.0
+		node.strain()
+		_sfx(&"freeze")
+		return 0.5)
+	_queue.append(func() -> float:
+		var node: Card3D = _nodes.get(card)
+		if node == null:
+			return 0.0
+		node.thaw()
+		if not instant:
+			Effects.shards(self, _slot_pos(side, lane))
+			_sfx(&"hatch")
+		return 0.25)
+
+
 ## Givre : des cristaux poussent tout autour de la case. La carte qui y sera à la fin du
 ## tour du joueur gèlera.
 func _on_frost_announced(side: int, lane: int) -> void:
@@ -3584,7 +3753,7 @@ func _pulse_row(side: int) -> void:
 			node.set_highlight(Card3D.COLOR_STRANGE_FRAME if node.card.data.is_strange else Color.TRANSPARENT))
 
 
-## Pas de message : confettis et lumière chaude, ou lampe rouge qui faiblit.
+## Pas de message : la victoire se joue sur la table, ou la lampe rouge faiblit.
 func _on_combat_ended(outcome: int) -> void:
 	_balance_checkpoint()
 	var won: bool = outcome == Balance.Outcome.PLAYER_WON
@@ -3598,8 +3767,35 @@ func _on_combat_ended(outcome: int) -> void:
 		_refresh_music()
 		_sfx(&"win" if won else &"lose")
 		if won and not instant and not run.on_betrayal and not run.zone.is_empty_place:
-			Effects.confetti(self)
+			return _play_victory()
 		return 0.0)
+
+
+## Victoire, sobrement : on lève un peu les yeux, le fléau descend jusqu'en bas du côté du
+## joueur, et l'adversaire baisse la tête. Rend la durée (sans Tempo).
+func _play_victory() -> float:
+	const GLIDE: float = 0.75
+	if _look_tween != null:
+		_look_tween.kill()
+	_look_tween = create_tween()
+	_look_tween.tween_property(_camera, "transform", VICTORY_VIEW, Tempo.of(GLIDE)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if _tilt_tween != null:
+		_tilt_tween.kill()
+	var down: float = _beam_angle(_shown_balance)
+	_tilt_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_tilt_tween.tween_method(_set_beam, down, down * 0.8, Tempo.of(0.35)).set_trans(Tween.TRANS_SINE)
+	_tilt_tween.tween_method(_set_beam, down * 0.8, down * 1.15, Tempo.of(0.5)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tilt_tween.tween_method(_set_beam, down * 1.15, down, Tempo.of(0.35)).set_trans(Tween.TRANS_SINE)
+	_sfx(&"scale", 0.8)
+	_figure.bow(Tempo.of(0.7))
+	_look_tween.tween_interval(Tempo.of(0.75))
+	return 1.5
+
+
+func _set_beam(angle: float) -> void:
+	_scale_beam.rotation.x = angle
+	for pan: Node3D in _scale_pans:
+		pan.rotation.x = -angle
 
 
 ## Joue la file d'animations, puis aligne l'affichage sur l'état réel du combat.
@@ -3618,7 +3814,7 @@ func _run_queue() -> void:
 	_busy = false
 	_sync()
 	# La projection : personne ne gagne, la scène continue toute seule.
-	if run.on_projection and combat.phase == Combat.Phase.ENDED and combat.turn >= run.zone.projection_plan.scripted_turns:
+	if run.on_projection and combat.phase == Combat.Phase.ENDED:
 		_on_continue_pressed()
 	elif run.on_child and combat.phase == Combat.Phase.ENDED:  # la fin vient toute seule
 		_on_continue_pressed()
@@ -3675,12 +3871,14 @@ func _sync() -> void:
 			_nodes.erase(card)
 			node.leave_to(DISCARD_POS)
 
+	var white: bool = _table_place == &"void"
 	for lane: int in Board.LANE_COUNT:
 		var state: int = input.lane_state(lane)
 		# Une case utilisable : son trait de craie devient net, le fond change à peine.
-		var chalk: Color = HIGHLIGHT.get(state, Color(CHALK, CHALK_FAINT))
+		var chalk: Color = HIGHLIGHT.get(state, PENCIL if white else Color(CHALK, CHALK_FAINT))
 		(_slot_chalks[lane].mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = chalk
-		var ground: Color = SLOT_NORMAL.lerp(HIGHLIGHT[state], 0.16) if HIGHLIGHT.has(state) else SLOT_NORMAL
+		var plain: Color = SLOT_WHITE if white else SLOT_NORMAL
+		var ground: Color = plain.lerp(HIGHLIGHT[state], 0.16) if HIGHLIGHT.has(state) else plain
 		(_player_slots[lane].mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = ground
 
 	# La balance garde sa valeur de fin de tour ; on ne la recale que si elle est fausse
@@ -3877,7 +4075,7 @@ func _help() -> String:
 	if combat.turn == 1 and not combat.board.echoes.is_empty():
 		return _echo_hint()
 	if combat.is_disc_coming():
-		return "Le disque tourne au prochain tour : toutes les cartes glisseront d'un couloir vers la droite."
+		return ""  # les flèches le montrent sur la table
 	return ""
 
 
@@ -3891,7 +4089,7 @@ func _rule_hint() -> String:
 		"Terre fertile : une carte posée sur la terre pousse à chaque tour.",
 		"Givre : la carte posée sur la case givrée à la fin de ton tour gèle.",
 		"Écho : les cartes du couloir qui résonne attaquent deux fois.",
-		"Disque : à chaque tour, les cartes glissent d'un couloir vers la droite."][combat.current_rule()]
+		""][combat.current_rule()]
 
 
 ## Au premier tour, on explique l'écho.
@@ -4026,7 +4224,7 @@ func _build_world() -> void:
 	_fall_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fall_shadow.visible = false
 	add_child(_fall_shadow)
-	_disc = DiscDial.new(-DISC_POS, [PLAYER_ROW_Z, ENEMY_ROW_Z] as Array[float], LANE_SPACING)
+	_disc = DiscDial.new(-DISC_POS)
 	_disc.position = DISC_POS
 	_disc.visible = false
 	add_child(_disc)
@@ -4073,6 +4271,11 @@ func _dress_table(place: StringName) -> void:
 		return
 	_table_place = place
 	TableLook.dress(place, _table_top)
+	var white: bool = place == &"void"
+	for material: StandardMaterial3D in _enemy_grounds:
+		material.albedo_color = SLOT_WHITE if white else SLOT_ENEMY
+	for material: StandardMaterial3D in _enemy_chalks:
+		material.albedo_color = PENCIL if white else Color(CHALK, CHALK_FAINT)
 
 
 func _make_slot(side: int, lane: int) -> MeshInstance3D:
@@ -4088,6 +4291,9 @@ func _make_slot(side: int, lane: int) -> MeshInstance3D:
 	var chalk: MeshInstance3D = Props.decal(slot, CHALK_CARD, plane.size, Vector3(0, 0.001, 0), Color(CHALK, CHALK_FAINT))
 	(_soils[side] as Array[Node3D]).append(_make_soil(slot, plane.size, side * 4 + lane))
 	(_frosts[side] as Array[Node3D]).append(_make_frost(slot, plane.size, side * 4 + lane))
+	if side == E:
+		_enemy_grounds.append(material)
+		_enemy_chalks.append(chalk.mesh.surface_get_material(0) as StandardMaterial3D)
 	if side == P:
 		_slot_chalks.append(chalk)
 	if side == P:
@@ -4149,7 +4355,6 @@ func _make_echo(lane: int) -> Node3D:
 	Props.rod(fork, Vector3(-0.055, 0.17, 0), Vector3(0.055, 0.17, 0), 0.016, steel)
 	for side: float in [-1.0, 1.0]:
 		Props.rod(fork, Vector3(side * 0.055, 0.17, 0), Vector3(side * 0.055, 0.42, 0), 0.015, steel)
-	Props.ink(fork, 0.007)
 	var glow := StandardMaterial3D.new()
 	glow.albedo_color = Color(ECHO_COLOR, 0.3)
 	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -4636,25 +4841,11 @@ func _build_altar() -> void:
 
 ## Coffre en bois avec un couvercle articulé à l'arrière (caché hors des événements).
 func _build_chest() -> void:
-	_chest = Node3D.new()
+	_chest = ChestModel.new()
 	_chest.position = CHEST_POS
 	_chest.visible = false
 	add_child(_chest)
-	var body := _box(Vector3(1.0, 0.45, 0.6), Color.BROWN, Props.wood(Color(0.5, 0.29, 0.13), 0.15))
-	body.position = Vector3(0, 0.225, 0)
-	_chest.add_child(body)
-	var band := _box(Vector3(1.04, 0.06, 0.64), Color(0.85, 0.68, 0.25))
-	band.position = Vector3(0, 0.36, 0)
-	_chest.add_child(band)
-	_chest_lid = Node3D.new()
-	_chest_lid.position = Vector3(0, 0.45, -0.3)
-	_chest.add_child(_chest_lid)
-	var lid := _box(Vector3(1.0, 0.14, 0.6), Color.BROWN, Props.wood(Color(0.56, 0.33, 0.15), 0.15))
-	lid.position = Vector3(0, 0.07, 0.3)
-	_chest_lid.add_child(lid)
-	var lock := _box(Vector3(0.12, 0.12, 0.04), Color(0.9, 0.75, 0.3))
-	lock.position = Vector3(0, 0.02, 0.61)
-	_chest_lid.add_child(lock)
+	_chest_lid = (_chest as ChestModel).lid
 
 
 func _box(size: Vector3, color: Color, material: Material = null) -> MeshInstance3D:
@@ -4703,18 +4894,14 @@ func _build_hud() -> void:
 	_subtitle_label.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.03))
 
 	_look_button = Button.new()
-	_look_button.flat = true
 	_look_button.focus_mode = Control.FOCUS_NONE
 	_look_button.add_theme_font_size_override("font_size", 16)
-	_look_button.modulate.a = 0.65
-	_look_button.add_theme_constant_override("outline_size", 6)
-	_look_button.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.03))
+	_look_button.modulate.a = 0.85
 	_look_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_look_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_look_button.offset_top = 12
-	_look_button.offset_right = -96
+	_look_button.offset_right = -108
 	_look_button.offset_left = -330
-	_look_button.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_look_button.pressed.connect(func() -> void:
 		if _looking or _can_look():
 			_look(not _looking))
@@ -4737,7 +4924,18 @@ func _build_hud() -> void:
 	_transition.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_transition.z_index = 200
 	_transition.visible = false
+	_rewind_film = ColorRect.new()
+	_rewind_film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_rewind_film.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rewind_film.z_index = 190
+	_rewind_film.visible = false
+	var film := ShaderMaterial.new()
+	film.shader = preload("res://art/shaders/rewind.gdshader")
+	_rewind_film.material = film
+	root.add_child(_rewind_film)
 	root.add_child(_transition)
+	_name_plate = NamePlate.new()
+	root.add_child(_name_plate)
 	_transition.gui_input.connect(func(event: InputEvent) -> void:
 		var click := event as InputEventMouseButton
 		if click != null and click.pressed and _walk != null and _walk.is_valid():
@@ -4752,36 +4950,20 @@ func _build_hud() -> void:
 	_creation_choice = CreationChoice.new()
 	_creation_choice.selection_changed.connect(_update_forge)
 
-	_shortcut_panel = _panel()
+	_shortcut_panel = PaperPanel.new(40.0)
 	_shortcut_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_shortcut_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_shortcut_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_shortcut_panel.offset_bottom = -24
-	_shortcut_panel.add_theme_stylebox_override("panel", DialoguePanel.box_style())
 	_shortcut_panel.visible = false
 	root.add_child(_shortcut_panel)
 	var shortcut_box := VBoxContainer.new()
-	shortcut_box.add_theme_constant_override("separation", 12)
+	shortcut_box.add_theme_constant_override("separation", 6)
 	_shortcut_panel.add_child(shortcut_box)
-	var question := Label.new()
-	question.text = "Suivre l'hermine ?"
-	question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	question.add_theme_font_size_override("font_size", 20)
-	shortcut_box.add_child(question)
-	var choices := HBoxContainer.new()
-	choices.alignment = BoxContainer.ALIGNMENT_CENTER
-	choices.add_theme_constant_override("separation", 16)
-	shortcut_box.add_child(choices)
-	var yes := Button.new()
-	yes.text = "Oui, le raccourci"
-	yes.pressed.connect(_on_shortcut_chosen.bind(true))
-	_style_button(yes, Color(0.3, 0.62, 0.3), 20)
-	choices.add_child(yes)
-	var no := Button.new()
-	no.text = "Non, je recommence la pièce"
-	no.pressed.connect(_on_shortcut_chosen.bind(false))
-	_style_button(no, Color(0.45, 0.4, 0.36), 20)
-	choices.add_child(no)
+	shortcut_box.add_child(Style.ink_label("Suivre l'hermine ?", 24))
+	Style.ornament(shortcut_box)
+	Style.menu_button(shortcut_box, "Oui, le raccourci", _on_shortcut_chosen.bind(true))
+	Style.menu_button(shortcut_box, "Non, je recommence la pièce", _on_shortcut_chosen.bind(false)).custom_minimum_size.x = 380
 
 	_shop = ShopChoice.new()
 	_shop.changed.connect(_refresh_shop)
@@ -4797,45 +4979,3 @@ func _build_hud() -> void:
 		if not instant:
 			_pause.go_to_title())
 	root.add_child(_credits)
-
-
-
-func _panel() -> PanelContainer:
-	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0, 0, 0, 0.6)
-	style.set_corner_radius_all(6)
-	style.set_content_margin_all(10)
-	panel.add_theme_stylebox_override("panel", style)
-	return panel
-
-
-## Gros bouton arrondi, couleur `base` : plus clair au survol, enfoncé au clic,
-## terne quand il est désactivé.
-func _style_button(button: Button, base: Color, font_size: int) -> void:
-	button.custom_minimum_size = Vector2(0, 48 if font_size >= 20 else 34)
-	button.add_theme_font_size_override("font_size", font_size)
-	button.focus_mode = Control.FOCUS_NONE
-	var looks: Dictionary = {
-		"normal": base,
-		"hover": base.lightened(0.18),
-		"pressed": base.darkened(0.2),
-		"disabled": base.darkened(0.55).lerp(Color(0.2, 0.2, 0.2), 0.5),
-	}
-	for state: String in looks:
-		var color: Color = looks[state]
-		var style := StyleBoxFlat.new()
-		style.bg_color = color
-		style.set_corner_radius_all(12)
-		style.set_border_width_all(3)
-		style.border_color = color.darkened(0.45)
-		style.border_width_bottom = 2 if state == "pressed" else 6
-		style.set_content_margin_all(8)
-		style.shadow_color = Color(0, 0, 0, 0.35)
-		style.shadow_size = 0 if state == "disabled" else 4
-		button.add_theme_stylebox_override(state, style)
-	button.add_theme_color_override("font_color", Color(1.0, 0.97, 0.9))
-	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	button.add_theme_color_override("font_disabled_color", Color(0.65, 0.62, 0.58))
-	button.add_theme_color_override("font_outline_color", Color(0.15, 0.1, 0.05))
-	button.add_theme_constant_override("outline_size", 4)

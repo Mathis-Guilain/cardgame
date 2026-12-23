@@ -130,25 +130,43 @@ func test_no_disc_elsewhere() -> void:
 
 # --- La projection et le sacrifice -------------------------------------------------
 
-func test_projection_lasts_four_turns_whatever_happens() -> void:
-	for damage: int in [30, -30]:
-		var run := make_run()
-		beat_boss(run)
-		run.take_boss_card(run.zone.boss_choice_cards[0])
-		check_eq(run.stage, ZoneRun.Stage.PROJECTION, "la projection apparaît")
-		check(run.start_projection_fight(), "puis le combat")
-		var combat: Combat = run.create_combat(trash())
-		check_eq(combat.disc_period(), 0, "le disque ne tourne plus")
-		combat.start()
-		for turn: int in 4:
-			check(combat.phase != Combat.Phase.ENDED, "tour %d : ça continue" % (turn + 1))
-			if damage > 0:
-				combat.board.balance.add_player_damage(damage)
-			else:
-				combat.board.balance.add_enemy_damage(-damage)
-			check(absi(combat.board.balance.value) < Balance.WIN_GAP, "l'aiguille s'arrête avant la fin")
-			next_turn(combat)
-		check_eq(combat.phase, Combat.Phase.ENDED, "fini après 4 tours")
+func make_projection() -> Combat:
+	var run := make_run()
+	beat_boss(run)
+	run.take_boss_card(run.zone.boss_choice_cards[0])
+	check_eq(run.stage, ZoneRun.Stage.PROJECTION, "la projection apparaît")
+	check(run.start_projection_fight(), "puis le combat")
+	return run.create_combat(trash())
+
+
+func test_projection_is_always_lost() -> void:
+	var combat: Combat = make_projection()
+	check_eq(combat.disc_period(), 0, "le disque ne tourne plus")
+	combat.start()
+	for turn: int in 4:  # même en marquant beaucoup de points
+		check(combat.phase != Combat.Phase.ENDED, "tour %d : ça continue" % (turn + 1))
+		combat.board.balance.add_player_damage(30)
+		check(combat.board.balance.value < Balance.WIN_GAP, "on ne peut pas gagner")
+		for lane: int in Board.LANE_COUNT:  # personne en face : on ne regarde que la balance
+			combat.board.remove_card(Board.Side.ENEMY, lane)
+		combat.draw_turn()
+		combat.end_turn()
+		if turn < 3:
+			check(combat.phase != Combat.Phase.ENDED or combat.outcome == Balance.Outcome.ENEMY_WON, "jamais gagné")
+		if combat.phase == Combat.Phase.ENDED:
+			break
+	check(combat.phase == Combat.Phase.ENDED and combat.outcome == Balance.Outcome.ENEMY_WON, "perdu au plus tard au 4e tour")
+	check(combat.board.balance.value <= -Balance.WIN_GAP, "la balance est tombée de son côté")
+
+
+func test_projection_cards_are_too_strong() -> void:
+	var combat: Combat = make_projection()
+	combat.start()
+	next_turn(combat)
+	var strongest: int = 0
+	for card: CardInstance in combat.board.cards_of(Board.Side.ENEMY):
+		strongest = maxi(strongest, card.data.attack)
+	check(strongest >= 5, "ses cartes ont au moins 5 d'attaque")
 
 
 func test_sergeant_leaves_forever_and_nothing_else_is_lost() -> void:
@@ -220,4 +238,3 @@ func test_zone_6_is_complete() -> void:
 	for card: CardData in zone.merchant_cards:
 		check(card.price > 0, "%s a un prix" % card.display_name)
 	check_eq(zone.memories.size(), zone.encounters.size() + 1, "un souvenir au début, puis un par combat gagné")
-	check_eq(zone.memory_lines.size(), zone.encounters.size(), "l'hermine les commente")

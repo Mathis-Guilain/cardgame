@@ -38,8 +38,6 @@ static func dress(place: StringName, base: Node3D, beam: Node3D, pans: Array[Nod
 		&"memories": _cinema(parts, height, half)
 		&"void": _porcelain(parts, height, half)
 		_: _garage(parts, height, half)
-	for part: Node3D in parts:
-		Props.ink(part, 0.007)
 
 
 # --- Stand : le laiton d'une fête foraine --------------------------------------------

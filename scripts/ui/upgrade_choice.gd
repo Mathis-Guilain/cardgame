@@ -26,8 +26,9 @@ func click_card(index: int) -> void:
 		select_card(index)
 
 
-func can_pick(_index: int) -> bool:
-	return not run.upgraded_this_visit
+## Une carte déjà améliorée ZoneRun.MAX_UPGRADES fois ne peut plus l'être.
+func can_pick(index: int) -> bool:
+	return not run.upgraded_this_visit and not run.is_fully_upgraded(index)
 
 
 func select_card(index: int) -> void:
@@ -39,4 +40,6 @@ func select_card(index: int) -> void:
 func hint() -> String:
 	if result_text != "":
 		return result_text
+	if range(run.deck.size()).all(run.is_fully_upgraded):
+		return "Toutes tes cartes sont améliorées au maximum."
 	return "Clique la carte à améliorer." if card_index == -1 else "Clique le chiffre à augmenter."

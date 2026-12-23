@@ -17,9 +17,11 @@ const WIN_GAP: int = 7
 
 var value: int = 0
 
-## L'aiguille ne dépasse jamais cet écart (0 = pas de limite). Sert au combat contre la
-## projection (zone 6), que personne ne peut gagner ni perdre avant la fin de la scène.
+## L'aiguille ne dépasse jamais cet écart (0 = pas de limite). Sert aux combats que le joueur
+## ne peut pas gagner : la projection (zone 6) et la carte de l'enfant (zone 7).
 var limit: int = 0
+## La limite ne retient que le joueur : l'ennemi, lui, peut gagner (la projection).
+var limits_player_only: bool = false
 
 ## Total des points marqués par chaque camp pendant le combat (pour l'affichage :
 ## les bonbons posés sur chaque plateau). N'interviennent pas dans les règles.
@@ -61,5 +63,5 @@ func _shift(delta: int) -> void:
 		return
 	value += delta
 	if limit > 0:
-		value = clampi(value, -limit, limit)
+		value = mini(value, limit) if limits_player_only else clampi(value, -limit, limit)
 	changed.emit(value)

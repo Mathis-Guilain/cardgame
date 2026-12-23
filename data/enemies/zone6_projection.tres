@@ -39,10 +39,59 @@ turn = 3
 lane = 2
 strange_copy = true
 
+[sub_resource type="Resource" id="placement_6"]
+script = ExtResource("2_placement")
+turn = 0
+lane = 0
+strange_copy = true
+
+[sub_resource type="Resource" id="placement_7"]
+script = ExtResource("2_placement")
+turn = 0
+lane = 3
+strange_copy = true
+
+[sub_resource type="Resource" id="placement_8"]
+script = ExtResource("2_placement")
+turn = 1
+lane = 1
+strange_copy = true
+
+[sub_resource type="Resource" id="placement_9"]
+script = ExtResource("2_placement")
+turn = 1
+lane = 2
+strange_copy = true
+
+[sub_resource type="Resource" id="placement_10"]
+script = ExtResource("2_placement")
+turn = 2
+lane = 0
+strange_copy = true
+
+[sub_resource type="Resource" id="placement_11"]
+script = ExtResource("2_placement")
+turn = 2
+lane = 2
+strange_copy = true
+
+[sub_resource type="Resource" id="placement_12"]
+script = ExtResource("2_placement")
+turn = 3
+lane = 0
+strange_copy = true
+
+[sub_resource type="Resource" id="placement_13"]
+script = ExtResource("2_placement")
+turn = 3
+lane = 3
+strange_copy = true
+
 [resource]
 script = ExtResource("1_plan")
 opponent_name = "La projection"
 look = &"projection"
 opening_lines = Array[String](["« On range. C'est l'heure. »"])
 scripted_turns = 4
-placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5")])
+strange_power = 5
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9"), SubResource("placement_10"), SubResource("placement_11"), SubResource("placement_12"), SubResource("placement_13")])

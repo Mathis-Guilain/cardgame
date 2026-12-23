@@ -16,26 +16,26 @@ const THICKNESS: float = 0.02
 
 ## Cadres dessinés par tools/make_art.py : la face et le dos de chaque sorte de carte.
 const FACES: Dictionary = {
-	&"player": preload("res://art/frames/player.svg"),
-	&"enemy": preload("res://art/frames/enemy.svg"),
-	&"trash": preload("res://art/frames/trash.svg"),
-	&"weak": preload("res://art/frames/weak.svg"),
-	&"strange": preload("res://art/frames/strange.svg"),
-	&"created": preload("res://art/frames/created.svg"),
+	&"player": preload("res://art/frames/player.jpg"),
+	&"enemy": preload("res://art/frames/enemy.jpg"),
+	&"trash": preload("res://art/frames/trash.jpg"),
+	&"weak": preload("res://art/frames/weak.jpg"),
+	&"strange": preload("res://art/frames/strange.jpg"),
+	&"created": preload("res://art/frames/created.jpg"),
 }
 const BACKS: Dictionary = {
-	&"player": preload("res://art/frames/back.svg"),
-	&"enemy": preload("res://art/frames/back_enemy.svg"),
-	&"trash": preload("res://art/frames/back_trash.svg"),
+	&"player": preload("res://art/frames/back.jpg"),
+	&"enemy": preload("res://art/frames/back_enemy.jpg"),
+	&"trash": preload("res://art/frames/back_trash.jpg"),
 	# Les piles : même dos, mais la porte est vide pour laisser la place au nombre de cartes.
-	&"pile": preload("res://art/frames/pile.svg"),
-	&"pile_discard": preload("res://art/frames/pile_discard.svg"),
-	&"pile_trash": preload("res://art/frames/pile_trash.svg"),
+	&"pile": preload("res://art/frames/pile.jpg"),
+	&"pile_discard": preload("res://art/frames/pile_discard.jpg"),
+	&"pile_trash": preload("res://art/frames/pile_trash.jpg"),
 }
 ## Tranche du carton, de la couleur du bord de chaque cadre.
 const EDGES: Dictionary = {
-	&"player": Color("2f6f73"), &"enemy": Color("7d2430"), &"trash": Color("4a5140"),
-	&"weak": Color("5b6484"), &"strange": Color("0d0812"), &"created": Color("8a4fa0"),
+	&"player": Color("27413f"), &"enemy": Color("54191d"), &"trash": Color("4a5140"),
+	&"weak": Color("43485a"), &"strange": Color("0d0812"), &"created": Color("573a5c"),
 }
 const CORNER: float = 0.045
 ## Au-delà de ce nombre d'améliorations, le dessin ne change plus.
@@ -44,12 +44,12 @@ const MAX_FOIL: int = 4
 const COLOR_STRANGE_FRAME := Color(0.55, 0.2, 0.7)
 const TEXT_DARK := Color(0.12, 0.1, 0.08)
 const TEXT_LIGHT := Color(0.9, 0.85, 0.95)
-## Carte améliorée : stat améliorée en vert, sigil greffé et étoile en doré
-## (versions claires pour les cartes étranges, qui sont sombres).
+## Stat augmentée en vert, sigil greffé à l'encre rouge (versions claires pour les cartes
+## étranges, qui sont sombres).
 const TEXT_UPGRADED := Color(0.1, 0.55, 0.15)
 const TEXT_UPGRADED_ON_DARK := Color(0.5, 1.0, 0.5)
-const TEXT_GRAFTED := Color(0.78, 0.5, 0.02)
-const TEXT_GRAFTED_ON_DARK := Color(1.0, 0.82, 0.3)
+const TEXT_GRAFTED := Color(0.47, 0.13, 0.1)
+const TEXT_GRAFTED_ON_DARK := Color(0.96, 0.6, 0.52)
 ## Attaque baissée par une carte adverse.
 const TEXT_LOWERED := Color(0.75, 0.1, 0.08)
 const TEXT_LOWERED_ON_DARK := Color(1.0, 0.45, 0.4)
@@ -62,7 +62,15 @@ const ART_Z: float = -0.08
 ## Position des chiffres (attaque à gauche, PV à droite) et du nom des sigils.
 const STAT_X: float = 0.22
 const STAT_Z: float = 0.35
-const SIGIL_Z: float = 0.16
+## Place des sigils, entre le dessin et le filet : chacun a sa ligne, le texte ne passe jamais
+## à la ligne et rétrécit pour tenir. À partir de quatre, deux colonnes.
+const SIGIL_Z: float = 0.178
+const SIGIL_AREA := Vector2(0.53, 0.132)
+const SIGIL_FONT: int = 33
+const TEXT_PIXEL: float = 0.0021
+const SIGIL_COLUMNS_FROM: int = 4
+## Papier et encre de l'encadrement des cartes améliorées : normales, étranges.
+const FRAME_INKS: Array[Array] = [[Color("d8c08c"), Color("40271a")], [Color("2b1f38"), Color("b9a2cf")]]
 
 ## Partie de la carte qu'on peut mettre en évidence (établi, création de carte).
 enum Part { ATTACK, HEALTH, SIGILS }
@@ -90,13 +98,11 @@ var _raise_glow: float = 1.0
 var _body: MeshInstance3D
 var _frame: MeshInstance3D
 var _name_label: Label3D
-var _sigil_label: Label3D
+## Un texte par sigil, et la couture sous ceux qui sont greffés.
+var _sigils: Node3D
 var _attack_label: Label3D
 var _health_label: Label3D
-var _graft_label: Label3D
-## Petite étoile dorée dans le coin : la carte a été améliorée ou greffée.
-var _badge: MeshInstance3D
-## Dorures sur le dessin, de plus en plus riches (CardData.upgrade_level).
+## Encadrement gravé du dessin, plus ouvragé à chaque amélioration, avec leur compte en bas.
 var _foil: MeshInstance3D
 var _foil_material: ShaderMaterial
 ## États en cours, montrés par des objets posés sur la carte : le carton de Planqué (avec
@@ -280,7 +286,6 @@ func _build_box() -> Node3D:
 	Props.box(box, Vector3(0.47, 0.02, 0.31), Vector3(0, 0.012, 0), paper)
 	Props.box(box, Vector3(0.09, 0.008, 0.285), Vector3(0, 0.2, 0), Props.plain(Color(0.88, 0.74, 0.5), 0.4))  # le scotch
 	Props.box(box, Vector3(0.09, 0.07, 0.006), Vector3(0, 0.17, 0.14), Props.plain(Color(0.88, 0.74, 0.5), 0.4))
-	Props.ink(box, 0.007)
 	Props.box(box, Vector3(0.3, 0.085, 0.006), Vector3(0, 0.1, 0.141), Props.plain(Color(0.05, 0.03, 0.04)))  # la fente
 	for x: float in [-0.065, 0.065]:
 		_box_eyes.append(Props.ball(box, 0.034, Vector3(x, 0.1, 0.146), Props.glowing(Color(1.0, 0.98, 0.9), 0.35), Vector3(1.15, 1.0, 0.3)))
@@ -305,16 +310,37 @@ func set_frozen(frozen: bool) -> void:
 	if _ice == null:
 		_ice = Node3D.new()
 		_visual.add_child(_ice)
+		_ice.set_meta(&"no_ink", true)
 		var glass := StandardMaterial3D.new()
 		glass.albedo_color = Color(0.62, 0.86, 1.0, 0.5)
 		glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		glass.roughness = 0.08
-		Props.box(_ice, Vector3(ART_SIZE.x + 0.04, 0.05, ART_SIZE.y + 0.04), Vector3(0, THICKNESS + 0.026, ART_Z), glass)
+		Props.box(_ice, Vector3(WIDTH + 0.05, 0.075, LENGTH + 0.05), Vector3(0, THICKNESS + 0.03, 0), glass)  # toute la carte est prise
 		var frost: Material = Props.plain(Color(0.88, 0.96, 1.0), 0.2)
-		for spot: Array in [[-0.27, -0.22, 0.13, 0.4], [-0.22, -0.26, 0.09, -0.3], [0.27, 0.08, 0.14, -0.4], [0.2, 0.11, 0.08, 0.3], [-0.26, 0.09, 0.09, 0.5], [0.27, -0.24, 0.1, -0.2]]:
+		for spot: Array in [[-0.33, -0.36, 0.24, 0.4], [-0.25, -0.44, 0.15, -0.3], [0.33, 0.12, 0.22, -0.4], [0.31, 0.24, 0.13, 0.3], [-0.33, 0.1, 0.16, 0.5], [0.33, -0.38, 0.2, -0.3], [-0.32, 0.4, 0.2, 0.4], [0.24, 0.45, 0.14, -0.2], [0.05, -0.46, 0.12, 0.2]]:
 			var spike: MeshInstance3D = Props.tube(_ice, 0.0, 0.035, spot[2], Vector3(spot[0], THICKNESS + spot[2] / 2.0, spot[1]), frost, 5)
 			spike.rotation.z = spot[3]
 	_ice.visible = frozen
+	if frozen and not instant and is_inside_tree():  # la glace pousse autour d'elle
+		_ice.scale = Vector3(1.0, 0.05, 1.0)
+		_ice.create_tween().tween_property(_ice, "scale", Vector3.ONE, Tempo.of(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Gelée quand vient son tour : elle tire de toutes ses forces, la glace tient. Elle n'attaque pas.
+func strain() -> void:
+	if instant:
+		return
+	var home: Vector3 = position
+	var way: float = -1.0 if side == Board.Side.PLAYER else 1.0
+	var pull: Tween = _tween()
+	for i: int in 3:
+		pull.tween_property(self, "position", home + Vector3(0.025 * (1 - i), 0.02, way * (0.04 + 0.03 * i)), 0.09).set_trans(Tween.TRANS_SINE)
+		pull.tween_property(self, "position", home, 0.07)
+
+
+## La glace casse : la carte est libre.
+func thaw() -> void:
+	set_frozen(false)
 
 
 # --- Mise en évidence ------------------------------------------------------------
@@ -370,12 +396,11 @@ func preview_stat(stat: int) -> void:
 
 func _set_lift(height: float) -> void:
 	for part: int in _lifted:
-		var labels: Array = [[_attack_label], [_health_label], [_sigil_label, _graft_label]][part]
-		for label: Label3D in labels:
-			label.position.y = THICKNESS + 0.002 + height
+		var texts: Node3D = [_attack_label, _health_label, _sigils][part]
+		texts.position.y = THICKNESS + 0.002 + height
 		var at := Vector3(0, THICKNESS + height - 0.016, STAT_Z)
 		if part == Part.SIGILS:
-			at.z = SIGIL_Z + 0.02
+			at.z = SIGIL_Z
 		else:
 			at.x = -STAT_X if part == Part.ATTACK else STAT_X
 		(_lifted[part] as MeshInstance3D).position = at
@@ -590,11 +615,11 @@ func _line_height(line: Array, font_size: int) -> float:
 	var width: float = _details_width()
 	var font: Font = Style.title_font() if line[2] else Style.body_font()
 	var size: Vector2 = font.get_multiline_string_size(line[0], HORIZONTAL_ALIGNMENT_CENTER, width, _line_size(line, font_size))
-	return (size.y + 4.0) * _sigil_label.pixel_size
+	return (size.y + 4.0) * TEXT_PIXEL
 
 
 func _details_width() -> float:
-	return (WIDTH - 0.11) / _sigil_label.pixel_size
+	return (WIDTH - 0.11) / TEXT_PIXEL
 
 
 func _clear_details() -> void:
@@ -839,33 +864,94 @@ func _tween() -> Tween:
 
 
 func _set_text_color(color: Color) -> void:
-	for label: Label3D in [_name_label, _sigil_label, _attack_label, _health_label]:
+	for label: Label3D in [_name_label, _attack_label, _health_label]:
 		label.modulate = color
 		label.outline_modulate = color
 
 
-## Montre ce qui a été modifié sur la carte (les stats améliorées à l'établi restent
-## normales : le vert est réservé aux bonus reçus pendant un combat) : sigils
-## greffés en doré (sur leur propre ligne), étoile dorée dans le coin.
+## Écrit les sigils (à l'encre rouge et recousus s'ils sont greffés) et l'encadrement d'une
+## carte modifiée. Les stats améliorées à l'établi restent normales : le vert est réservé aux
+## bonus reçus pendant un combat.
 func _show_modifications(data: CardData, dark: bool) -> void:
-	var normal: Array[String] = []
-	var grafted: Array[String] = []
-	for sigil_data: SigilData in data.sigils:
-		if sigil_data == null:
-			continue
-		if data.grafted_sigils.has(sigil_data):
-			grafted.append(sigil_data.display_name)
-		else:
-			normal.append(sigil_data.display_name)
-	_sigil_label.text = ", ".join(normal)
-	_graft_label.text = ", ".join(grafted)
-	var gold: Color = TEXT_GRAFTED_ON_DARK if dark else TEXT_GRAFTED
-	_graft_label.modulate = gold
-	_graft_label.outline_modulate = gold
-	_badge.visible = data.is_modified()
+	_write_sigils(data, dark)
 	_foil.visible = data.is_modified()
-	_foil_material.set_shader_parameter("tier", float(mini(data.upgrade_level(), MAX_FOIL)))
+	var upgrades: int = data.attack_bonus + data.health_bonus
+	_foil_material.set_shader_parameter("tier", float(clampi(upgrades, 1, MAX_FOIL)))
+	_foil_material.set_shader_parameter("marks", float(mini(upgrades, MAX_FOIL)))
+	_foil_material.set_shader_parameter("paper", FRAME_INKS[int(dark)][0])
+	_foil_material.set_shader_parameter("ink", FRAME_INKS[int(dark)][1])
 	_foil_material.set_shader_parameter("dim", 1.0)
+
+
+## Les noms des sigils écrits sur la carte, dans l'ordre.
+func written_sigils() -> Array[String]:
+	var names: Array[String] = []
+	for label: Label3D in _sigils.get_children():
+		names.append(label.text)
+	return names
+
+
+func _write_sigils(data: CardData, dark: bool) -> void:
+	for old: Node in _sigils.get_children():
+		_sigils.remove_child(old)
+		old.queue_free()
+	var shown: Array[SigilData] = data.sigils.filter(func(sigil: SigilData) -> bool: return sigil != null)
+	if shown.is_empty():
+		return
+	var columns: int = 2 if shown.size() >= SIGIL_COLUMNS_FROM else 1
+	var rows: int = ceili(shown.size() / float(columns))
+	var cell := Vector2(SIGIL_AREA.x / columns, SIGIL_AREA.y / rows)
+	# La même taille pour tous : celle du nom le plus long.
+	var font: Font = Style.body_font()
+	var font_size: int = SIGIL_FONT
+	var widest: float = 0.0
+	for sigil: SigilData in shown:
+		widest = maxf(widest, font.get_string_size(sigil.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, SIGIL_FONT).x * TEXT_PIXEL)
+	font_size = floori(font_size * minf(1.0, minf((cell.x - 0.025) / widest, cell.y / (font.get_height(SIGIL_FONT) * TEXT_PIXEL))))
+	for i: int in shown.size():
+		@warning_ignore("integer_division")
+		var row: int = i / columns
+		var alone: bool = columns == 2 and i == shown.size() - 1 and i % 2 == 0  # seul sur sa ligne : au milieu
+		var x: float = 0.0 if columns == 1 or alone else (i % 2 - 0.5) * cell.x
+		var grafted: bool = data.grafted_sigils.has(shown[i])
+		var label: Label3D = _make_label(Vector3(x, 0.0, (row - (rows - 1) / 2.0) * cell.y), font_size, false)
+		label.reparent(_sigils, false)
+		label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		label.text = shown[i].display_name
+		label.modulate = (TEXT_GRAFTED_ON_DARK if dark else TEXT_GRAFTED) if grafted else (TEXT_LIGHT if dark else TEXT_DARK)
+		label.outline_size = 2
+		label.outline_modulate = label.modulate
+		if grafted:
+			var width: float = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x * TEXT_PIXEL
+			label.add_child(_stitches(width, font_size * TEXT_PIXEL, label.modulate))
+
+
+## Une couture sous un sigil greffé : un fil, et des points en travers.
+func _stitches(width: float, height: float, color: Color) -> MeshInstance3D:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var y: float = -height * 0.52
+	var thread: float = height * 0.045
+	var count: int = maxi(roundi(width / (height * 0.42)), 3)
+	var strokes: Array[Array] = [[Vector2(-width / 2.0, y), Vector2(width / 2.0, y)]]
+	for i: int in count:
+		var x: float = lerpf(-width / 2.0, width / 2.0, (i + 0.5) / count)
+		strokes.append([Vector2(x - height * 0.06, y - height * 0.11), Vector2(x + height * 0.06, y + height * 0.11)])
+	for stroke: Array in strokes:
+		var from: Vector2 = stroke[0]
+		var to: Vector2 = stroke[1]
+		var side_way: Vector2 = (to - from).orthogonal().normalized() * thread
+		for point: Vector2 in [from - side_way, to - side_way, to + side_way, from - side_way, to + side_way, from + side_way]:
+			tool.add_vertex(Vector3(point.x, point.y, 0.0))
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.cull_mode = BaseMaterial3D.CULL_DISABLED
+	look.albedo_color = color
+	tool.set_material(look)
+	var seam := MeshInstance3D.new()
+	seam.mesh = tool.commit()
+	seam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return seam
 
 
 ## Attaque changée pendant le combat (ex. Chef de bande, Bagarreur) : en vert si elle
@@ -901,8 +987,7 @@ func sink_into_shadow(delay: float = 0.0) -> Tween:
 	var tween: Tween = _tween()
 	tween.tween_interval(delay)
 	tween.tween_callback(func() -> void:
-		_foil.visible = false
-		_badge.visible = false)
+		_foil.visible = false)
 	tween.tween_property(_body_material, "albedo_color", Color(0.03, 0.02, 0.04), 0.6)
 	tween.parallel().tween_property(_art_material, "albedo_color", Color(0.03, 0.02, 0.04), 0.6)
 	tween.parallel().tween_property(_edge_material, "albedo_color", Color(0.03, 0.02, 0.04), 0.6)
@@ -973,9 +1058,9 @@ func _build() -> void:
 	_name_label = _make_label(Vector3(0, top, -0.346), 29, true)
 	_name_label.line_spacing = -14.0
 	_name_label.width = 0.5 / _name_label.pixel_size
-	_sigil_label = _make_label(Vector3(0, top, SIGIL_Z), 33, false)
-	_sigil_label.outline_size = 2
-	_graft_label = _make_label(Vector3(0, top, SIGIL_Z + 0.062), 25, true)
+	_sigils = Node3D.new()
+	_sigils.position = Vector3(0, top, SIGIL_Z)
+	_visual.add_child(_sigils)
 	_attack_label = _make_label(Vector3(-STAT_X, top, STAT_Z), 58, true)
 	_attack_label.width = (WIDTH / 2.0 - 0.02) / _attack_label.pixel_size
 	_health_label = _make_label(Vector3(STAT_X, top, STAT_Z), 58, true)
@@ -983,24 +1068,6 @@ func _build() -> void:
 	for label: Label3D in [_attack_label, _health_label]:
 		label.offset = Vector2(0, 7)
 	_health_label.width = (WIDTH / 2.0 - 0.02) / _health_label.pixel_size
-	_badge = MeshInstance3D.new()
-	_badge.mesh = _star_mesh()
-	var star_gold: StandardMaterial3D = Props.plain(Color(0.98, 0.6, 0.06), 0.35)
-	star_gold.emission_enabled = true
-	star_gold.emission = Color(0.35, 0.16, 0.0)
-	_badge.material_override = star_gold
-	# Un bord brun, pour la détacher du papier clair.
-	var rim := MeshInstance3D.new()
-	rim.mesh = _badge.mesh
-	rim.material_override = Props.plain(Color(0.3, 0.13, 0.05))
-	rim.scale = Vector3(1.32, 0.2, 1.32)
-	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_badge.add_child(rim)
-	_badge.position = Vector3(-WIDTH / 2.0 + 0.085, THICKNESS + 0.002, -LENGTH / 2.0 + 0.085)
-	_badge.rotation.y = 0.16
-	_badge.visible = false
-	_visual.add_child(_badge)
-
 	var area := Area3D.new()
 	var shape := CollisionShape3D.new()
 	var box_shape := BoxShape3D.new()
@@ -1058,27 +1125,6 @@ static func _card_mesh(thickness: float = THICKNESS) -> ArrayMesh:
 
 
 static var _meshes: Dictionary = {}
-static var _star: ArrayMesh
-
-
-## Une étoile à cinq branches, bombée au milieu.
-static func _star_mesh() -> ArrayMesh:
-	if _star != null:
-		return _star
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_smooth_group(-1)  # des facettes bien nettes
-	for i: int in 10:
-		var points: Array[Vector3] = [Vector3(0, 0.022, 0)]
-		for k: int in [i, i + 1]:
-			var angle: float = k * TAU / 10.0 - PI / 2.0
-			var reach: float = 0.074 if k % 2 == 0 else 0.033
-			points.append(Vector3(cos(angle) * reach, 0.0, sin(angle) * reach))
-		for point: Vector3 in points:
-			tool.add_vertex(point)
-	tool.generate_normals()
-	_star = tool.commit()
-	return _star
 
 
 ## Une pile de cartes face cachée (deck, Ordures, défausse), épaisse de `thickness`.
@@ -1110,7 +1156,7 @@ func _make_label(at: Vector3, font_size: int, bold: bool) -> Label3D:
 	var label := Label3D.new()
 	label.position = at
 	label.rotation_degrees = Vector3(-90, 0, 0)
-	label.pixel_size = 0.0021
+	label.pixel_size = TEXT_PIXEL
 	label.font_size = font_size
 	label.font = Style.title_font() if bold else Style.body_font()
 	label.outline_size = 0

@@ -19,13 +19,10 @@ func _init() -> void:
 func _ready() -> void:
 	_open_button = Button.new()
 	_open_button.text = "Pause"
-	_open_button.flat = true
 	_open_button.focus_mode = Control.FOCUS_NONE
 	_open_button.theme = Style.theme()
 	_open_button.add_theme_font_size_override("font_size", 16)
-	_open_button.modulate.a = 0.65
-	_open_button.add_theme_constant_override("outline_size", 6)
-	_open_button.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.03))
+	_open_button.modulate.a = 0.85
 	_open_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 	_open_button.pressed.connect(open)
 	add_child(_open_button)
@@ -41,26 +38,22 @@ func _ready() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_screen.add_child(center)
+	var paper := PaperPanel.new(46.0)
+	center.add_child(paper)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 16)
-	center.add_child(box)
-	var title := Label.new()
-	title.text = "Pause"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_override("font", Style.title_font())
-	title.add_theme_font_size_override("font_size", 48)
-	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.6))
-	box.add_child(title)
-	Style.menu_button(box, "Reprendre", Color(0.3, 0.62, 0.3), close)
+	box.add_theme_constant_override("separation", 6)
+	paper.add_child(box)
+	box.add_child(Style.ink_label("Pause", 44))
+	Style.ornament(box)
+	Style.menu_button(box, "Reprendre", close)
+	Style.menu_button(box, "Menu principal", _to_title)
+	Style.menu_button(box, "Quitter le jeu", func() -> void: get_tree().quit())
+	Style.ornament(box)
 	settings = SettingsBox.new()
 	box.add_child(settings)
-	Style.menu_button(box, "Menu principal", Color(0.86, 0.68, 0.3), _to_title)
-	Style.menu_button(box, "Quitter le jeu", Color(0.45, 0.4, 0.36), func() -> void: get_tree().quit())
-	var note := Label.new()
-	note.text = "La partie est sauvegardée entre les combats :\nun combat en cours reprendra à son début."
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.add_theme_font_size_override("font_size", 15)
-	note.modulate.a = 0.7
+	Style.ornament(box)
+	var note: Label = Style.ink_label("La partie est sauvegardée entre les combats :\nun combat en cours reprendra à son début.", 14)
+	note.add_theme_font_override("font", Style.body_font())
 	box.add_child(note)
 
 

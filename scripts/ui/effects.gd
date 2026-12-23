@@ -1,6 +1,6 @@
 class_name Effects
 extends RefCounted
-## Effets visuels courts, posés sur la table puis supprimés : gros coup, confettis, magie.
+## Effets visuels courts, posés sur la table puis supprimés : gros coup, glace, magie.
 
 
 ## Onde de choc et éclats, pour un gros coup.
@@ -79,11 +79,20 @@ static func tears(parent: Node3D, at: Vector3) -> void:
 		fly.tween_callback(drop.queue_free)
 
 
-## Pluie de confettis après une victoire.
-static func confetti(parent: Node3D) -> void:
-	for x: float in [-2.2, 0.0, 2.2]:
-		_burst(parent, Vector3(x, 0.4, -0.4), 45, 4.6, 0.05, 2.6, -4.0,
-			[Color(1.0, 0.45, 0.6), Color(0.4, 0.8, 1.0), Color(1.0, 0.85, 0.3), Color(0.5, 0.95, 0.5)], false)
+## La glace qui emprisonnait une carte éclate.
+static func shards(parent: Node3D, at: Vector3) -> void:
+	_burst(parent, at + Vector3(0, 0.12, 0), 34, 2.9, 0.085, 0.9, -6.5, [Color(0.78, 0.92, 1.0), Color(0.55, 0.78, 0.95), Color(0.95, 0.99, 1.0)], false)
+	_burst(parent, at + Vector3(0, 0.12, 0), 14, 1.6, 0.03, 0.8, -2.0, [Color(0.85, 0.96, 1.0)], true)
+
+
+## De la terre projetée (la plante géante sort du sol).
+static func earth(parent: Node3D, at: Vector3, strength: float) -> void:
+	_burst(parent, at, int(60 * strength), 4.4 * strength, 0.12, 1.5, -7.0, [Color(0.2, 0.13, 0.08), Color(0.3, 0.2, 0.12), Color(0.16, 0.22, 0.08)], false)
+
+
+## De la neige projetée (le bonhomme de neige se dresse).
+static func snow(parent: Node3D, at: Vector3) -> void:
+	_burst(parent, at, 90, 4.2, 0.09, 1.6, -4.5, [Color(0.95, 0.98, 1.0), Color(0.82, 0.9, 0.98)], false)
 
 
 ## Petites étincelles, pour une carte invoquée ou une création.
@@ -96,7 +105,7 @@ static func shell(parent: Node3D, at: Vector3) -> void:
 	_burst(parent, at + Vector3(0, 0.1, 0), 22, 2.4, 0.075, 0.9, -6.0, [Color(0.98, 0.93, 0.83), Color(0.9, 0.8, 0.64)], false)
 
 
-static func _burst(parent: Node3D, at: Vector3, amount: int, speed: float, size: float, life: float, gravity: float, colors: Array, glow: bool) -> void:
+static func _burst(parent: Node3D, at: Vector3, amount: int, speed: float, size: float, life: float, gravity: float, colors: Array, glow: bool) -> CPUParticles3D:
 	var bits := CPUParticles3D.new()
 	bits.one_shot = true
 	bits.explosiveness = 0.95
@@ -134,3 +143,4 @@ static func _burst(parent: Node3D, at: Vector3, amount: int, speed: float, size:
 	parent.add_child(bits)
 	bits.emitting = true
 	bits.finished.connect(bits.queue_free)
+	return bits

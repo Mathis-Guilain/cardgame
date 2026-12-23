@@ -58,6 +58,24 @@ turn = 6
 lane = 3
 card = ExtResource("3_magic_lantern")
 
+[sub_resource type="Resource" id="placement_8"]
+script = ExtResource("2_placement")
+turn = 1
+lane = 2
+card = ExtResource("3_picture_book")
+
+[sub_resource type="Resource" id="placement_9"]
+script = ExtResource("2_placement")
+turn = 3
+lane = 0
+card = ExtResource("3_rocking_horse")
+
+[sub_resource type="Resource" id="placement_10"]
+script = ExtResource("2_placement")
+turn = 4
+lane = 1
+card = ExtResource("3_picture_book")
+
 [resource]
 script = ExtResource("1_plan")
 opponent_name = "Le cheval et le livre"
@@ -65,4 +83,4 @@ look = &"horse_and_book"
 opening_lines = Array[String](["« Hue ! — Chapitre deux : il tombe. »"])
 beaten_lines = Array[String](["« Au galop ! — Épilogue. Plus personne ne lit. »"])
 winning_lines = Array[String](["« Hue ! — Je te l'avais dit : il tombe. »"])
-placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7")])
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9"), SubResource("placement_10")])

@@ -45,7 +45,6 @@ func build(place: StringName, amount: int) -> void:
 		&"memories": _film_strip(amount)
 		&"void": _doors(amount)
 		_: _headlights(amount)
-	Props.ink(self, 0.012)
 	_lit.resize(amount)
 	for i: int in amount:
 		set_lit(i, false)
@@ -232,7 +231,7 @@ func _film_strip(amount: int) -> void:
 			Props.box(self, Vector3(0.075, 0.06, 0.02), middle + Vector3(-length / 2.0 + (i + 0.5) * length / (amount * 4.0), side * 0.275, 0.024), Props.plain(Color(0.92, 0.84, 0.68))).set_meta(&"no_ink", true)
 	for i: int in amount:
 		var look: StandardMaterial3D = _bulb(Color(0.95, 0.9, 0.8))
-		var path: String = "res://art/memories/memory_%d.svg" % (i + 1)
+		var path: String = "res://art/memories/memory_%d.jpg" % (i + 1)
 		if ResourceLoader.exists(path):
 			look.albedo_texture = load(path)
 			look.emission_texture = look.albedo_texture

@@ -91,12 +91,13 @@ func _stand() -> void:
 	_pinwheel(Vector3(4.75, FLOOR_Y, -3.0))
 	# Le chat du voisin traverse le jardin, derrière l'adversaire.
 	var cat: Node3D = _animal(Color(0.92, 0.55, 0.24), 0.5, true)
-	_visit(cat, 11.0, 14.0, _walk_across.bind(cat, Vector3(-7.0, FLOOR_Y + 0.02, -4.2), Vector3(7.0, FLOOR_Y + 0.02, -4.0), 4.5))
+	# Il sort d'une haie et rentre dans l'autre (voir Room._side_hedges).
+	_visit(cat, 15.0, 12.0, _walk_across.bind(cat, Vector3(-9.6, FLOOR_Y + 0.02, -4.2), Vector3(9.6, FLOOR_Y + 0.02, -4.1), 4.5))
 	var flock: Node3D = _node(Vector3.ZERO)
 	for i: int in 3:
 		_bird(flock, Vector3(-0.7 * absi(i - 1), 0.25 * i, -0.6 * i))
-	_visit(flock, 9.0, 10.0, func(at: float) -> void:
-		flock.position = Vector3(lerpf(-13.0, 13.0, at), 5.2 + 0.5 * sin(at * 7.0), -11.0)
+	_visit(flock, 14.0, 10.0, func(at: float) -> void:
+		flock.position = Vector3(lerpf(-21.0, 21.0, at), 5.2 + 0.5 * sin(at * 7.0), -11.0)
 		flock.visible = day > 0.4)
 
 
@@ -105,7 +106,6 @@ func _paddling_pool(at: Vector3) -> void:
 	var pool: Node3D = _node(at)
 	for i: int in 3:
 		Props.ring(pool, 0.6, 0.84, Vector3(0, 0.1 + 0.15 * i, 0), Props.plain([Color(0.3, 0.62, 0.9), Color(0.98, 0.95, 0.88), Color(0.95, 0.45, 0.42)][i], 0.4))
-	Props.ink(pool, INK)
 	Props.tube(pool, 0.68, 0.68, 0.02, Vector3(0, 0.36, 0), Props.plain(Color(0.35, 0.75, 0.9), 0.08, 0.1), 28)
 	var duck: Node3D = _node(Vector3(0, 0.4, 0), pool)
 	var yellow: Material = Props.plain(Color(1.0, 0.82, 0.2), 0.4)
@@ -115,7 +115,6 @@ func _paddling_pool(at: Vector3) -> void:
 	Props.tube(duck, 0.0, 0.06, 0.12, Vector3(-0.2, 0.07, 0), yellow).rotation.z = 0.8
 	for z: float in [-0.055, 0.055]:
 		Props.ball(duck, 0.016, Vector3(0.19, 0.19, z), Props.plain(Color.BLACK, 0.2))
-	Props.ink(duck, INK * 0.8)
 	_always.append(func(time: float) -> void:
 		var turn: float = time * 0.35
 		duck.position = Vector3(cos(turn) * 0.36, 0.42 + 0.015 * sin(time * 2.1), -sin(turn) * 0.36)
@@ -140,7 +139,6 @@ func _picnic(at: Vector3) -> void:
 	Props.tube(things, 0.2, 0.16, 0.03, Vector3(0.05, 0.06, 0.3), Props.plain(Color(0.6, 0.8, 0.86), 0.3))
 	Props.tube(things, 0.12, 0.16, 0.12, Vector3(0.05, 0.13, 0.3), Props.plain(Color(0.82, 0.55, 0.3)))
 	Props.ball(things, 0.05, Vector3(0.05, 0.22, 0.3), Props.plain(Color(0.9, 0.2, 0.25), 0.3))
-	Props.ink(things, INK)
 	var ants: Node3D = _node(Vector3.ZERO, place)
 	var black: Material = Props.plain(Color(0.08, 0.05, 0.05))
 	for i: int in 6:
@@ -161,7 +159,6 @@ func _pinwheel(at: Vector3) -> void:
 		var sail: MeshInstance3D = Props.ball(arm, 0.17, Vector3(0.05, 0.19, 0), Props.plain([Color(0.95, 0.4, 0.4), Color(1.0, 0.85, 0.35), Color(0.4, 0.7, 0.95)][i % 3], 0.5), Vector3(0.5, 1.0, 0.12))
 		sail.rotation.z = -0.35
 	Props.ball(wheel, 0.05, Vector3(0, 0, 0.03), Props.plain(Color(0.95, 0.92, 0.85)))
-	Props.ink(stick, INK)
 	_always.append(func(time: float) -> void:
 		wheel.rotation.z = -time * 1.6 - 1.2 * sin(time * 0.6))
 
@@ -178,7 +175,7 @@ func _garage() -> void:
 	var mouse: Node3D = _animal(Color(0.5, 0.48, 0.5), 0.2, false)
 	_visit(mouse, 5.5, 11.0, func(at: float) -> void:
 		var way: float = at + 0.055 * sin(at * TAU * 2.0)
-		_walk_across(way, mouse, Vector3(6.4, FLOOR_Y + 0.02, -3.5), Vector3(-6.4, FLOOR_Y + 0.02, -3.7), 22.0))
+		_walk_across(way, mouse, Vector3(8.2, FLOOR_Y + 0.02, -3.5), Vector3(-8.2, FLOOR_Y + 0.02, -3.7), 22.0))
 	# Deux yeux s'allument sous l'étagère. Ils clignent. Puis plus rien.
 	var eyes: Node3D = _node(Vector3(-5.6, FLOOR_Y + 0.42, -4.0))
 	for x: float in [-0.1, 0.1]:
@@ -196,7 +193,6 @@ func _drip(from: Vector3) -> void:
 	var bucket: Node3D = _node(ground)
 	Props.tube(bucket, 0.34, 0.25, 0.5, Vector3(0, 0.25, 0), Props.plain(Color(0.5, 0.56, 0.6), 0.35, 0.6))
 	Props.ring(bucket, 0.32, 0.37, Vector3(0, 0.5, 0), Props.plain(Color(0.62, 0.68, 0.72), 0.3, 0.6))
-	Props.ink(bucket, INK)
 	Props.tube(bucket, 0.31, 0.31, 0.01, Vector3(0, 0.47, 0), Props.plain(Color(0.16, 0.26, 0.34), 0.05, 0.3))
 	var drop: MeshInstance3D = Props.ball(self, 0.035, from, Props.glowing(Color(0.55, 0.8, 1.0), 0.6), Vector3(0.8, 1.5, 0.8))
 	var ripple_look: StandardMaterial3D = Props.glowing(Color(0.6, 0.8, 0.95), 0.6)
@@ -228,7 +224,6 @@ func _tool_cart(at: Vector3) -> void:
 		Props.tube(cart, 0.09, 0.09, 0.07, Vector3(x, 0.08, 0.25), Props.plain(Color(0.1, 0.1, 0.11))).rotation.x = PI / 2.0
 	Props.tube(cart, 0.2, 0.23, 0.05, Vector3(0, 1.28, 0), steel)
 	Props.rod(cart, Vector3(0, 1.28, 0), Vector3(0, 1.7, 0), 0.03, steel)
-	Props.ink(cart, INK)
 	var head: Node3D = _node(Vector3(0, 1.8, 0.05), cart)
 	for size: float in [0.34, 0.22]:
 		Props.ring(head, size - 0.012, size + 0.012, Vector3(0, 0, 0.09), steel).rotation.x = PI / 2.0
@@ -267,7 +262,6 @@ func _toy_robot(at: Vector3) -> void:
 	var key: Node3D = _node(Vector3(0, 0.46, -0.16), robot)
 	for x: float in [-0.06, 0.06]:
 		Props.ring(key, 0.03, 0.055, Vector3(x, 0, 0), Props.plain(Color(0.85, 0.65, 0.25), 0.3, 0.6)).rotation.x = PI / 2.0
-	Props.ink(robot, INK)
 	_always.append(func(time: float) -> void:
 		var step: float = sin(time * 4.0)
 		legs[0].rotation.x = 0.45 * step
@@ -292,8 +286,8 @@ func _greenhouse() -> void:
 	var dark: Material = Props.plain(Color(0.02, 0.06, 0.05))
 	for i: int in 9:
 		Props.ball(shadow, 0.34 - 0.025 * i, Vector3(-0.42 * i, 0, 0), dark, Vector3(1.2, 0.9, 0.06))
-	_visit(shadow, 13.0, 16.0, func(at: float) -> void:
-		shadow.position = Vector3(lerpf(-9.0, 12.0, at), 2.3 + 0.35 * sin(at * 9.0), Room.WALL_Z - 0.03)
+	_visit(shadow, 22.0, 16.0, func(at: float) -> void:
+		shadow.position = Vector3(lerpf(-17.0, 20.0, at), 2.3 + 0.35 * sin(at * 9.0), Room.WALL_Z - 0.03)
 		for i: int in shadow.get_child_count():
 			(shadow.get_child(i) as Node3D).position.y = 0.3 * sin(at * 40.0 - i * 0.7))
 
@@ -304,7 +298,6 @@ func _pond(at: Vector3) -> void:
 	Props.tube(pond, 0.82, 0.72, 0.42, Vector3(0, 0.21, 0), Props.wood(Color(0.4, 0.29, 0.2), 0.2, false, true), 28)
 	for y: float in [0.1, 0.33]:
 		Props.ring(pond, 0.77, 0.83, Vector3(0, y, 0), Props.plain(Color(0.45, 0.48, 0.45), 0.4, 0.5))
-	Props.ink(pond, INK)
 	Props.tube(pond, 0.77, 0.77, 0.01, Vector3(0, 0.4, 0), Props.plain(Color(0.09, 0.27, 0.24), 0.05, 0.3), 28)
 	for spot: Vector3 in [Vector3(-0.3, 0.42, 0.1), Vector3(0.35, 0.42, -0.2), Vector3(0.1, 0.42, 0.42)]:
 		Props.tube(pond, 0.2, 0.2, 0.012, spot, Props.plain(Color(0.35, 0.62, 0.3)), 18)
@@ -318,7 +311,6 @@ func _pond(at: Vector3) -> void:
 		Props.ball(frog, 0.014, Vector3(x, 0.217, 0.1), Props.plain(Color.BLACK, 0.2))
 		Props.ball(frog, 0.06, Vector3(x * 1.9, 0.04, -0.03), green, Vector3(0.8, 0.6, 1.4))
 	var throat: MeshInstance3D = Props.ball(frog, 0.07, Vector3(0, 0.08, 0.11), Props.plain(Color(0.9, 0.92, 0.6), 0.4))
-	Props.ink(frog, INK * 0.8)
 	_always.append(func(time: float) -> void:
 		var puff: float = maxf(sin(time * 5.0), 0.0) * (1.0 if fmod(time, 5.0) < 2.5 else 0.1)
 		throat.scale = Vector3.ONE * (0.9 + 0.7 * puff)
@@ -337,7 +329,6 @@ func _snapper(at: Vector3) -> void:
 	Props.tube(plant, 0.42, 0.3, 0.55, Vector3(0, 0.28, 0), Props.plain(Color(0.7, 0.36, 0.24)))
 	Props.ring(plant, 0.36, 0.46, Vector3(0, 0.55, 0), Props.plain(Color(0.78, 0.42, 0.28)))
 	Props.tube(plant, 0.37, 0.37, 0.02, Vector3(0, 0.56, 0), Props.plain(Color(0.2, 0.13, 0.09)))
-	Props.ink(plant, INK)
 	var stem: Node3D = _node(Vector3(0, 0.56, 0), plant)
 	var green: Material = Props.plain(Color(0.34, 0.6, 0.28))
 	Props.rod(stem, Vector3.ZERO, Vector3(-0.12, 0.45, 0.05), 0.05, green)
@@ -360,7 +351,6 @@ func _snapper(at: Vector3) -> void:
 			for i: int in 5:
 				Props.ball(jaw, 0.04, Vector3(-0.16 + 0.08 * i, 0.17 - 0.015 * absi(i - 2), 0.2 + 0.07 * (i % 2)), Props.plain(Color(1.0, 0.85, 0.6)), Vector3(1, 0.5, 1))
 		jaws.append(jaw)
-	Props.ink(stem, INK)
 	_always.append(func(time: float) -> void:
 		stem.rotation = Vector3(0.06 * sin(time * 0.9), 0.25 * sin(time * 0.43), 0.09 * sin(time * 0.7))
 		var beat: float = fmod(time, 6.5)
@@ -387,7 +377,6 @@ func _snail() -> void:
 		Props.rod(horn, Vector3.ZERO, Vector3(0, 0.06, 0.01), 0.006, skin)
 		Props.ball(horn, 0.013, Vector3(0, 0.065, 0.01), Props.plain(Color.BLACK, 0.3))
 		horns.append(horn)
-	Props.ink(snail, INK * 0.6)
 	_always.append(func(time: float) -> void:
 		var way: float = pingpong(time * 0.022, 4.4)
 		snail.position = Vector3(-4.17, 0.03, 2.3 - way)
@@ -404,12 +393,13 @@ func _cold_room() -> void:
 	_big_fan(Vector3(2.6, 2.55, Room.WALL_Z + 0.42))
 	_open_freezer(Vector3(5.45, FLOOR_Y, -1.5))
 	_radio(Vector3(-5.3, FLOOR_Y, -1.6))
-	# Un manchot traverse, très droit, avec un carton. Puis il glisse un peu.
+	# Un manchot traverse, très droit, avec un carton. Puis il glisse un peu. Il sort de
+	# derrière une congère et disparaît derrière l'autre (voir ColdRoom._side_piles).
 	var penguin: Node3D = _penguin()
-	_visit(penguin, 11.0, 12.0, func(at: float) -> void:
+	_visit(penguin, 14.0, 12.0, func(at: float) -> void:
 		var step: float = sin(_time * 9.0)
 		var slip: float = clampf(1.0 - absf(at - 0.55) * 14.0, 0.0, 1.0)
-		penguin.position = Vector3(lerpf(6.6, -6.6, at), FLOOR_Y + 0.02 + 0.03 * absf(step) + 0.1 * slip, -3.45)
+		penguin.position = Vector3(lerpf(8.4, -8.4, at), FLOOR_Y + 0.02 + 0.03 * absf(step) + 0.1 * slip, -3.45)
 		penguin.rotation = Vector3(0.0, -PI / 2.0, 0.0)
 		penguin.rotate_object_local(Vector3.FORWARD, 0.14 * step * (1.0 - slip))
 		penguin.rotate_object_local(Vector3.RIGHT, -0.7 * slip))
@@ -417,9 +407,8 @@ func _cold_room() -> void:
 	var pea: Node3D = _node(Vector3.ZERO)
 	Props.ball(pea, 0.09, Vector3.ZERO, Props.plain(Color(0.45, 0.72, 0.3), 0.4))
 	Props.ball(pea, 0.02, Vector3(0.05, 0.06, 0.04), Props.plain(Color(0.9, 1.0, 0.7)))
-	Props.ink(pea, INK * 0.7)
 	_visit(pea, 6.0, 9.0, func(at: float) -> void:
-		pea.position = Vector3(lerpf(-6.8, 6.8, at), FLOOR_Y + 0.09 + 0.12 * absf(sin(at * 22.0)) * (1.0 - at), -3.95 + 0.2 * sin(at * 6.0))
+		pea.position = Vector3(lerpf(-8.3, 8.3, at), FLOOR_Y + 0.09 + 0.12 * absf(sin(at * 22.0)) * (1.0 - at), -3.95 + 0.2 * sin(at * 6.0))
 		pea.rotation.z = -at * 60.0)
 	# Quelqu'un souffle derrière la table : une buée, et il n'y a personne.
 	var breath: Node3D = _node(Vector3(3.9, 0.35, -3.2))
@@ -450,7 +439,6 @@ func _big_fan(at: Vector3) -> void:
 		var y: float = -0.4 + 0.2 * i
 		Props.rod(fan, Vector3(-sqrt(0.36 - y * y), y, 0.33), Vector3(sqrt(0.36 - y * y), y, 0.33), 0.01, steel)
 	Props.ball(fan, 0.05, Vector3(0.8, 0.5, 0.21), Props.glowing(Color(1.0, 0.25, 0.2), 1.8))
-	Props.ink(fan, INK)
 	var ribbons: Array[Node3D] = []
 	for i: int in 4:
 		var before: Node3D = _node(Vector3(-0.42 + 0.28 * i, -0.3, 0.36), fan)
@@ -476,7 +464,6 @@ func _open_freezer(at: Vector3) -> void:
 	var lid: Node3D = _node(Vector3(0, 1.0, -0.42), chest)
 	Props.box(lid, Vector3(1.54, 0.12, 0.9), Vector3(0, 0.06, 0.44), Props.plain(Color(0.95, 0.97, 0.98), 0.3))
 	Props.box(lid, Vector3(0.4, 0.05, 0.05), Vector3(0, 0.06, 0.91), Props.plain(Color(0.4, 0.46, 0.52), 0.3, 0.5))
-	Props.ink(chest, INK)
 	var eyes: Node3D = _node(Vector3(-0.1, 1.0, 0.2), chest)
 	for x: float in [-0.13, 0.13]:
 		Props.ball(eyes, 0.085, Vector3(x, 0.05, 0), Props.glowing(Color(1.0, 0.95, 0.8), 0.6))
@@ -501,7 +488,6 @@ func _radio(at: Vector3) -> void:
 		Props.tube(node, 0.13, 0.13, 0.03, Vector3(x, 0.52 + 0.08 * x, 0.16), Props.plain(Color(0.16, 0.2, 0.24)), 18).rotation.x = PI / 2.0
 	Props.rod(node, Vector3(0.34, 0.86, 0), Vector3(0.62, 1.4, 0), 0.012, Props.plain(Color(0.75, 0.78, 0.8), 0.3, 0.6))
 	Props.ball(node, 0.3, Vector3(-0.1, 0.86, 0), Props.plain(ColdRoom.SNOW), Vector3(1.3, 0.25, 0.6))
-	Props.ink(node, INK)
 	var hand: Node3D = _node(Vector3(0, 0.73, 0.175), node)
 	Props.box(hand, Vector3(0.018, 0.12, 0.01), Vector3.ZERO, Props.plain(Color(0.85, 0.15, 0.12)))
 	_always.append(func(time: float) -> void:
@@ -529,7 +515,6 @@ func _penguin() -> Node3D:
 	Props.box(bird, Vector3(0.08, 0.27, 0.29), Vector3(0, 0.58, 0.4), Props.plain(Color(0.92, 0.82, 0.6)))
 	Props.ball(bird, 0.21, Vector3(0, 1.04, -0.01), Props.plain(Color(0.8, 0.25, 0.25)), Vector3(1.05, 0.75, 1.05))
 	Props.ball(bird, 0.065, Vector3(0, 1.22, -0.01), white)
-	Props.ink(bird, INK)
 	return bird
 
 
@@ -556,9 +541,8 @@ func _attic() -> void:
 	Props.ball(wool, 0.2, Vector3.ZERO, Props.plain(Color(0.78, 0.22, 0.26)))
 	for i: int in 5:
 		Props.ring(wool, 0.185, 0.21, Vector3.ZERO, Props.plain(Color(0.9, 0.36, 0.38))).rotation = Vector3(i * 0.7, 0, i * 1.1)
-	Props.ink(wool, INK)
 	_visit(wool, 7.0, 10.0, func(at: float) -> void:
-		wool.position = Vector3(lerpf(-7.0, 7.0, at), FLOOR_Y + 0.2 + 0.1 * absf(sin(at * 25.0)), -3.7 + 0.25 * sin(at * 5.0))
+		wool.position = Vector3(lerpf(-8.3, 8.3, at), FLOOR_Y + 0.2 + 0.1 * absf(sin(at * 25.0)), -3.7 + 0.25 * sin(at * 5.0))
 		wool.rotation.z = -at * 40.0)
 	# Une ombre passe derrière la lucarne.
 	var shade: Node3D = _node(Vector3.ZERO)
@@ -584,7 +568,6 @@ func _breathing_sheet(at: Vector3) -> void:
 		Props.ball(node, 0.2, Vector3(cos(angle) * 0.62, 0.06, sin(angle) * 0.62), cloth, Vector3(1, 0.5, 1))
 	for x: float in [-0.17, 0.17]:
 		Props.ball(node, 0.08, Vector3(x, 1.1, 0.42), Props.plain(Color(0.05, 0.03, 0.05)), Vector3(0.9, 1.3, 0.4))
-	Props.ink(node, INK)
 	_always.append(func(time: float) -> void:
 		var breath: float = sin(time * 1.3)
 		node.scale = Vector3(1.0 + 0.025 * breath, 1.0 + 0.045 * breath, 1.0 + 0.025 * breath))
@@ -611,7 +594,6 @@ func _music_box_dancer(at: Vector3) -> void:
 	for side: float in [-1.0, 1.0]:
 		Props.rod(dancer, Vector3(side * 0.04, 0.37, 0), Vector3(side * 0.1, 0.5, 0), 0.01, skin)
 		Props.rod(dancer, Vector3(side * 0.1, 0.5, 0), Vector3(side * 0.02, 0.58, 0), 0.01, skin)
-	Props.ink(node, INK * 0.8)
 	_always.append(func(time: float) -> void:
 		var turn: float = fmod(time, 11.0)
 		if turn < 8.5:
@@ -644,7 +626,6 @@ func _knitting_spider() -> Node3D:
 	Props.box(spider, Vector3(0.22, 0.3, 0.05), Vector3(0, -0.42, 0.36), Props.plain(Color(0.82, 0.3, 0.32)))
 	Props.box(spider, Vector3(0.22, 0.06, 0.055), Vector3(0, -0.36, 0.36), Props.plain(Color(0.95, 0.88, 0.7)))
 	Props.ball(spider, 0.12, Vector3(0.05, -0.6, 0.38), Props.plain(Color(0.82, 0.3, 0.32)), Vector3(1.3, 0.8, 0.5))
-	Props.ink(spider, INK)
 	return spider
 
 
@@ -678,9 +659,8 @@ func _memories() -> void:
 		var wing: MeshInstance3D = Props.box(plane, Vector3(0.52, 0.012, 0.2), Vector3(0, 0.02, side * 0.1), Props.plain(Color(0.97, 0.94, 0.86)))
 		wing.rotation.x = side * 0.3
 	Props.box(plane, Vector3(0.5, 0.12, 0.014), Vector3(0, -0.04, 0), Props.plain(Color(0.9, 0.86, 0.76)))
-	Props.ink(plane, INK * 0.8)
 	_visit(plane, 7.0, 9.0, func(at: float) -> void:
-		plane.position = Vector3(lerpf(-6.5, 6.8, at), 2.5 + 0.45 * sin(at * 9.0), -4.7)
+		plane.position = Vector3(lerpf(-9.0, 9.0, at), 2.5 + 0.45 * sin(at * 9.0), -4.7)
 		plane.rotation.z = 0.35 * cos(at * 9.0))
 	# Un lapin en ombre chinoise passe devant l'écran. Personne ne lève les mains.
 	var shade: Node3D = _node(Vector3.ZERO)
@@ -706,7 +686,6 @@ func _spectator(at: Vector3, kind: int) -> Node3D:
 	var color: Color = [Color(0.72, 0.5, 0.31), Color(0.93, 0.8, 0.36), Color(0.75, 0.72, 0.82), Color(0.5, 0.62, 0.5)][kind]
 	var fur: Material = Props.speckle(color, color.darkened(0.12), 1.6, 26.0)
 	Props.ball(node, 0.4, Vector3(0, 1.05, -0.12), fur, Vector3(0.95, 1.1, 0.8))
-	Props.ink(node, INK)
 	var head: Node3D = _node(Vector3(0, 1.72, -0.08), node)
 	Props.ball(head, 0.34, Vector3.ZERO, fur)
 	for side: float in [-1.0, 1.0]:
@@ -721,7 +700,6 @@ func _spectator(at: Vector3, kind: int) -> Node3D:
 	else:
 		Props.ball(head, 0.13, Vector3(0, -0.1, -0.27), Props.plain(color.lightened(0.35)), Vector3(1.1, 0.8, 0.8))
 		Props.ball(head, 0.045, Vector3(0, -0.04, -0.37), Props.plain(Color(0.15, 0.08, 0.08)))
-	Props.ink(head, INK)
 	return head
 
 
@@ -733,7 +711,6 @@ func _void() -> void:
 	for i: int in 9:
 		var card: Node3D = _node(Vector3.ZERO)
 		Props.box(card, Vector3(0.34, 0.5, 0.012), Vector3.ZERO, Props.plain(Color(0.9, 0.89, 0.87)))
-		Props.ink(card, INK * 0.7)
 		var x: float = _dice.randf_range(2.2, 7.5) * (1.0 if i % 2 == 0 else -1.0)
 		var z: float = _dice.randf_range(-9.0, -4.8)
 		var speed: float = _dice.randf_range(0.03, 0.05)
@@ -749,17 +726,16 @@ func _void() -> void:
 	Props.tube(balloon, 0.0, 0.06, 0.09, Vector3(0, -0.43, 0), Props.plain(Color(0.7, 0.14, 0.15)), 8)
 	for k: int in 6:
 		Props.rod(balloon, Vector3(0.03 * sin(k * 1.4), -0.46 - 0.17 * k, 0), Vector3(0.03 * sin((k + 1) * 1.4), -0.63 - 0.17 * k, 0), 0.007, Props.plain(Color(0.4, 0.4, 0.46)))
-	Props.ink(balloon, INK)
-	_visit(balloon, 24.0, 16.0, func(at: float) -> void:
-		balloon.position = Vector3(lerpf(-7.5, 6.5, at), lerpf(-0.6, 4.6, at) + 0.2 * sin(at * 20.0), -7.6)
+	_visit(balloon, 40.0, 16.0, func(at: float) -> void:
+		balloon.position = Vector3(lerpf(-15.0, 13.0, at), lerpf(-0.6, 5.6, at) + 0.2 * sin(at * 20.0), -7.6)
 		balloon.rotation.z = 0.12 * sin(at * 26.0))
 	# Le chat du stand traverse. Il est chez lui partout.
 	var cat: Node3D = _animal(Color(0.16, 0.15, 0.19), 0.62, true)
-	_visit(cat, 15.0, 20.0, func(at: float) -> void:
-		cat.position = Vector3(lerpf(8.5, -8.5, at), FLOOR_Y, -8.4)
+	_visit(cat, 28.0, 20.0, func(at: float) -> void:
+		cat.position = Vector3(lerpf(17.0, -17.0, at), FLOOR_Y, -8.4)
 		cat.rotation.y = PI
 		for i: int in 4:
-			(cat.get_node("Leg%d" % i) as Node3D).rotation.z = 0.45 * sin(at * 95.0 + (0.0 if i in [0, 3] else PI)))
+			(cat.get_node("Leg%d" % i) as Node3D).rotation.z = 0.45 * sin(at * 190.0 + (0.0 if i in [0, 3] else PI)))
 
 
 # --- Bêtes et particules -----------------------------------------------------------
@@ -793,7 +769,6 @@ func _animal(color: Color, tall: float, is_cat: bool) -> Node3D:
 		var leg: Node3D = _node(Vector3(tall * (0.45 if i < 2 else -0.42), tall * 0.55, tall * (0.18 if i % 2 == 0 else -0.18)), animal)
 		leg.name = "Leg%d" % i
 		Props.rod(leg, Vector3.ZERO, Vector3(0, -tall * 0.52, 0), tall * 0.085, fur)
-	Props.ink(animal, INK)
 	return animal
 
 

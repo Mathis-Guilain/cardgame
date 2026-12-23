@@ -3,9 +3,9 @@
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1_script"]
 [ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="2_sigil_script"]
 [ext_resource type="Resource" path="res://data/sigils/daddys_boy.tres" id="3_sigil"]
-[ext_resource type="Texture2D" path="res://art/cards/orphan_sock.svg" id="9_art"]
-[ext_resource type="Texture2D" path="res://art/cards/strange/orphan_sock.svg" id="11_strange"]
-[ext_resource type="Texture2D" path="res://art/cards/baby_sock.svg" id="9_weak_art"]
+[ext_resource type="Texture2D" path="res://art/cards/orphan_sock.jpg" id="9_art"]
+[ext_resource type="Texture2D" path="res://art/cards/strange/orphan_sock.jpg" id="11_strange"]
+[ext_resource type="Texture2D" path="res://art/cards/baby_sock.jpg" id="9_weak_art"]
 
 [resource]
 script = ExtResource("1_script")

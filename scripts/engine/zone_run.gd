@@ -31,6 +31,9 @@ signal stage_changed(stage: int)
 signal money_changed(money: int)
 
 enum Stage { COMBAT, ZONE_DONE, EVENT_CHOICE, SHOP, CHEST, ALTAR, UPGRADE, CARD_CREATION, SHORTCUT_OFFER, ALLY, BOSS_CHOICE, BETRAYAL, FAREWELL, PROJECTION, SACRIFICE, ARRIVAL, CHILD, ENDING }
+## Améliorations au maximum par carte, ATK et PV ensemble (Mathis, 10e partie).
+const MAX_UPGRADES: int = 4
+
 enum UpgradeStat { ATTACK, HEALTH }
 
 ## Événements possibles entre deux combats (zones 2 à 6).
@@ -753,7 +756,13 @@ func graft(sacrifice_index: int, receiver_index: int, sigil: SigilData) -> bool:
 # --- Amélioration ---------------------------------------------------------------
 
 func can_upgrade(index: int) -> bool:
-	return stage == Stage.UPGRADE and not upgraded_this_visit and index >= 0 and index < deck.size()
+	return stage == Stage.UPGRADE and not upgraded_this_visit and index >= 0 and index < deck.size() \
+		and not is_fully_upgraded(index)
+
+
+## Vrai si la carte a déjà reçu toutes les améliorations possibles (les greffes ne comptent pas).
+func is_fully_upgraded(index: int) -> bool:
+	return deck[index].attack_bonus + deck[index].health_bonus >= MAX_UPGRADES
 
 
 ## +1 ATK ou +1 PV sur la carte n° `index`. Seul cet exemplaire est amélioré :

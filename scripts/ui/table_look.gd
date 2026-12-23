@@ -249,7 +249,7 @@ static func _memories(root: Node3D) -> void:
 
 ## La seule chose qui reste : un bois délavé dont le bord s'en va en morceaux.
 static func _void(root: Node3D) -> void:
-	var faded: Material = Props.wood(Color(0.74, 0.72, 0.7), 0.56)
+	var faded: Material = Props.wood(Color(0.97, 0.965, 0.95), 0.56)
 	Props.box(root, TOP, Vector3(0, -0.1, CENTER_Z), faded)
 	var crumbs: Array[Transform3D] = []
 	for i: int in 90:
@@ -260,5 +260,5 @@ static func _void(root: Node3D) -> void:
 		var size: float = 1.25 - 0.95 * away / 1.1
 		spot.y = -0.1 - 0.5 * away * fposmod(i * 0.73, 1.0)
 		crumbs.append(Transform3D(Basis.from_euler(Vector3(away * i, i * 1.3 * minf(away * 3.0, 1.0), away * 2.0)).scaled_local(Vector3.ONE * size), spot))
-	_many(root, _box_mesh(Vector3(0.2, 0.18, 0.2)), Props.plain(Color(0.7, 0.68, 0.67), 0.9), crumbs)
-	_mat(root, Props.speckle(Color(0.42, 0.42, 0.44), Color(0.37, 0.37, 0.39), 2.0, 90.0), Props.plain(Color(0.88, 0.88, 0.88), 0.8))
+	_many(root, _box_mesh(Vector3(0.2, 0.18, 0.2)), Props.plain(Color(0.93, 0.925, 0.92), 0.9), crumbs)
+	_mat(root, Props.speckle(Color(0.86, 0.86, 0.87), Color(0.8, 0.8, 0.82), 2.0, 90.0), Props.plain(Color(0.42, 0.42, 0.46), 0.8))

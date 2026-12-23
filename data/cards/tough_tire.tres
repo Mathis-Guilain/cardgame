@@ -3,8 +3,8 @@
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1_script"]
 [ext_resource type="Script" path="res://scripts/resources/sigil_data.gd" id="2_sigil_script"]
 [ext_resource type="Resource" path="res://data/sigils/spiteful.tres" id="3_sigil"]
-[ext_resource type="Texture2D" path="res://art/cards/tough_tire.svg" id="9_art"]
-[ext_resource type="Texture2D" path="res://art/cards/strange/tough_tire.svg" id="11_strange"]
+[ext_resource type="Texture2D" path="res://art/cards/tough_tire.jpg" id="9_art"]
+[ext_resource type="Texture2D" path="res://art/cards/strange/tough_tire.jpg" id="11_strange"]
 
 [resource]
 script = ExtResource("1_script")

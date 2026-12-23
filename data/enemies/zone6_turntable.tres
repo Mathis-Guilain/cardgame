@@ -78,6 +78,25 @@ turn = 7
 lane = 3
 card = ExtResource("3_rocking_horse")
 
+[sub_resource type="Resource" id="placement_11"]
+script = ExtResource("2_placement")
+turn = 1
+lane = 3
+card = ExtResource("3_picture_book")
+
+[sub_resource type="Resource" id="placement_12"]
+script = ExtResource("2_placement")
+turn = 3
+lane = 0
+card = ExtResource("3_rocking_horse")
+
+[sub_resource type="Resource" id="placement_13"]
+script = ExtResource("2_placement")
+turn = 4
+lane = 0
+card = ExtResource("3_tin_soldier")
+corrupted = true
+
 [resource]
 script = ExtResource("1_plan")
 opponent_name = "La platine géante"
@@ -86,4 +105,4 @@ opening_lines = Array[String](["« … (Le bras se lève tout seul. La chanson, 
 beaten_lines = Array[String](["« … (Le disque ralentit. La chanson devient une voix, puis rien.) »"])
 winning_lines = Array[String](["« … (Le bras revient au début. Tout seul.) »"])
 disc_every = 2
-placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9"), SubResource("placement_10")])
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9"), SubResource("placement_10"), SubResource("placement_11"), SubResource("placement_12"), SubResource("placement_13")])

@@ -112,10 +112,9 @@ extends Resource
 @export var sacrifice_dialogue: DialogueData
 @export var mourning_dialogue: DialogueData
 
-## Souvenirs projetés au mur (zone 6) : le premier au début, puis un par combat gagné, avec
-## ce que l'hermine en dit (`memory_lines`, un par combat gagné). Brouillons, à réécrire.
+## Souvenirs projetés au mur (zone 6) : le premier au début, puis un par combat gagné. Personne
+## ne les commente (Mathis, 10e partie) : au joueur de comprendre le film.
 @export var memories: Array[Texture2D] = []
-@export var memory_lines: Array[String] = []
 
 ## Vide blanc (zone 7) : ni boutique, ni coffre, ni argent. Seulement l'autel et l'amélioration.
 @export var is_empty_place: bool = false

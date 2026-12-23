@@ -1,11 +1,15 @@
 class_name DiscDial
 extends Node3D
 ## Le disque tournant (zone 6) : un petit tourne-disque posé sur la table. Son étiquette
-## compte les tours avant la prochaine rotation ; au dernier, des flèches s'allument entre
-## les couloirs. Affichage seulement.
+## compte les tours avant la prochaine rotation. Entre les deux rangées de cartes, un ruban de
+## film est incrusté dans le tapis : ses flèches disent de quel côté ça tourne. Elles s'allument
+## au dernier tour et défilent quand le disque tourne. Affichage seulement.
 
 const RADIUS: float = 0.42
-const ARROW_COLOR := Color(1.0, 0.72, 0.3)
+## Vitesse du ruban quand le disque tourne (mètres par seconde) : celle des cartes.
+const LANES_PER_SPIN: float = 0.6
+const BAND: Shader = preload("res://art/shaders/film_band.gdshader")
+const BAND_SIZE := Vector2(3.6, 0.2)
 
 var warning: bool = false
 var turns: int = 0
@@ -13,15 +17,16 @@ var turns: int = 0
 var _record: Node3D
 var _arm: Node3D
 var _label: Label3D
-var _arrows: Node3D
-var _arrow_look: StandardMaterial3D
+var _band: MeshInstance3D
+var _band_look: ShaderMaterial
+var _shift: float = 0.0
+var _lit: float = 0.0
 var _spin_left: float = 0.0
 var _time: float = 0.0
 
 
-## `rows` : la hauteur (z) des deux rangées de cartes, par rapport à ce nœud ; `middle` : le
-## milieu du plateau ; `spacing` : la largeur d'un couloir.
-func _init(middle: Vector3, rows: Array[float], spacing: float) -> void:
+## `middle` : le milieu du plateau, par rapport à ce nœud.
+func _init(middle: Vector3) -> void:
 	var walnut: Material = Props.wood(Color(0.42, 0.24, 0.17), 0.1)
 	var brass: Material = Props.plain(Color(0.84, 0.63, 0.28), 0.35, 0.5)
 	Props.box(self, Vector3(1.08, 0.1, 0.92), Vector3(0.04, 0.05, 0), walnut)
@@ -48,28 +53,19 @@ func _init(middle: Vector3, rows: Array[float], spacing: float) -> void:
 	Props.tube(_arm, 0.05, 0.06, 0.08, Vector3.ZERO, brass, 14)
 	Props.rod(_arm, Vector3(0, 0.05, 0), Vector3(-0.1, 0.06, 0.42), 0.014, brass)
 	Props.box(_arm, Vector3(0.06, 0.04, 0.09), Vector3(-0.11, 0.045, 0.45), brass)
-	Props.ink(self, 0.008)
-	_arrows = Node3D.new()
-	_arrows.position = middle
-	_arrows.visible = false
-	add_child(_arrows)
-	_arrow_look = StandardMaterial3D.new()
-	_arrow_look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_arrow_look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_arrow_look.albedo_color = ARROW_COLOR
-	for z: float in rows:
-		for i: int in 5:
-			var arrow := Node3D.new()
-			arrow.position = Vector3((i - 2) * spacing, 0.035, z)
-			_arrows.add_child(arrow)
-			for side: float in [-1.0, 1.0]:
-				Props.rod(arrow, Vector3(-0.045, 0, side * 0.13), Vector3(0.05, 0, 0), 0.017, _arrow_look).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_band_look = ShaderMaterial.new()
+	_band_look.shader = BAND
+	_band_look.set_shader_parameter("size", BAND_SIZE)
+	var ribbon := PlaneMesh.new()
+	ribbon.size = BAND_SIZE
+	_band = Props.add(self, ribbon, middle + Vector3(0, 0.0065, 0), _band_look)
+	_band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-## Faux : on ne garde que les flèches (boss final, où la roue des règles prend sa place).
+## Faux : on ne garde que le ruban (boss final, où la roue des règles prend sa place).
 func show_body(shown: bool) -> void:
 	for part: Node in get_children():
-		if part != _arrows:
+		if part != _band:
 			(part as Node3D).visible = shown
 
 
@@ -78,10 +74,9 @@ func show_turns(left: int) -> void:
 	_label.text = str(left) if left > 0 else ""
 
 
-## Les flèches entre les couloirs : le disque tourne au prochain tour.
+## Les flèches s'allument : le disque tourne au prochain tour.
 func warn(on: bool) -> void:
 	warning = on
-	_arrows.visible = on
 
 
 ## Le disque tourne pendant `duration` secondes.
@@ -96,15 +91,8 @@ func _process(delta: float) -> void:
 	_spin_left = maxf(_spin_left - delta, 0.0)
 	_record.rotation.y -= delta * (9.0 if _spin_left > 0.0 else (1.6 if warning else 0.35))
 	_arm.rotation.y = 0.03 * sin(_time * 2.0)
-	if warning:
-		var beat: float = fmod(_time * 1.4, 1.0)
-		for i: int in _arrows.get_child_count():
-			(_arrows.get_child(i) as Node3D).position.x = _arrow_x(i) + 0.06 * beat
-		_arrow_look.albedo_color.a = 0.35 + 0.65 * sin(PI * beat)
-
-
-func _arrow_x(index: int) -> float:
-	var arrow := _arrows.get_child(index) as Node3D
-	if not arrow.has_meta(&"home"):
-		arrow.set_meta(&"home", arrow.position.x)
-	return arrow.get_meta(&"home")
+	# Le ruban : à l'arrêt, il avance un peu quand il s'allume ; en tournant, il file.
+	_lit = move_toward(_lit, 1.0 if warning or _spin_left > 0.0 else 0.0, delta * 3.0)
+	_shift += delta * (LANES_PER_SPIN if _spin_left > 0.0 else 0.1 * _lit)
+	_band_look.set_shader_parameter("shift", _shift)
+	_band_look.set_shader_parameter("lit", _lit * (0.75 + 0.25 * sin(_time * 4.5)))

@@ -122,6 +122,21 @@ func test_enemy_egg_survives_two_player_attacks_first() -> void:
 	check_eq(combat.board.get_card(E, 1).data.id, &"chick", "après deux attaques, il éclôt")
 
 
+func test_a_frozen_card_says_it_is_stuck() -> void:
+	var combat := make_combat(EnemyPlan.new())
+	combat.start()
+	combat.draw_turn()
+	var card := CardInstance.new(load("res://data/cards/goblin.tres") as CardData)
+	combat.board.place_card(P, 1, card)
+	card.frozen_phases = 1
+	var stuck: Array[CardInstance] = []
+	combat.board.card_stuck.connect(func(_side: int, _lane: int, who: CardInstance) -> void: stuck.append(who))
+	var before: int = combat.board.balance.value
+	combat.end_turn()
+	check(stuck.size() == 1 and stuck[0] == card and card.frozen_phases == 0, "gelée : elle le montre, puis dégèle")
+	check_eq(combat.board.balance.value, before, "et n'a pas attaqué")
+
+
 func test_dead_egg_does_not_hatch() -> void:
 	var combat := make_combat(EnemyPlan.new().add(0, 1, make_data(3, 9)))
 	combat.start()

@@ -95,7 +95,6 @@ static func _chair(decor: Node3D, at: Vector3, turn: float) -> void:
 		Props.box(node, Vector3(0.09, 2.3, 0.09), Vector3(x, 1.15, -0.42), look)
 	for y: float in [1.45, 1.8, 2.15]:
 		Props.box(node, Vector3(0.84, 0.14, 0.05), Vector3(0, y, -0.42), look)
-	Props.ink(node, INK)
 
 
 static func _relic(decor: Node3D, at: Vector3, turn: float) -> Node3D:
@@ -115,7 +114,6 @@ static func _garage_door(node: Node3D) -> void:
 	Props.box(node, Vector3(4.6, 3.6, 0.2), Vector3(0, 1.8, 0), _pale())
 	for i: int in 4:
 		Props.box(node, Vector3(4.1, 0.7, 0.06), Vector3(0, 0.55 + 0.85 * i, 0.12), _pale(0.06))
-	Props.ink(node, 0.02)
 
 
 static func _greenhouse(node: Node3D) -> void:
@@ -125,7 +123,6 @@ static func _greenhouse(node: Node3D) -> void:
 		Props.box(node, Vector3(3.7, 0.1, 0.1), Vector3(0, y, 0), _pale(0.08))
 	for side: float in [-1.0, 1.0]:
 		Props.rod(node, Vector3(side * 1.8, 2.6, 0), Vector3(0, 3.7, 0), 0.06, _pale(0.08))
-	Props.ink(node, 0.02)
 
 
 static func _snowman(node: Node3D) -> void:
@@ -134,7 +131,6 @@ static func _snowman(node: Node3D) -> void:
 	Props.ball(node, 0.38, Vector3(0, 2.5, 0), _pale())
 	Props.tube(node, 0.3, 0.3, 0.4, Vector3(0, 2.98, 0), _pale(0.14))
 	Props.tube(node, 0.46, 0.46, 0.05, Vector3(0, 2.8, 0), _pale(0.14))
-	Props.ink(node, 0.016)
 
 
 static func _doll_house(node: Node3D) -> void:
@@ -144,7 +140,6 @@ static func _doll_house(node: Node3D) -> void:
 	Props.add(node, roof, Vector3(0, 2.35, 0), _pale(0.1))
 	for i: int in 4:
 		Props.box(node, Vector3(0.46, 0.5, 0.04), Vector3(-0.42 + 0.84 * (i % 2), 0.55 + 0.8 * (i / 2), 0.41), _pale(0.2))
-	Props.ink(node, 0.016)
 
 
 static func _projector(node: Node3D) -> void:
@@ -153,7 +148,6 @@ static func _projector(node: Node3D) -> void:
 		Props.tube(node, 0.48, 0.48, 0.1, Vector3(x, 2.85, 0), _pale(0.1), 24).rotation.x = PI / 2.0
 	for i: int in 3:
 		Props.rod(node, Vector3(0, 1.6, 0), Vector3(cos(TAU * i / 3.0) * 0.9, 0, sin(TAU * i / 3.0) * 0.9), 0.06, _pale(0.1))
-	Props.ink(node, 0.016)
 
 
 ## Une carte vierge pendue à un fil dont on ne voit pas le bout.
@@ -168,4 +162,3 @@ static func _hanging_card(decor: Node3D, at: Vector3, turn: float, swaying: Arra
 	card.rotation.y = turn
 	node.add_child(card)
 	Props.box(card, Vector3(0.56, 0.8, 0.02), Vector3.ZERO, Props.plain(Color(0.92, 0.9, 0.86)))
-	Props.ink(card, 0.01)

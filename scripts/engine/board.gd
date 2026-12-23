@@ -43,6 +43,8 @@ signal attack_echoed(side: int, lane: int, card: CardInstance)
 ## Le disque a tourné (zone 6) : [{ side, from, to, card }] pour chaque carte déplacée.
 signal lanes_turned(moves: Array[Dictionary])
 signal card_frozen(side: int, lane: int, card: CardInstance)
+## Une carte gelée aurait dû agir : elle reste prise dans la glace, puis dégèle.
+signal card_stuck(side: int, lane: int, card: CardInstance)
 signal card_died(side: int, lane: int, card: CardInstance)
 ## Attrapeur : `catcher` a disparu et `target` a changé de camp ; elle est maintenant dans le
 ## couloir `lane` de `side`.
@@ -306,6 +308,7 @@ func resolve_attacks(side: int) -> void:
 			continue  # morte ou retirée entre-temps
 		if card.frozen_phases > 0:
 			card.frozen_phases -= 1  # gelée : elle n'agit pas cette fois
+			card_stuck.emit(side, lane, card)
 			continue
 		for sigil: Sigil in card.sigils:
 			sigil.on_activate(self, card, side, lane)

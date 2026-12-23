@@ -9,7 +9,8 @@ const TABLE_SCENE: PackedScene = preload("res://scenes/combat_table.tscn")
 var save_path: String = SaveGame.DEFAULT_PATH
 
 var _continue_button: Button
-var _confirm: ConfirmationDialog
+var _poster: PaperPanel
+var _confirm: PaperPanel
 var _volume_slider: HSlider
 ## Le décor 3D derrière les boutons.
 var _world: Node3D
@@ -29,42 +30,47 @@ func _build() -> void:
 	theme = Style.theme()
 	Style.apply(get_tree())
 	_build_background()
+	# L'affiche à gauche, punaisée un peu de travers ; la porte du garage reste visible à droite.
 	var center := CenterContainer.new()
-	# Les boutons à gauche, la porte du garage reste visible à droite.
 	center.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	center.offset_left = 70
-	center.offset_right = 430
+	center.offset_left = 60
+	center.offset_right = 500
+	center.rotation = -0.012
 	add_child(center)
+	_poster = PaperPanel.new(44.0)
+	center.add_child(_poster)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 16)
-	center.add_child(box)
-	var title := Label.new()
-	title.text = ProjectSettings.get_setting("application/config/name", "JeuCartes")
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 56)
-	title.add_theme_font_override("font", Style.title_font())
-	title.add_theme_constant_override("outline_size", 14)
-	title.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.06))
-	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.6))
-	box.add_child(title)
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 24)
-	box.add_child(spacer)
-	_continue_button = Style.menu_button(box, "Continuer", Color(0.3, 0.62, 0.3), func() -> void: _start_table(true, true))
+	box.add_theme_constant_override("separation", 6)
+	_poster.add_child(box)
+	box.add_child(Style.ink_label(ProjectSettings.get_setting("application/config/name", "JeuCartes"), 50))
+	Style.ornament(box)
+	_continue_button = Style.menu_button(box, "Continuer", func() -> void: _start_table(true, true))
 	_continue_button.visible = SaveGame.exists(save_path)
-	Style.menu_button(box, "Nouvelle partie", Color(0.86, 0.68, 0.3), _on_new_game_pressed)
-	Style.menu_button(box, "Quitter", Color(0.45, 0.4, 0.36), func() -> void: get_tree().quit())
+	Style.menu_button(box, "Nouvelle partie", _on_new_game_pressed)
+	Style.menu_button(box, "Quitter", func() -> void: get_tree().quit())
+	Style.ornament(box)
 	var settings := SettingsBox.new()
 	box.add_child(settings)
 	_volume_slider = settings.volume_slider
 	SettingsBox.apply_full_screen(SettingsBox.full_screen())
-	_confirm = ConfirmationDialog.new()
-	_confirm.title = "Nouvelle partie"
-	_confirm.dialog_text = "Ta partie en cours sera effacée. Recommencer depuis le début ?"
-	_confirm.ok_button_text = "Oui, effacer"
-	_confirm.cancel_button_text = "Non"
-	_confirm.confirmed.connect(_start_new_game)
-	add_child(_confirm)
+	_build_confirm(center)
+
+
+## La question avant d'effacer la partie : une autre feuille, posée à la place de l'affiche.
+func _build_confirm(center: Container) -> void:
+	_confirm = PaperPanel.new(44.0)
+	_confirm.visible = false
+	_confirm.visibility_changed.connect(func() -> void: _poster.visible = not _confirm.visible)
+	center.add_child(_confirm)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	_confirm.add_child(box)
+	box.add_child(Style.ink_label("Nouvelle partie", 32))
+	Style.ornament(box)
+	box.add_child(Style.ink_label("Ta partie en cours\nsera effacée.", 21))
+	Style.ornament(box)
+	Style.menu_button(box, "Oui, effacer", _start_new_game)
+	Style.menu_button(box, "Non", func() -> void: _confirm.hide())
 
 
 ## Le garage en plein jour (tout va bien, pour l'instant), et trois cartes qui flottent devant.
@@ -104,7 +110,7 @@ func _build_background() -> void:
 
 func _on_new_game_pressed() -> void:
 	if SaveGame.exists(save_path):
-		_confirm.popup_centered()
+		_confirm.show()
 	else:
 		_start_new_game()
 

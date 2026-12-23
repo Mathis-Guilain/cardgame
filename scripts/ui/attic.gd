@@ -57,13 +57,11 @@ static func _roof(decor: Node3D) -> void:
 		Props.box(slope, Vector3(8.4, 0.2, 13), Vector3.ZERO, Props.wood(Color(0.4, 0.29, 0.28), 0.5, true))
 		for i: int in 5:
 			Props.box(slope, Vector3(8.4, 0.26, 0.24), Vector3(0, -0.2, -4.9 + 2.0 * i), beam)
-		Props.ink(slope, INK)
 	var posts := Node3D.new()
 	decor.add_child(posts)
 	Props.box(posts, Vector3(9.4, 0.26, 0.26), Vector3(0, 3.62, WALL_Z + 0.5), beam)
 	for side: float in [-1.0, 1.0]:
 		Props.box(posts, Vector3(0.24, 5.6, 0.24), Vector3(side * 2.35, FLOOR_Y + 2.8, WALL_Z + 0.3), beam)
-	Props.ink(posts, INK)
 
 
 ## La lucarne ronde : la seule sortie, et la lune derrière.
@@ -78,7 +76,6 @@ static func _skylight(decor: Node3D, at: Vector3) -> void:
 	Props.box(node, Vector3(0.05, 1.2, 0.05), Vector3(0, 0, 0.05), wood)
 	Props.box(node, Vector3(1.2, 0.05, 0.05), Vector3(0, 0, 0.05), wood)
 	Props.box(node, Vector3(1.2, 0.07, 0.26), Vector3(0, -0.74, 0.12), wood)
-	Props.ink(node, INK)
 
 
 ## Une photo encadrée : un garage, quelqu'un avec un chapeau, quelqu'un de plus petit.
@@ -89,7 +86,6 @@ static func _photo(decor: Node3D, at: Vector3) -> void:
 	decor.add_child(node)
 	Props.box(node, Vector3(1.5, 1.14, 0.08), Vector3.ZERO, Props.plain(GOLD, 0.4, 0.4))
 	Props.box(node, Vector3(1.26, 0.9, 0.03), Vector3(0, 0, 0.04), Props.plain(Color(0.86, 0.78, 0.62)))
-	Props.ink(node, INK)
 	var sepia: Array[Color] = [Color(0.72, 0.62, 0.47), Color(0.46, 0.34, 0.27), Color(0.6, 0.42, 0.33), Color(0.24, 0.17, 0.15), Color(0.93, 0.87, 0.74)]
 	var picture := Node3D.new()
 	picture.position.z = 0.06
@@ -123,7 +119,6 @@ static func _frames(decor: Node3D) -> void:
 		var size: Vector2 = spot[1]
 		Props.box(frame, Vector3(size.x + 0.14, size.y + 0.14, 0.06), Vector3.ZERO, Props.plain(GOLD.darkened(0.2), 0.45, 0.3))
 		Props.box(frame, Vector3(size.x, size.y, 0.03), Vector3(0, 0, 0.03), Props.plain(Color(0.2, 0.16, 0.2)))
-	Props.ink(node, INK)
 
 
 ## Des meubles sous des draps. Il y en a un qui a l'air assis.
@@ -140,7 +135,6 @@ static func _ghosts(decor: Node3D) -> void:
 		for i: int in 9:  # les plis qui tombent
 			var angle: float = PI * i / 8.0
 			Props.tube(node, 0.09, 0.17, tall * 1.15, Vector3(cos(angle) * 0.62 * wide, tall * 0.55, 0.12 + sin(angle) * 0.42), cloth, 9)
-		Props.ink(node, INK)
 
 
 ## Une malle ouverte, deux valises, et tout ce qui dépasse.
@@ -169,7 +163,6 @@ static func _trunks(decor: Node3D, at: Vector3) -> void:
 		node.add_child(case)
 		Props.box(case, Vector3(0.95 - 0.15 * i, 0.34, 0.6), Vector3.ZERO, Props.plain([Color(0.32, 0.42, 0.4), Color(0.62, 0.4, 0.26)][i]))
 		Props.box(case, Vector3(0.28, 0.06, 0.05), Vector3(0, 0.02, 0.32), brass)
-	Props.ink(node, INK)
 
 
 ## Un mannequin de couture, une robe commencée.
@@ -190,7 +183,6 @@ static func _dress_form(decor: Node3D, at: Vector3) -> void:
 	Props.tube(node, 0.3, 0.62, 0.75, Vector3(0, 1.02, 0), Props.plain(Color(0.6, 0.3, 0.38)), 14)
 	for i: int in 6:  # un mètre ruban, des épingles
 		Props.box(node, Vector3(0.05, 0.14, 0.012), Vector3(0.13 - 0.012 * i, 1.98 - 0.13 * i, 0.27), Props.plain(Color(0.95, 0.82, 0.3)))
-	Props.ink(node, INK)
 
 
 ## Un lampadaire à franges qui marche encore. Personne ne l'a allumé.
@@ -205,7 +197,6 @@ static func _floor_lamp(decor: Node3D, at: Vector3) -> void:
 	for i: int in 16:
 		var angle: float = TAU * i / 16.0
 		Props.box(node, Vector3(0.02, 0.13, 0.02), Vector3(cos(angle) * 0.5, 2.29, sin(angle) * 0.5), Props.plain(Color(0.92, 0.78, 0.5)))
-	Props.ink(node, INK)
 	Props.light(node, Vector3(0, 2.2, 0.3), Color(1.0, 0.6, 0.38), 1.6, 4.5)
 
 
@@ -230,7 +221,6 @@ static func _books(decor: Node3D, at: Vector3) -> void:
 	Props.tube(clock, 0.19, 0.19, 0.03, Vector3(0, 0.02, 0.11), Props.plain(Color(0.96, 0.92, 0.8)), 24).rotation.x = PI / 2.0
 	Props.rod(clock, Vector3(0, 0.02, 0.14), Vector3(0, 0.15, 0.14), 0.01, Props.plain(Color.BLACK))
 	Props.rod(clock, Vector3(0, 0.02, 0.14), Vector3(-0.08, -0.03, 0.14), 0.012, Props.plain(Color.BLACK))
-	Props.ink(node, INK)
 
 
 ## Des toiles d'araignée dans les coins.

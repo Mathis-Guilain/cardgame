@@ -56,7 +56,6 @@ func _init() -> void:
 		Props.rod(finger, Vector3(0.24, -0.1, 0), Vector3(0.2, -0.36, 0), 0.024, steel)
 		Props.ball(finger, 0.034, Vector3(0.24, -0.1, 0), steel)
 		_fingers.append(finger)
-	Props.ink(self, 0.009)
 	_close(0.0)
 
 

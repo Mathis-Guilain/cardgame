@@ -348,13 +348,13 @@ func test_card_shows_upgrades_and_grafts() -> void:
 	card.grafted_sigils = sigils.duplicate()
 	var node := Card3D.new()
 	node.show_card(CardInstance.new(card), Board.Side.PLAYER, false, card.attack)
-	check(node._badge.visible, "losange doré visible")
+	check(node._foil.visible, "encadrement gravé visible")
 	check(node._attack_label.modulate == Card3D.TEXT_DARK, "ATK améliorée : pas de vert hors combat")
 	check(node._health_label.modulate == Card3D.TEXT_DARK, "PV normaux")
-	check_eq(node._graft_label.text, shield.sigils[0].display_name, "sigil greffé sur sa ligne dorée")
-	check_eq(node._sigil_label.text, "", "pas en double sur la ligne normale")
+	check_eq(node.written_sigils(), [shield.sigils[0].display_name], "le sigil greffé est écrit une seule fois")
+	check((node._sigils.get_child(0) as Label3D).modulate == Card3D.TEXT_GRAFTED, "à l'encre rouge")
 	node.show_card(CardInstance.new(base), Board.Side.PLAYER, false, base.attack)
-	check(not node._badge.visible, "carte normale : pas de losange")
+	check(not node._foil.visible, "carte normale : pas d'encadrement")
 	check(node._attack_label.modulate == Card3D.TEXT_DARK, "carte normale : ATK normale")
 	node.free()
 
@@ -822,7 +822,7 @@ func test_hovered_card_rises_from_the_table() -> void:
 	table._on_card_hovered(node, false)
 	check(other.is_raised() and not node.is_raised(), "une seule carte soulevée à la fois")
 	check_eq(node._visual.global_position, on_table, "l'autre s'est reposée")
-	check(node._sigil_label.visible and detail_texts(node).is_empty(), "avec son texte normal")
+	check(node._sigils.visible and detail_texts(node).is_empty(), "avec son texte normal")
 	table._busy = true
 	table._update_raised_card()
 	check(not other.is_raised(), "pendant une animation, tout reste sur la table")
@@ -1697,7 +1697,8 @@ func test_disc_turns_the_cards_on_the_table() -> void:
 	table._run_queue()
 	table._on_draw_pressed()
 	table._on_end_turn_pressed()
-	check(table._disc.warning and table._help().contains("disque"), "un tour avant : les flèches et le conseil")
+	check(table._disc.warning and table._disc._band.is_visible_in_tree(), "un tour avant : les flèches du ruban s'allument")
+	check(not table._help().contains("disque") and not table._rule_hint().contains("disque"), "et rien d'écrit : on le découvre")
 	check_nodes_match(table, "avant la rotation")
 	table._on_draw_pressed()
 	table._on_end_turn_pressed()
@@ -1715,7 +1716,7 @@ func test_memories_follow_the_fights() -> void:
 	check_eq(table._room.screen.picture, zone.memories[0], "au début, le décompte")
 	force_end(table, true)
 	check_eq(table._room.screen.picture, zone.memories[1], "un combat gagné : un souvenir")
-	check(table.journal.lines.any(func(line: String) -> bool: return line.contains(zone.memory_lines[0])), "l'hermine le commente")
+	check(not table._dialogue.visible, "et personne ne le commente")
 	table.queue_free()
 
 
@@ -1730,11 +1731,14 @@ func test_sergeant_sacrifice_is_played_from_start_to_end() -> void:
 		table._dialogue.advance()
 	check(table.run.on_projection and table.combat.phase == Combat.Phase.DRAW, "on se bat")
 	check(not table._disc.visible, "le disque s'est arrêté")
-	for turn: int in 4:
-		check_eq(table.run.stage, ZoneRun.Stage.COMBAT, "tour %d" % (turn + 1))
+	var turns: int = 0
+	while table.run.stage == ZoneRun.Stage.COMBAT and turns < 6:
 		table._on_draw_pressed()
 		table._on_end_turn_pressed()
-	check_eq(table.run.stage, ZoneRun.Stage.SACRIFICE, "au bout de 4 tours, la scène continue toute seule")
+		turns += 1
+	check(turns <= 4, "4 tours au plus")
+	check_eq(table.combat.outcome, Balance.Outcome.ENEMY_WON, "on ne peut que perdre")
+	check_eq(table.run.stage, ZoneRun.Stage.SACRIFICE, "et la scène continue toute seule")
 	check(table._dialogue.visible and table._nodes.is_empty(), "il a pris toutes les cartes")
 	var said: String = ""
 	while table._dialogue.visible and table._room.screen.burnt == false:
@@ -2022,13 +2026,91 @@ func test_upgraded_cards_shine_more_and_more() -> void:
 	(Engine.get_main_loop() as SceneTree).root.add_child(node)
 	var data: CardData = (load("res://data/cards/goblin.tres") as CardData).duplicate()
 	node.show_card(CardInstance.new(data), P, false, data.attack)
-	check(not node._badge.visible and not node._foil.visible, "carte normale : ni étoile ni dorure")
-	for level: int in range(1, 7):
+	check(not node._foil.visible, "carte normale : pas d'encadrement")
+	for level: int in range(1, ZoneRun.MAX_UPGRADES + 1):
 		data.attack_bonus = level
 		node.show_card(CardInstance.new(data), P, false, data.attack)
-		check(node._badge.visible and node._foil.visible, "une étoile et des dorures")
-		check_eq(node._foil_material.get_shader_parameter("tier"), float(mini(level, Card3D.MAX_FOIL)), "de plus en plus riches")
+		check(node._foil.visible, "un encadrement gravé")
+		check_eq(node._foil_material.get_shader_parameter("marks"), float(level), "une encoche par amélioration")
 	node.queue_free()
+
+
+func test_sigil_names_never_overlap() -> void:
+	var node := Card3D.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(node)
+	var all: Array[SigilData] = []
+	for file: String in DirAccess.get_files_at("res://data/sigils"):
+		all.append(load("res://data/sigils/" + file.trim_suffix(".remap")) as SigilData)
+	all.sort_custom(func(a: SigilData, b: SigilData) -> bool: return a.display_name.length() > b.display_name.length())
+	for count: int in range(1, 7):  # avec les noms les plus longs
+		var data: CardData = (load("res://data/cards/goblin.tres") as CardData).duplicate()
+		data.sigils = all.slice(0, count)
+		node.show_card(CardInstance.new(data), P, false, data.attack)
+		var boxes: Array[Rect2] = []
+		for label: Label3D in node._sigils.get_children():
+			var size: Vector2 = Style.body_font().get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size) * Card3D.TEXT_PIXEL
+			boxes.append(Rect2(Vector2(label.position.x, label.position.z) - size / 2.0, size))
+		check_eq(boxes.size(), count, "%d sigils : tous écrits" % count)
+		for i: int in boxes.size():
+			check(absf(boxes[i].get_center().x) + boxes[i].size.x / 2.0 <= Card3D.WIDTH / 2.0, "%d sigils : dans la carte" % count)
+			for k: int in i:
+				check(not boxes[i].grow(-0.002).intersects(boxes[k].grow(-0.002)), "%d sigils : « %s » ne touche pas « %s »" % [count, all[i].display_name, all[k].display_name])
+	node.queue_free()
+
+
+func test_bench_refuses_a_card_with_four_upgrades() -> void:
+	var table := open_table()
+	force_end(table, true)
+	var forced: Array[int] = [ZoneRun.EventType.UPGRADE]
+	table.run.event_choices = forced
+	table._on_event_chosen(ZoneRun.EventType.UPGRADE)
+	var full: CardData = table.run.deck[0].duplicate() as CardData
+	full.attack_bonus = 3
+	full.health_bonus = 1
+	table.run.deck[0] = full
+	check(not table._upgrade_choice.can_pick(0) and table._upgrade_choice.can_pick(1), "4 améliorations : on ne peut plus la choisir")
+	table.queue_free()
+
+
+func test_freed_child_rewinds_every_room_then_the_sun() -> void:
+	var table := open_void()
+	reach_child(table)
+	table.run.child_spared = false
+	table.run.stage = ZoneRun.Stage.ENDING
+	table._dialogue.visible = false
+	table.instant = false
+	table._room.instant = true
+	table._leave_the_white()
+	var seen: Array[StringName] = []
+	for step: int in 400:
+		if table._credits.visible:
+			break
+		table._walk.custom_step(0.05)
+		if seen.is_empty() or seen.back() != table._room._place:
+			seen.append(table._room._place)
+	check_eq(seen, [&"void", &"memories", &"attic", &"cold_room", &"greenhouse", &"garage", &"stand"], "toutes les salles, à l'envers")
+	check(table._credits.visible and table._room._bright, "le soleil, puis le générique")
+	check(not table._bell.visible and not table._figure.visible and not table._table_top.visible, "il n'y a plus de stand")
+	table.instant = true
+	table._new_run(table.ZONE_1)
+	check(table._bell.visible and table._table_top.visible and not table._room._bright and not table._transition.visible, "une nouvelle partie remet tout")
+	table.queue_free()
+
+
+func test_spared_child_fades_slowly_into_white() -> void:
+	var table := open_void()
+	reach_child(table)
+	table.run.child_spared = true
+	table.run.stage = ZoneRun.Stage.ENDING
+	table._dialogue.visible = false
+	table.instant = false
+	table._leave_the_white()
+	table._walk.custom_step(5.0)
+	check(not table._credits.visible and table._transition.modulate.a < 0.6, "au bout de 5 secondes, on voit encore la table")
+	check_eq(table._room._place, &"void", "on reste dans le blanc")
+	table._walk.custom_step(6.0)
+	check(table._credits.visible and is_equal_approx(table._transition.modulate.a, 1.0), "puis tout est blanc")
+	table.queue_free()
 
 
 func test_defeat_has_its_own_music() -> void:

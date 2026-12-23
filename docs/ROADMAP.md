@@ -150,6 +150,24 @@ Fil conducteur : **plus de menus**, tout se passe sur la table, et le joueur dé
 - [x] Sigil Attrapeur et Pince à peluches ; fin de la zone 3 plus dure.
 - [ ] Après test de Mathis : régler la zone 3 et la Pince à peluches, réécrire les phrases.
 
+## Étape 6 terdecies — nouveaux graphismes
+
+- [x] Photos de matières (bois, brique, tissu, neige…), lumière de lampe, ombres, grain et brume.
+- [x] Personnages sculptés : vrais visages, cheveux, plis, fourrure, feuillage, neige.
+- [x] Sept décors détaillés (forêt, tuyaux, lianes, givre, toiles d'araignée, papiers, débris…).
+- [x] Cartes, versions étranges, cadres, dos et souvenirs refaits en gravure ancienne.
+- [x] Retours de la 9e partie : traits lissés partout (mêmes couleurs), objets vraiment tenus en main, maquette en relief pour choisir le chemin, nouvelle animation de victoire, stand de nuit et garage éclaircis.
+- [ ] Après test de Mathis : régler les lumières et la fluidité (rien n'a été vu dans le jeu lancé).
+
+## Étape 6 quaterdecies — retours de la 10e partie
+
+- [x] Personnages dessinés, toujours en mouvement, avec leur entrée et leur départ ; arrivée animée des 7 boss ; victoire sobre.
+- [x] Serre en plein jour, fonds plus denses (chat, manchot), table blanche et nouvelle roue des règles en zone 7, coffre refait.
+- [x] Menus façon vieille affiche ; marques d'amélioration gravées ; noms des sigils sans chevauchement ; givre bien visible.
+- [x] 4 améliorations au plus par carte ; bonhomme de neige, grenier et cinéma plus durs ; projection impossible à gagner.
+- [x] Film et disque sans explication, flèches dans le tapis ; deux fins prolongées.
+- [ ] Après test de Mathis : régler la lumière de la serre, le rythme des arrivées et la difficulté (rien n'a été vu dans le jeu lancé).
+
 ## Conseils
 
 - Si Claude Code te demande de choisir, réponds avec ce que dit GAME_DESIGN.md ; en cas de doute, demande-moi à moi (ou à lui de te poser la question).

@@ -45,9 +45,12 @@ extends Resource
 ## place du rythme de la zone. 0 = le rythme de la zone.
 @export_range(0, 9) var disc_every: int = 0
 
-## Combat écrit d'avance (zone 6, la projection du vieux monsieur) : il s'arrête à la fin de
-## ce tour-là, quoi que dise la balance. 0 = combat normal.
+## Combat perdu d'avance (zone 6, la projection du vieux monsieur) : le joueur ne peut pas
+## gagner, et il a perdu au plus tard à la fin de ce tour-là. 0 = combat normal.
 @export_range(0, 9) var scripted_turns: int = 0
+
+## ATK et PV en plus sur ses copies étranges, en plus du +1/+1 habituel (la projection).
+@export_range(0, 20) var strange_power: int = 0
 
 ## Boss final (zone 7) : les règles des zones se suivent dans l'ordre (Combat.ZoneRule), chacune
 ## pendant ce nombre de tours, puis on recommence. 0 = jamais.

@@ -129,6 +129,7 @@ func _init(deck: DeckData, trash_card: CardData, rng: RandomNumberGenerator = nu
 	_enemy_plan = enemy_plan if enemy_plan != null else EnemyPlan.new()
 	if _enemy_plan.scripted_turns > 0 or _enemy_plan.mercy_turns > 0:
 		board.balance.limit = Balance.WIN_GAP - 1
+		board.balance.limits_player_only = _enemy_plan.scripted_turns > 0
 	board.card_died.connect(_on_card_died)
 	board.card_revived.connect(_on_card_revived)
 	board.card_called.connect(_on_card_called)
@@ -292,6 +293,8 @@ func _enemy_places_cards(for_turn: int) -> void:
 		if placement.strange_copy:
 			var strange: CardData = StrangeCards.pick(_player_deck, board.rng)
 			if strange != null:
+				strange.attack += _enemy_plan.strange_power
+				strange.health += _enemy_plan.strange_power
 				_pending_enemy.append(EnemyPlan.new().add(placement.turn, placement.lane, strange).placements[0])
 		elif placement.card != null and (placement.corrupted or placement.left_behind):
 			var model: CardData = placement.card
@@ -522,13 +525,15 @@ func _count_cards(data: CardData) -> int:
 
 
 ## Vérification de la balance. Renvoie true si le combat est terminé.
-## Un combat écrit d'avance (EnemyPlan.scripted_turns) ne s'arrête qu'à la fin de son
-## dernier tour (`turn_over`), quoi que dise la balance.
+## Un combat écrit d'avance (EnemyPlan.scripted_turns) est perdu d'avance : au plus tard à la
+## fin de son dernier tour (`turn_over`), l'ennemi fait tomber la balance de son côté.
 func _check_end(turn_over: bool = false) -> bool:
 	if _enemy_plan.mercy_turns > 0:
 		outcome = _check_child(turn_over)
 	elif _enemy_plan.scripted_turns > 0:
-		outcome = Balance.Outcome.ENEMY_WON if turn_over and turn >= _enemy_plan.scripted_turns else Balance.Outcome.NONE
+		if turn_over and turn >= _enemy_plan.scripted_turns and board.balance.value > -Balance.WIN_GAP:
+			board.balance.add_enemy_damage(board.balance.value + Balance.WIN_GAP)
+		outcome = board.balance.check_outcome()
 	else:
 		outcome = board.balance.check_outcome()
 	if outcome == Balance.Outcome.NONE:

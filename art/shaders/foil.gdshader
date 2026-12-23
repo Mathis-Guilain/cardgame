@@ -1,65 +1,58 @@
 shader_type spatial;
 render_mode blend_mix, unshaded, cull_disabled, shadows_disabled;
-// Carte améliorée : le dessin s'enrichit avec le niveau (1 à 4). 1 : un liseré doré et deux
-// étincelles ; 2 : des rayons ; 3 : des coins ouvragés et un reflet qui passe ; 4 : un voile
-// arc-en-ciel.
+// Carte améliorée : un encadrement gravé autour du dessin, à la même encre que le reste de la
+// carte, un peu plus ouvragé à chaque amélioration (`tier`, 1 à 4). En bas, une languette de
+// papier garde le compte : quatre encoches, une remplie par amélioration (`marks`, 0 à 4).
 uniform float tier = 1.0;
+uniform float marks = 0.0;
 uniform float dim = 1.0;
 uniform vec2 size = vec2(0.57, 0.39);
+uniform vec3 paper : source_color = vec3(0.84, 0.74, 0.53);
+uniform vec3 ink : source_color = vec3(0.25, 0.15, 0.1);
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-
-// Une étincelle à quatre branches.
-float spark(vec2 p, vec2 at, float big, float beat) {
-	vec2 d = abs(p - at) / big;
-	float star = max(0.0, 1.0 - (d.x + d.y) - 5.0 * sqrt(d.x * d.y));
-	return smoothstep(0.0, 0.35, star) * (0.55 + 0.45 * sin(TIME * 1.7 + beat));
-}
+// 1 sur un trait d'épaisseur `wide` centré en 0, 0 ailleurs.
+float line(float d, float wide) { return 1.0 - smoothstep(wide * 0.5 - 0.0006, wide * 0.5 + 0.0006, abs(d)); }
 
 void fragment() {
 	vec2 p = UV * size;
-	vec2 edge2 = min(p, size - p);
-	float edge = min(edge2.x, edge2.y);
-	vec3 gold = mix(vec3(0.68, 0.36, 0.05), vec3(1.0, 0.78, 0.25), 0.5 + 0.5 * sin((p.x + p.y) * 28.0));
-	vec3 color = gold;
-	float alpha = 0.0;
-	// Le liseré, plus large à chaque niveau.
-	float wide = 0.012 + 0.004 * min(tier, 3.0);
-	alpha = max(alpha, 1.0 - smoothstep(wide - 0.002, wide, edge));
-	// Un trait brun borde la dorure.
-	color = mix(color, vec3(0.32, 0.14, 0.04), smoothstep(wide - 0.005, wide - 0.003, edge) * step(edge, wide));
-	if (tier > 2.5) { // un second filet et des coins
-		float line = abs(edge - wide - 0.007);
-		alpha = max(alpha, 0.85 * (1.0 - smoothstep(0.0015, 0.003, line)));
-		float corner = length(edge2 - vec2(wide));
-		alpha = max(alpha, 1.0 - smoothstep(0.045, 0.048, corner));
-		float petal = abs(corner - 0.030);
-		color = mix(color, vec3(0.45, 0.2, 0.08), (1.0 - smoothstep(0.002, 0.004, petal)) * step(corner, 0.048));
+	vec2 e = min(p, size - p);
+	float edge = min(e.x, e.y);
+	float wide = 0.011 + 0.0045 * min(tier, 4.0); // largeur de la bande de papier
+	float alpha = 1.0 - smoothstep(wide - 0.0006, wide + 0.0006, edge);
+	float drawn = max(line(edge - wide + 0.0015, 0.003), line(edge - 0.0035, 0.002));
+	if (tier > 1.5) { // de petites hachures dans la bande
+		float along = e.x < e.y ? p.y : p.x;
+		float hatch = line(abs(fract(along / 0.0085) - 0.5) * 0.0085, 0.0022);
+		drawn = max(drawn, 0.55 * hatch * step(0.006, edge) * step(edge, wide - 0.004));
 	}
-	if (tier > 1.5 && alpha < 0.99) { // des rayons qui partent du bas
-		vec2 from = p - vec2(size.x * 0.5, size.y * 1.05);
-		float angle = atan(from.x, -from.y);
-		float ray = smoothstep(0.35, 0.8, sin(angle * 14.0 + 0.25 * sin(TIME * 0.5)));
-		float far = smoothstep(size.y * 0.55, size.y * 1.15, length(from));
-		alpha = max(alpha, ray * far * (0.34 + 0.09 * min(tier, 4.0)));
+	if (tier > 2.5) { // un second filet, dans le dessin
+		float inner = line(edge - wide - 0.006, 0.0018);
+		alpha = max(alpha, inner * 0.85);
+		drawn = max(drawn, inner);
 	}
-	float shine = spark(p, vec2(0.075, 0.075), 0.05, 0.0) + spark(p, vec2(size.x - 0.07, 0.11), 0.038, 2.1);
-	if (tier > 1.5) { shine += spark(p, vec2(size.x - 0.13, 0.055), 0.03, 4.0) + spark(p, vec2(0.055, size.y - 0.1), 0.034, 1.0); }
-	if (tier > 2.5) { shine += spark(p, vec2(size.x - 0.06, size.y - 0.08), 0.045, 3.1) + spark(p, vec2(size.x * 0.5, 0.05), 0.036, 5.2); }
-	if (tier > 3.5) { // le voile arc-en-ciel
-		vec3 rainbow = 0.5 + 0.5 * cos(6.2831 * (p.x * 1.4 + p.y * 0.9 + TIME * 0.06) + vec3(0.0, 2.1, 4.2));
-		float veil = 0.16 * (1.0 - alpha);
-		color = mix(color, rainbow, veil / max(alpha + veil, 0.001));
-		alpha += veil;
+	float reach = tier > 3.5 ? 0.062 : (tier > 1.5 ? 0.036 : 0.0); // des coins en éventail
+	float corner = length(e);
+	if (corner < reach) {
+		float fan = line(abs(fract(atan(e.y, e.x) / 0.2618) - 0.5) * 0.2618 * corner, 0.0022);
+		alpha = 1.0;
+		drawn = max(line(corner - reach + 0.0025, 0.003), fan * 0.7 * step(reach * 0.45, corner));
+		drawn = max(drawn, line(corner - reach * 0.45, 0.002));
 	}
-	if (tier > 2.5) { // le reflet qui traverse
-		float sweep = fract(TIME * 0.17) * 2.6 - 0.6;
-		float band = 1.0 - smoothstep(0.0, 0.07, abs((p.x + p.y * 0.6) / size.x - sweep));
-		color = mix(color, vec3(1.0, 0.98, 0.88), band * 0.7);
-		alpha = max(alpha, band * 0.4);
+	// La languette et ses quatre encoches.
+	vec2 q = p - vec2(size.x * 0.5, size.y - 0.017);
+	vec2 half_tab = vec2(0.062, 0.02);
+	vec2 out_tab = abs(q) - half_tab;
+	float tab = max(out_tab.x + max(out_tab.y, -0.008) * 0.6, out_tab.y);
+	if (tab < 0.0) {
+		alpha = 1.0;
+		drawn = line(tab + 0.0015, 0.0025);
+		for (int i = 0; i < 4; i++) {
+			vec2 n = q - vec2((float(i) - 1.5) * 0.024, 0.0);
+			float notch = abs(n.x) / 0.0075 + abs(n.y) / 0.0125; // un losange
+			float full = step(float(i) + 0.5, marks);
+			drawn = max(drawn, mix(line((notch - 0.85) * 0.006, 0.0014) * 0.55, 1.0 - smoothstep(0.92, 1.08, notch), full));
+		}
 	}
-	shine = clamp(shine, 0.0, 1.0);
-	color = mix(color, vec3(1.0, 0.98, 0.85), shine);
-	ALBEDO = color * dim;
-	ALPHA = clamp(max(alpha, shine), 0.0, 1.0);
+	ALBEDO = mix(paper, ink, clamp(drawn, 0.0, 1.0)) * dim;
+	ALPHA = clamp(alpha, 0.0, 1.0);
 }

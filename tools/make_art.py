@@ -1,15 +1,17 @@
-"""Dessine toutes les cartes du jeu (art/cards/*.svg) et leurs cadres (art/frames/*.svg).
+"""Dessine toutes les cartes du jeu et leurs cadres (art/drawings/**/*.svg).
 
-Usage, depuis le dossier du projet :  python tools/make_art.py
-Aucune bibliothèque à installer. Pour remplacer un dessin par le tien : mets ton image
-(format 3:2, ex. 600 × 400) dans le champ « art » de la carte, ou remplace le fichier
-.svg (et ne relance plus ce script, qui l'écraserait).
+Usage, depuis le dossier du projet :  bash tools/engrave/engrave.sh
+Ce script-ci ne fait que les dessins au trait ; tools/engrave les transforme en gravures
+(art/cards, art/cards/strange, art/frames et art/memories, en .jpg).
+Pour remplacer un dessin par le tien : mets ton image (format 3:2, ex. 600 × 400) dans le
+champ « art » de la carte.
 """
 import math, os, random, re
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art")
 INK = "#2b1b1e"
 W = 4.5  # épaisseur du trait
+DARK = ""  # le noir qui ronge les bords des versions étranges
 HAUNTED = False  # vrai pendant qu'on dessine les versions étranges
 
 # --- Briques (le dessin fait 300 × 200) ------------------------------------------
@@ -40,18 +42,22 @@ def G(content, move=(0, 0), rot=0, at=(150, 100), scale=1):
 
 
 def eyes(x, y, gap=11, r=8, look=(2, 1), lid=None, tilt=0):
-    """Gros yeux ronds. `lid` : couleur de paupière (air blasé). `tilt` : sourcils (>0 = fâché)."""
+    """De vrais yeux, petits et enfoncés. `lid` : paupière tombante. `tilt` : sourcils (>0 = fâché)."""
     if HAUNTED:
         return hollow_face(x, y, gap, r)
-    out = ""
+    out, k = "", r * 0.74
     for s in (-1, 1):
         cx = x + s * gap
-        out += C(cx, y, r, "#fffdf2", 3) + C(cx + look[0], y + look[1], r * 0.42, INK, 0)
-        out += C(cx + look[0] - r * 0.15, y + look[1] - r * 0.18, r * 0.14, "#ffffff", 0)
-        if lid:
-            out += P("M%s %sA%s %s 0 0 1 %s %sZ" % (cx - r, y, r, r, cx + r, y), lid, 3)
-        if tilt:
-            out += P("M%s %sL%s %s" % (cx - s * r * 1.1, y - r * 1.35 + tilt, cx + s * r * 1.2, y - r * 1.35 - tilt), w=5)
+        out += E(cx, y, r * 0.98, r * 0.84, "#4a3a34", 0).replace("/>", ' opacity="0.5"/>')  # le creux de l'orbite
+        top = y - k * (0.3 if lid else 0.78)
+        almond = "M%.1f %.1fQ%.1f %.1f %.1f %.1fQ%.1f %.1f %.1f %.1fZ" % (cx - k, y + 0.1 * k, cx, top - k * 0.3, cx + k, y, cx, y + k * 0.95, cx - k, y + 0.1 * k)
+        out += P(almond, "#e4d9bd", 0.9)
+        px, py = cx + look[0] * 0.45, y + look[1] * 0.4 + (0.12 * k if lid else -0.02 * k)
+        out += C("%.1f" % px, "%.1f" % py, "%.2f" % (k * 0.43), INK, 0) + C("%.1f" % (px - k * 0.15), "%.1f" % (py - k * 0.17), "%.2f" % (k * 0.12), "#ffffff", 0)
+        out += P("M%.1f %.1fQ%.1f %.1f %.1f %.1f" % (cx - k * 1.12, y + 0.16 * k, cx, top - k * 0.34, cx + k * 1.12, y + 0.05 * k), w="%.1f" % max(k * 0.3, 1.5))
+        out += P("M%.1f %.1fQ%.1f %.1f %.1f %.1f" % (cx - k * 0.85, y + 0.8 * k, cx, y + k * 1.4, cx + k * 0.9, y + 0.7 * k), w=0.9)
+        lift = tilt * 0.7
+        out += P("M%.1f %.1fQ%.1f %.1f %.1f %.1f" % (cx - s * r * 1.05, y - r * 1.12 + lift, cx, y - r * 1.5, cx + s * r * 1.2, y - r * 1.05 - lift * 0.5), w="%.1f" % (max(r * 0.22, 1.4) * (1.5 if tilt else 1)))
     return out
 
 
@@ -116,7 +122,8 @@ def haunt(name, draw):
             y0 = hy + i * 13
             hands += P("M%d %.0fQ%.0f %.0f %.0f %.0f" % (hx - side * -10, y0, hx - side * 20, y0 - 7 + i * 3, hx - side * (40 - abs(i - 1.3) * 8), y0 + 5 + i * 2), w=8, color="#070308")
     scratches = "".join(P("M%.0f %.0fl%.0f %.0f" % (x, 18 + 4 * i, -26, 60), w=2.2, color="#8a1a1a").replace("/>", ' opacity="0.7"/>') for i, x in enumerate([rnd.uniform(210, 240) + 10 * k for k in range(3)]))
-    dark = '<defs><radialGradient id="dark" cx="0.5" cy="0.5" r="0.68"><stop offset="0.35" stop-color="#050208" stop-opacity="0"/><stop offset="1" stop-color="#050208" stop-opacity="0.96"/></radialGradient></defs><rect width="300" height="200" fill="url(#dark)"/>'
+    global DARK
+    dark = DARK = '<defs><radialGradient id="dark" cx="0.5" cy="0.5" r="0.68"><stop offset="0.35" stop-color="#050208" stop-opacity="0"/><stop offset="1" stop-color="#050208" stop-opacity="0.96"/></radialGradient></defs><rect width="300" height="200" fill="url(#dark)"/>'
     return svg + scratches + dark + hands
 
 
@@ -183,75 +190,6 @@ def art(name):
 SKIN, SKIN2, STEEL, WOOD = "#f6c9a0", "#e3a679", "#b9c4cc", "#b97a45"
 
 
-@art("goblin")
-def goblin():
-    g = "#7fbf4d"
-    return scene("#f7d774", "#f0a24e", "#a8713a") + shadow(150, 176, 55) + legs(150, 145, 14, 24, g, "#6b4326") \
-        + arm("M122 128Q98 122 90 98", g) + arm("M178 128Q202 134 212 116", g) \
-        + P("M118 118H182L188 154H112Z", "#8a5a33") + P("M118 136H184", w=5) + R(143, 130, 14, 12, "#f2c84b", 2, 3) \
-        + P("M112 82Q72 58 58 74Q72 98 114 98Z", g) + P("M188 82Q228 58 242 74Q228 98 186 98Z", g) \
-        + P("M106 86Q104 46 150 44T194 86Q192 122 150 122T106 86Z", g) + eyes(150, 80, 16, 13, (3, 2)) \
-        + E(150, 97, 9, 7, "#6aa53c", 3) + P("M126 105Q150 122 176 103", w=4) + P("M134 109L138 118L143 112Z", "#fff", 3) + P("M160 112L165 119L169 108Z", "#fff", 3) \
-        + G(P("M0 0L-6 -46Q0 -56 6 -46Z", STEEL) + R(-14, -4, 28, 7, "#f2c84b", 3, 3) + R(-4, 2, 8, 16, "#6b4326", 3, 3), (88, 100), -24, (0, 0))
-
-
-@art("pan_knight")
-def pan_knight():
-    return scene("#9fd3e6", "#5b9fc4", "#5f8a4a") + shadow(150, 178, 60) + legs(150, 148, 15, 24, STEEL, "#5c6a75") \
-        + R(116, 104, 68, 52, STEEL, 12) + P("M150 108V152M120 128H180", w=3) + arm("M182 120Q208 124 214 104", STEEL) \
-        + G(R(-5, -8, 10, 50, "#3b3438", 4) + C(0, -34, 30, "#4a4448") + C(0, -34, 21, "#5d565b", 3) + shine("M-14 -44Q-8 -54 4 -54"), (216, 84), 18, (0, 0)) \
-        + arm("M118 120Q98 128 92 134", STEEL) + E(84, 130, 24, 30, "#d8483e") + P("M84 104V156M62 130H106", w=5, color="#f7e3b0") + E(84, 130, 24, 30, "none") \
-        + E(150, 80, 33, 30, SKIN) + eyes(150, 82, 13, 10, (2, 1)) + P("M138 100Q150 108 163 99", w=4) \
-        + P("M112 72Q112 32 150 32T188 72Z", "#8b949c") + P("M108 72H192", w=9) + P("M108 72H192", w=3.5, color="#c7d0d6") + P("M186 54L232 40", w=13) + P("M187 54L230 41", w=6, color="#6b4326") + shine("M124 60Q128 44 142 41")
-
-
-@art("little_mage")
-def little_mage():
-    b = "#5a4fb0"
-    return scene("#3d2f73", "#8156a8", "#4a3570", "stars", 4) + shadow(150, 178, 52) \
-        + P("M150 84Q108 110 100 174H200Q192 110 150 84Z", b) + "".join(P("M%d %dl3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" % (x, y), "#f7d154", 2) for x, y in ((128, 140), (168, 128), (160, 152))) \
-        + arm("M182 122Q206 120 212 104", b) + P("M222 172L208 58", w=11) + P("M222 172L208 58", w=5, color=WOOD) \
-        + C(206, 46, 17, "#7df0e0") + shine("M197 42Q199 35 206 34") + "".join(P("M%d %dL%d %d" % (206 + 24 * math.cos(a), 46 + 24 * math.sin(a), 206 + 33 * math.cos(a), 46 + 33 * math.sin(a)), w=3.5, color="#baffef") for a in [k * math.tau / 8 for k in range(8)]) \
-        + arm("M118 122Q96 132 92 146", b) + C(92, 148, 7, SKIN) + E(150, 88, 28, 25, SKIN) + eyes(150, 87, 12, 10, (3, -1)) \
-        + P("M126 96Q132 134 150 142Q168 134 174 96Q150 108 126 96Z", "#f3f0ea") + P("M143 106Q150 110 157 106", w=3) \
-        + E(150, 68, 46, 10, b) + P("M118 66Q138 38 168 10Q164 30 182 66Q150 76 118 66Z", b) + P("M122 60Q150 70 180 60", w=6, color="#f7d154")
-
-
-@art("clumsy_archer")
-def clumsy_archer():
-    g = "#4f8f58"
-    return scene("#cfe8a0", "#8fc47a", "#5f8a4a", "dots") + shadow(145, 178, 55) + legs(145, 146, 13, 26, "#7a5a3a", "#5a3a22") \
-        + P("M120 104H170L178 152H112Z", g) + P("M116 134H176", w=6, color="#6b4326") \
-        + P("M206 56Q246 104 200 156", w=12) + P("M206 56Q246 104 200 156", w=6, color=WOOD) + P("M206 56L176 112L200 156", w=2.5) \
-        + arm("M168 116Q190 116 218 106", g) + arm("M122 116Q140 132 174 114", g) + C(176, 113, 6.5, SKIN) + C(220, 106, 6.5, SKIN) \
-        + P("M170 114L128 172", w=5) + P("M128 172l-3 -13 14 6z", STEEL, 3) + E(144, 80, 30, 28, SKIN) + eyes(144, 80, 13, 11, (-3, 4)) + E(145, 100, 7, 5, "#7a2f2f", 3) \
-        + P("M108 74Q120 34 168 44Q186 52 180 72Q146 58 108 74Z", g) + P("M168 46Q196 12 208 22Q206 44 176 56Z", "#d8483e") \
-        + P("M48 50L84 72", w=5) + P("M40 45l16 1-8 12z", STEEL, 3) + P("M84 72l11 0M82 74l6 9", w=4, color="#d8483e") + P("M182 84q9 6 4 14q-9 -3 -4 -14z", "#8fd8f2", 3)
-
-
-@art("thief")
-def thief():
-    d = "#3b3a4e"
-    return scene("#28304f", "#4d5b85", "#2a2c40", "bricks", 3) + C(248, 38, 19, "#f7eeb8", 0) + shadow(150, 178, 60) \
-        + P("M182 92Q246 82 244 138Q238 172 192 168Q166 150 182 92Z", "#b08a56") + P("M186 94Q194 80 210 84", w=6) + P("M206 116v28M198 122q8 -8 16 0t-16 14q8 8 16 0", w=4, color="#5e4425") \
-        + legs(140, 148, 13, 24, d, "#1d1c28") + P("M114 104H172Q180 130 172 154H110Q104 126 114 104Z", d) \
-        + "".join(P("M%d %dH%d" % (111, y, 174), w=5, color="#e9e4d8") for y in (118, 132, 146)) + arm("M172 112Q190 100 190 92", d) + C(190, 92, 7, "#1d1c28", 3) \
-        + arm("M114 114Q92 110 88 90", d) + C(88, 86, 7, "#1d1c28", 3) + P("M88 78V62", w=4.5) + E(142, 78, 32, 29, SKIN) \
-        + P("M109 72Q142 60 175 72L174 90Q142 98 110 90Z", "#1d1c28") + eyes(142, 80, 14, 10, (-4, 0)) + P("M130 100Q144 108 158 98", w=4) \
-        + P("M110 66Q112 40 142 40T174 66Q142 54 110 66Z", d) + P("M110 65Q142 54 174 65", w=7, color=INK)
-
-
-@art("trainee_healer")
-def trainee_healer():
-    w = "#f4f1ea"
-    return scene("#f7c6cf", "#ee9aa8", "#c98f7a", "dots") + shadow(150, 178, 55) + legs(150, 148, 13, 24, "#9fd3e6", "#fff") \
-        + P("M118 106H182L192 156H108Z", w) + R(142, 116, 16, 34, "#df3f45", 2, 0) + R(133, 125, 34, 16, "#df3f45", 2, 0) \
-        + arm("M182 116Q208 110 216 90", w) + G(R(-9, -30, 18, 42, "#d7f0f5", 3) + R(-9, -8, 18, 20, "#7fdc8b", 2, 3) + R(-13, -35, 26, 6, w, 2, 3) + P("M0 -36V-52M-9 -52H9", w=5) + P("M0 12V32", w=3), (220, 78), 28, (0, 0)) \
-        + arm("M118 116Q96 122 90 140", w) + P("M76 138q12 -10 24 0v14h-24z", "#f7e3b0", 3.5) + P("M88 140v10M83 145h10", w=3, color="#df3f45") \
-        + E(150, 82, 32, 29, SKIN) + P("M118 78Q120 50 150 52Q184 52 182 80Q168 62 150 66Q130 62 118 78Z", "#e0813c") + eyes(150, 86, 13, 11, (0, 3)) + P("M140 104q5 -5 10 0t10 0", w=4) \
-        + P("M122 58Q150 30 178 58Q150 66 122 58Z", w) + P("M150 42v14M143 49h14", w=5, color="#df3f45") + P("M190 74q8 6 4 14q-9 -3 -4 -14z", "#8fd8f2", 3)
-
-
 @art("trash")
 def trash():
     return scene("#b9c48c", "#8b9a63", "#6d6a48") + shadow(150, 176, 62) + P("M196 172q20 4 30 -8q-14 -12 -26 -6z", "#f7d154", 3.5) \
@@ -267,29 +205,6 @@ def golden_trash():
     return s + "".join(P("M%d %dl4 -11 4 11 11 4 -11 4 -4 11 -4 -11 -11 -4z" % (x, y), "#fffbe0", 2.5) for x, y in ((86, 50), (226, 118), (204, 40)))
 
 
-@art("ermine")
-def ermine():
-    w = "#fbf6ea"
-    return scene("#34506b", "#7fa3b8", "#e8eef0", "stars", 9) + shadow(148, 180, 62) \
-        + P("M186 160Q246 158 244 110Q242 82 226 66Q222 94 214 112Q204 138 176 142Z", w) + P("M244 104Q242 80 226 66Q221 88 217 104Q230 112 244 104Z", "#2b2226") \
-        + P("M112 178Q102 128 122 102H178Q202 134 192 178Z", w) + P("M136 178Q130 140 150 126Q170 140 166 178Z", "#fffdf6", 0) \
-        + arm("M124 134Q104 146 128 152", w, 11) + arm("M178 134Q198 146 172 154", w, 11) \
-        + C(120, 48, 14, w) + C(180, 48, 14, w) + C(120, 49, 7, "#e9a9a4", 0) + C(180, 49, 7, "#e9a9a4", 0) \
-        + P("M104 84Q102 44 150 44T196 84Q192 112 150 114T104 84Z", w) + eyes(150, 76, 21, 12, (4, 1), lid="#e6dccb") + P("M112 58L136 63M188 54L164 62", w=5) \
-        + P("M143 91H157L150 99Z", "#2b2226", 2) + P("M150 99Q152 107 168 101", w=4) + P("M118 94L90 90M118 100L92 106M182 94L210 90M182 100L208 106", w=2.5) \
-        + P("M118 122Q150 138 182 122L178 112Q150 124 122 112Z", "#b8324a") + C(150, 130, 7, "#f2c84b", 3)
-
-
-@art("ice_cream_seller")
-def ice_cream():
-    p = "#f39ab4"
-    return scene("#aee4f0", "#f7e3b0", "#e0b36a", "dots") + shadow(140, 178, 55) + legs(136, 148, 12, 24, SKIN, "#d8483e") \
-        + P("M108 106H164L176 156H96Z", p) + P("M118 116H154L160 152H112Z", "#fffaf0", 3.5) + arm("M164 114Q188 114 200 116", p) \
-        + P("M186 112L206 168L224 110Z", "#d99a4e") + P("M194 128L216 112M200 146L222 118M190 114L214 142", w=2.5) + C(190, 96, 17, "#f7a8c4") + C(218, 94, 17, "#a8e0b0") + C(204, 74, 18, "#fff3c4") + C(206, 52, 6, "#d8483e", 3.5) + P("M184 108q2 12 8 6", "#f7a8c4", 3) \
-        + arm("M108 114Q88 124 86 142", p) + C(86, 144, 7, SKIN) + E(136, 80, 31, 29, SKIN) + P("M104 82Q98 44 136 46Q176 46 168 84Q160 62 136 64Q112 62 104 82Z", "#7a3f28") + C(104, 90, 10, "#7a3f28") + C(168, 90, 10, "#7a3f28") \
-        + eyes(136, 84, 12, 10, (2, 0)) + P("M124 98Q138 112 150 97Z", "#7a2f2f", 3.5) + P("M112 52L160 52L156 34Q136 28 116 34Z", "#fffaf0") + P("M113 48H159", w=5, color=p)
-
-
 @art("stand_mascot")
 def mascot():
     y = "#f2b53a"
@@ -300,71 +215,11 @@ def mascot():
         + E(150, 100, 9, 6, SKIN, 0) + C(147, 99, 1.8, INK, 0) + C(153, 99, 1.8, INK, 0) + P("M150 124V170", w=3) + R(146, 126, 8, 7, STEEL, 1, 2.5)
 
 
-@art("playground_boss")
-def playground_boss():
-    r = "#d8483e"
-    return scene("#8ecbe8", "#cfe9f0", "#9a9a9a", "bricks", 8) + shadow(150, 178, 60) + legs(150, 150, 16, 22, "#41598a", "#fff") \
-        + P("M112 104H188L194 156H106Z", r) + P("M150 106V154", w=4) + P("M134 104L150 126L166 104", "#fff3d6", 3.5) + arm("M188 114Q220 122 192 140", r, 12) + arm("M112 114Q80 122 108 140", r, 12) \
-        + E(150, 80, 34, 31, SKIN) + eyes(150, 82, 14, 10, (0, 1), lid=SKIN2, tilt=4) + P("M136 104Q152 98 166 104", w=4) + R(160, 86, 20, 9, "#f7d9b0", 4, 2.5, -20) \
-        + P("M114 72Q114 40 150 40T186 72Z", "#2f3f63") + P("M118 72Q96 70 86 80Q100 86 122 78Z", "#2f3f63") + P("M150 42V70", w=3) \
-        + P("M176 18l8 12 12 -10 8 14 -36 4z", "#f2c84b", 0).replace('d="M176 18', 'd="M132 22')
-
-
-@art("grumpy_grandpa")
-def grandpa():
-    v = "#8a7a4a"
-    return scene("#e0b98a", "#c08a5a", "#7a4f36", "bricks", 6) + shadow(145, 178, 58) + legs(142, 150, 13, 22, "#6a6470", "#6b4326") \
-        + P("M112 108Q142 98 172 108L180 156H104Z", v) + P("M142 106V154", w=3.5) + C(142, 122, 3, INK, 0) + C(142, 138, 3, INK, 0) + arm("M172 116Q196 104 200 82", v) \
-        + P("M202 160L206 60Q206 44 192 46Q184 48 184 58", w=12) + P("M202 160L206 60Q206 44 192 46Q184 48 184 58", w=6, color=WOOD) + C(203, 84, 8, SKIN) \
-        + arm("M112 116Q88 112 80 92", v) + C(78, 88, 9, SKIN) + P("M76 80L70 66", w=9) + P("M76 80L71 67", w=4, color=SKIN) + E(142, 82, 33, 31, SKIN) \
-        + P("M108 84Q98 66 110 60Q112 72 118 74M176 84Q186 66 174 60Q172 72 166 74", "#f3f0ea") + eyes(142, 80, 14, 10, (-2, 2)) + P("M118 62L136 72M166 62L148 72", w=9) + P("M119 62L135 71M165 62L149 71", w=4, color="#f3f0ea") \
-        + E(142, 93, 9, 8, SKIN2, 3) + P("M116 102Q142 88 168 102Q164 116 142 108Q120 116 116 102Z", "#f3f0ea") + P("M60 48l-8 -10M76 40l-2 -13M46 64l-12 -4", w=5, color="#d8483e")
-
-
 @art("lost_balloon")
 def balloon():
     return scene("#8fc8ee", "#e4f2fa", "#8fbf6a", "none") + E(64, 52, 32, 13, "#fff", 0) + E(84, 44, 20, 13, "#fff", 0) + E(244, 88, 30, 11, "#fff", 0) \
         + P("M150 138Q168 152 148 164T158 196", w=3.5) + P("M150 22Q206 22 204 76Q200 118 150 132Q100 118 96 76Q94 22 150 22Z", "#e2483f") + P("M142 132H158L162 142H138Z", "#e2483f") \
         + P("M118 46Q124 36 136 34", w=8, color="#ff9d8f") + eyes(150, 78, 18, 14, (0, -4)) + P("M136 106Q150 96 164 106", w=4.5) + P("M172 94q9 8 4 16q-10 -3 -4 -16z", "#8fd8f2", 3)
-
-
-@art("big_brother")
-def big_brother():
-    v = "#6b57a8"
-    return scene("#f7b45a", "#e8834a", "#8a4a3a") + shadow(150, 180, 78) + legs(150, 154, 24, 18, "#3f4a63", "#fff") \
-        + P("M94 92Q150 72 206 92L196 158H104Z", v) + P("M138 88L150 104L162 88", "#fff3d6", 3.5) + arm("M98 100Q64 88 78 54", SKIN, 21) + arm("M202 100Q236 88 222 54", SKIN, 21) + C(80, 48, 15, SKIN) + C(220, 48, 15, SKIN) + P("M70 78Q62 86 72 96M230 78Q238 86 228 96", w=3.5) \
-        + E(150, 68, 29, 28, SKIN) + eyes(150, 68, 12, 9, (0, 2), tilt=4) + P("M138 88H164", w=4) + P("M144 88v5M152 88v5M158 88v5", w=2.5) + P("M118 60Q116 34 134 36Q140 24 152 34Q168 24 172 38Q188 42 182 62Q168 48 150 50Q130 48 118 60Z", "#4a2c20") + P("M136 128l8 8 20 -20", w=6, color="#f7d154")
-
-
-@art("birthday_magician")
-def magician():
-    b = "#2c2b45"
-    return scene("#7a3f8f", "#d86a9a", "#5b2f66", "dots") + shadow(140, 178, 55) + legs(136, 150, 12, 22, b, "#111") \
-        + P("M104 106Q92 140 74 170L108 160Z", "#c22f45") + P("M168 106Q182 140 196 170L164 160Z", "#c22f45") + P("M108 104H164L170 156H102Z", b) + P("M122 104L136 134L150 104Z", "#fffaf0", 3.5) + P("M136 112l-13 -7v14zM136 112l13 -7v14z", "#e2483f", 3) \
-        + arm("M164 114Q192 118 206 134", b) + P("M190 138H244L236 176H198Z", "#1d1c2e") + E(217, 138, 33, 8, "#3b3a58") + E(217, 128, 16, 14, "#fffaf0") + P("M208 118Q200 88 210 88Q218 92 215 116M222 116Q222 86 232 90Q236 98 228 120", "#fffaf0") + C(211, 126, 2.6, INK, 0) + C(223, 126, 2.6, INK, 0) + E(217, 132, 3, 2, "#e98aa0", 0) \
-        + arm("M108 114Q84 106 76 86", b) + G(P("M0 14V-26", w=9) + P("M0 -16V-26", w=4, color="#fff"), (74, 84), -20, (0, 0)) + "".join(P("M%d %dl3 -8 3 8 8 3 -8 3 -3 8 -3 -8 -8 -3z" % q, "#fff3b0", 2) for q in ((52, 44), (84, 34), (40, 74))) \
-        + E(136, 84, 30, 28, SKIN) + eyes(136, 82, 12, 9, (3, 1)) + P("M116 96Q126 88 136 96Q146 88 156 96", w=5) + P("M126 104Q136 112 146 104", w=3.5) + P("M112 58L116 18H156L160 58Z", b) + E(136, 59, 38, 8, b) + P("M115 48H158", w=7, color="#e2483f")
-
-
-@art("rabbit")
-def rabbit():
-    w = "#fbf3ea"
-    return scene("#7a3f8f", "#d86a9a", "#5b2f66", "dots", 4) + shadow(150, 184, 66) + P("M92 150H208L196 186H104Z", "#1d1c2e") + E(150, 150, 60, 11, "#3b3a58") \
-        + P("M122 62Q96 8 114 4Q136 6 142 58Z", w) + P("M178 62Q204 8 186 4Q164 6 158 58Z", w) + P("M124 48Q110 18 117 14Q129 18 134 46Z", "#eda5b0", 0) + P("M176 48Q190 18 183 14Q171 18 166 46Z", "#eda5b0", 0) \
-        + P("M106 150Q104 118 150 116T194 150Z", w) + E(150, 92, 47, 41, w) + eyes(150, 86, 20, 12, (2, 2)) + E(150, 105, 6, 4.5, "#e98aa0", 3) + P("M150 110V115Q142 121 135 115M150 115Q158 121 165 115", w=3.5) + R(144, 118, 12, 10, "#fff", 2, 2.5) \
-        + P("M118 100L88 95M118 107L90 111M182 100L212 95M182 107L210 111", w=2.5) + E(118, 146, 15, 10, w) + E(182, 146, 15, 10, w) + P("M92 165H208", w=8, color="#e2483f") \
-        + "".join(P("M%d %dl3 -8 3 8 8 3 -8 3 -3 8 -3 -8 -8 -3z" % q, "#fff3b0", 2) for q in ((48, 50), (238, 44), (62, 112), (232, 108)))
-
-
-@art("camp_leader")
-def camp_leader():
-    g = "#f28a35"
-    kid = lambda x, y, c, h: E(x, y + 26, 15, 17, c, 3.5) + C(x, y, 15, SKIN, 3.5) + P("M%d %dQ%d %d %d %dZ" % (x - 15, y - 3, x, y - 28, x + 15, y - 3), h, 3.5) + C(x - 5, y + 2, 2.2, INK, 0) + C(x + 5, y + 2, 2.2, INK, 0) + P("M%d %dq4 4 8 0" % (x - 4, y + 7), w=2.5)
-    return scene("#a6dce8", "#d9efc2", "#6aa053", "none") + P("M0 160L50 96L96 160ZM210 160L258 88L310 160Z", "#6fae6a", 0) + shadow(150, 180, 100) \
-        + legs(150, 150, 13, 22, SKIN, "#5a3a22") + P("M120 104H180L186 154H114Z", g) + P("M118 146H184", w=9, color="#4f6a3a") + P("M134 104Q150 130 166 104", w=5, color="#2f6fa8") + C(150, 122, 6, "#f2c84b", 3) \
-        + arm("M180 114Q206 100 204 72", g) + C(204, 66, 9, SKIN) + P("M204 58V30", w=5) + P("M204 30L238 38L204 48Z", "#e2483f", 3.5) + arm("M120 114Q98 124 94 134", g) \
-        + E(150, 78, 31, 29, SKIN) + P("M118 82Q108 44 150 44T182 82Q176 60 150 62Q124 60 118 82Z", "#e8c15a") + P("M182 70Q202 76 196 100Q184 96 180 82Z", "#e8c15a") + eyes(150, 80, 13, 10, (0, 0)) + P("M134 94Q150 114 168 94Z", "#7a2f2f", 3.5) + P("M137 96H165", w=3, color="#fff") \
-        + kid(76, 138, "#5aa7d8", "#5a3a22") + kid(228, 140, "#d86a9a", "#2b1b1e")
 
 
 @art("pinata")
@@ -378,58 +233,13 @@ def pinata():
         + P("M128 100l10 12 -8 8 12 12", w=4)
 
 
-@art("neighbors_cat")
-def cat():
-    o = "#ee8a35"
-    stripe = P("M108 128l16 6M106 142l17 3M192 128l-16 6M194 142l-17 3", w=5, color="#b85a1c")
-    return scene("#7f8fb8", "#c0b4d8", "#6a5a78", "bricks", 5) + shadow(150, 180, 66) + P("M196 160Q246 158 240 110Q238 90 224 92Q214 98 222 108Q226 140 186 140Z", o) \
-        + P("M110 178Q100 122 126 104H174Q200 122 190 178Z", o) + stripe + E(150, 154, 24, 24, "#fff0d8", 0) + E(130, 176, 15, 9, "#fff0d8", 3.5) + E(170, 176, 15, 9, "#fff0d8", 3.5) \
-        + P("M104 72L100 26L136 48Z", o) + P("M196 72L200 26L164 48Z", o) + P("M111 56L109 40L124 50ZM189 56L191 40L176 50Z", "#f7b5a8", 0) + E(150, 78, 50, 38, o) + P("M150 42v16M138 43l3 13M162 43l-3 13", w=5, color="#b85a1c") \
-        + C(128, 74, 13, "#f3f08a", 3.5) + C(172, 74, 13, "#f3f08a", 3.5) + E(131, 74, 3.5, 10, INK, 0) + E(175, 74, 3.5, 10, INK, 0) + P("M114 62L142 66M186 62L158 66", w=5) \
-        + E(150, 97, 19, 12, "#fff0d8", 0) + P("M144 89H156L150 96Z", "#e2707a", 2.5) + P("M150 96Q142 108 132 100M150 96Q158 108 168 100", w=3.5) + P("M112 92L84 86M112 98L86 102M188 92L216 86M188 98L214 102", w=2.5)
-
-
 def neighbor_body(shirt, robe, hair, s=1.0):
     return legs(150, 150, 13, 22, SKIN, "#c78a9a") + P("M112 106Q150 94 188 106L196 158H104Z", robe) + P("M132 102L150 136L168 102", shirt, 3.5) + P("M106 140H194", w=7, color="#5a3a52") \
         + E(150, 78, 33, 31, SKIN) + P("M116 74Q112 56 122 54Q124 64 130 64M184 74Q188 56 178 54Q176 64 170 64", hair)
 
 
-@art("neighbor")
-def neighbor():
-    robe = "#7a9a6a"
-    return scene("#2f3b5e", "#6a6a94", "#4f6a4a", "stars", 12) + shadow(150, 180, 60) + arm("M188 116Q214 108 218 84", robe) + G(R(-9, -10, 18, 26, "#e2483f", 4) + P("M-16 -26H16L10 -10H-10Z", "#f7e9a0"), (220, 74), -30, (0, 0)) \
-        + P("M206 46L170 0H262Z", "#fff6b0", 0).replace("/>", ' opacity="0.35"/>') + arm("M112 116Q88 122 92 144", robe) + E(94, 150, 14, 11, "#fffaf0", 3.5) + P("M80 148Q72 152 82 158", w=4) \
-        + neighbor_body("#fffaf0", robe, "#6a4a32") + eyes(150, 76, 14, 11, (3, 0), lid=SKIN2) + E(150, 89, 9, 7, SKIN2, 3) + P("M122 98Q136 86 150 96Q164 86 178 98Q164 106 150 100Q136 106 122 98Z", "#6a4a32") + P("M124 42Q150 30 164 40Q146 40 128 52Z", "#6a4a32", 3)
-
-
-@art("neighbor_son")
-def neighbor_son():
-    robe = "#9fc48a"
-    return scene("#8a94b8", "#c0c4d8", "#8fa07a", "dots") + G(shadow(150, 180, 60) + arm("M188 116Q214 108 218 90", robe) + C(218, 86, 9, SKIN) + arm("M112 116Q88 122 92 144", robe) + neighbor_body("#fffaf0", robe, "#6a4a32")
-        + eyes(150, 78, 14, 13, (0, -3)) + C(150, 93, 5, SKIN2, 3) + P("M140 104Q150 98 160 104", w=3.5) + P("M130 98Q140 92 150 97Q160 92 170 98", w=3) + P("M130 50Q148 30 172 46Q150 42 134 58Z", "#6a4a32", 3) + P("M216 78l0 -34", w=3) + C(216, 34, 13, "#7dc8f0", 3.5), (24, 22), 0, (0, 0), 0.84).replace("rotate(0 0 0) ", "")
-
-
 def overalls(c, x=150):
     return P("M%d 104H%dL%d 156H%dZ" % (x - 32, x + 32, x + 38, x - 38), "#e8e0d0") + P("M%d 118H%dV156H%dZ" % (x - 22, x + 22, x - 22), c) + P("M%d 118L%d 102M%d 118L%d 102" % (x - 20, x - 24, x + 20, x + 24), w=9) + P("M%d 118L%d 103M%d 118L%d 103" % (x - 20, x - 24, x + 20, x + 24), w=4, color=c) + R(x - 11, 126, 22, 14, c, 2, 3)
-
-
-@art("mechanic")
-def mechanic():
-    b = "#3f6aa0"
-    return scene("#c9b48a", "#a08a68", "#5a5458", "tools") + shadow(150, 178, 60) + legs(150, 150, 15, 22, b, "#3a2a22") + overalls(b) \
-        + arm("M184 114Q214 116 218 92", "#e8e0d0", 11) + G(R(-6, -36, 12, 56, STEEL, 3) + P("M-16 -62L-16 -42Q-10 -32 0 -32T16 -42L16 -62L7 -58V-46H-7V-58Z", STEEL), (220, 84), 22, (0, 0)) + C(217, 92, 9, SKIN) \
-        + arm("M116 114Q92 122 104 142", "#e8e0d0", 11) + E(150, 80, 33, 30, SKIN) + eyes(150, 82, 13, 10, (2, 0), lid=SKIN2) + P("M120 96Q150 88 180 96Q176 116 150 116T120 96Z", "#4a3428") + P("M138 104Q150 99 164 105", w=4, color=SKIN) \
-        + G(cap(0, 0, b, 1.22), (150, 68), 0, (0, 0)) + E(128, 92, 8, 5, "#3a2a22", 0, 20)
-
-
-@art("furious_mechanic")
-def furious():
-    b = "#3f4a78"
-    red = "#ea6a4a"
-    return scene("#5a1a22", "#d8483e", "#3a1f26", "rays") + shadow(150, 178, 66) + legs(150, 150, 17, 22, b, "#2a1a18") + overalls(b) \
-        + arm("M184 112Q222 104 216 62", red, 13) + arm("M116 112Q78 104 84 62", red, 13) + G(R(-6, -34, 12, 50, STEEL, 3) + P("M-16 -60L-16 -40Q-10 -30 0 -30T16 -40L16 -60L7 -56V-44H-7V-56Z", STEEL), (216, 54), 20, (0, 0)) + G(R(-5, -28, 10, 46, WOOD, 3) + R(-20, -46, 40, 20, "#5c6a75", 3), (84, 54), -20, (0, 0)) + C(216, 62, 10, red) + C(84, 62, 10, red) \
-        + E(150, 82, 35, 32, red) + eyes(150, 80, 15, 12, (0, 2), tilt=6) + P("M126 98Q150 90 174 98L168 116H132Z", "#4a1518") + P("M130 99H170M134 113H166", w=5, color="#fff") + G(cap(0, 0, b, 1.25), (150, 62), 0, (0, 0)) \
-        + "".join(P("M%d %dq-12 -6 -6 -16q-10 -10 4 -14q6 -10 16 -2q12 -2 10 10q8 10 -4 14q-8 12 -20 8z" % q, "#f2ece4", 3) for q in ((106, 44), (192, 42)))
 
 
 @art("sergeant_bolt")
@@ -497,17 +307,6 @@ def mower():
 # --- Cadres (face et dos des cartes, 320 × 450) --------------------------------------
 
 
-@art("clingy_brother")
-def clingy_brother():
-    j, tear = "#f2a53a", "#8fd4ee"
-    drops = "".join(P("M%d %dq-6 9 0 13q6 -4 0 -13Z" % (x, y), tear, 3) for x, y in ((92, 84), (78, 104), (208, 84), (222, 104), (98, 118), (202, 118)))
-    return scene("#f7c9a0", "#f09a8a", "#b06a4a", "dots") + shadow(150, 178, 54) + legs(150, 154, 13, 18, "#4f7fb0", "#fff") \
-        + P("M122 112H178L186 160H114Z", j) + P("M116 146H184", w=5) + P("M140 112L150 124L160 112", "#fff3d6", 3.5) + arm("M178 122Q206 120 212 98", j) + C(213, 92, 9, SKIN2) + arm("M122 122Q94 124 88 144", j) + C(86, 148, 9, SKIN2) \
-        + G(E(0, 0, 11, 13, "#c98a4a", 3.5) + C(-8, -12, 5, "#c98a4a", 3) + C(8, -12, 5, "#c98a4a", 3) + C(-4, -2, 2, INK, 0) + C(4, -2, 2, INK, 0) + P("M-6 12V24M6 12V24", w=6), (82, 160), 12, (0, 0)) \
-        + E(150, 80, 42, 37, SKIN) + C(110, 86, 9, SKIN) + C(190, 86, 9, SKIN) + P("M118 62Q124 36 150 38Q180 38 182 64Q168 52 150 56Q132 52 118 62Z", "#7a4a2a") + P("M150 40Q146 24 156 18", w=6) \
-        + eyes(150, 78, 16, 11, (0, -2)) + P("M124 62L138 68M176 62L162 68", w=4.5) + E(150, 101, 17, 11, "#7a2f2f") + P("M139 97H161", w=4, color="#fff") + E(150, 107, 8, 4, "#e2706a", 0) + C(150, 90, 5, "#ef9a80", 3) + drops
-
-
 @art("chatty_mushroom")
 def chatty_mushroom():
     r = "#c8443c"
@@ -541,15 +340,6 @@ def hedgehog():
     return greenhouse() + shadow(150, 174, 74) + spikes + E(140, 122, 64, 48, b) + "".join(P("M%d %dl-9 -14l15 6Z" % (x, y), "#54361f", 3) for x, y in ((106, 112), (128, 98), (112, 136), (140, 118), (126, 146), (98, 130))) \
         + P("M150 164Q134 128 162 98Q190 82 214 106Q236 120 246 128Q236 142 214 144Q198 168 150 164Z", f) + C(246, 126, 8, INK, 0) + C(158, 92, 12, b) + C(158, 92, 5, f, 0) + eyes(190, 116, 13, 10, (2, 1), lid="#d9ae7c", tilt=4) \
         + P("M204 142Q216 146 226 138", w=4) + E(122, 170, 14, 7, f, 3.5) + E(186, 170, 14, 7, f, 3.5) + G(E(0, 0, 13, 11, "#d8483e", 3.5) + P("M0 -10q2 -8 8 -10", w=3.5), (104, 72), -10, (0, 0))
-
-
-@art("bird")
-def bird():
-    b = "#4f86b8"
-    return greenhouse("#cfe8d0", "#8fc09a", seed=5) + P("M20 158Q120 138 290 152", w=15) + P("M20 158Q120 138 290 152", w=8, color=WOOD) + P("M96 128L40 142L48 122L34 108L98 104Z", "#3a6690") \
-        + E(150, 100, 58, 52, b) + E(162, 116, 38, 32, "#f3e2b8", 3.5) + P("M112 88Q84 104 98 138Q130 140 138 106Z", "#3a6690") + P("M104 122Q112 126 118 118M100 108Q108 114 116 106", w=3) \
-        + P("M140 50Q132 28 118 26M150 48Q150 24 142 18M158 49Q166 30 160 20", w=5) + eyes(166, 82, 16, 13, (3, 0), lid="#3a6690") + P("M174 96L210 104L174 114Q166 104 174 96Z", "#f2a53a") + P("M176 105H200", w=3) \
-        + P("M138 150V158M138 158l-9 5M138 158l9 5M164 150V157M164 157l-9 5M164 157l9 5", w=4.5, color="#c97a24")
 
 
 @art("mole")
@@ -961,24 +751,360 @@ def blank(seed=21):
     return out + "".join('<circle cx="%d" cy="%d" r="%.1f" fill="#b9c0cc" opacity="0.6"/>' % (rnd.uniform(10, 290), rnd.uniform(10, 150), rnd.uniform(1, 2.6)) for _ in range(18))
 
 
-@art("lost_child")
-def lost_child():
-    k, h, w, d = "#f6d6bc", "#7a4a30", "#fffdf6", "#cfd4de"
-    face = eyes(150, 82, 15, 10) if HAUNTED else P("M126 82Q134 90 142 82M158 82Q166 90 174 82", w=4) + P("M144 100Q150 104 156 100", w=3.5)
-    return blank() + E(150, 190, 66, 9, "#a9b2c1", 0) + P("M116 126Q104 158 112 188H188Q196 158 184 126Q150 110 116 126Z", w) + P("M128 150Q126 172 130 186M170 150Q174 172 170 186", w=3, color=d) + P("M118 132Q96 152 128 166M182 132Q204 152 172 166", w=16) + P("M118 132Q96 152 128 166M182 132Q204 152 172 166", w=8, color=w) + C(134, 167, 8, k, 3.5) + C(166, 167, 8, k, 3.5) \
-        + E(150, 80, 39, 38, k) + P("M111 82Q104 36 150 34Q198 34 189 82Q180 58 164 60Q150 48 138 60Q122 58 111 82Z", h) + P("M150 34Q148 22 160 20", w=4.5) + E(124, 94, 6, 4, "#eba993", 0) + E(176, 94, 6, 4, "#eba993", 0) + face \
-        + '<g transform="translate(150 166) scale(0.62)">' + P("M-24 0Q-30 -16 -8 -17Q2 -34 14 -31Q24 -29 21 -21Q14 -17 13 0Z", "#ffffff", 4) + C(15, -24, 2.6, INK, 0) + "</g>"
+# --- Les souvenirs projetés au mur de la zone 6 (320 × 210) ------------------------------
+# Du vieux film : peu de couleurs, des silhouettes, jamais un visage. Personne n'explique.
+
+# --- Portraits et animaux, dessinés d'après de vraies proportions --------------------
+
+PALE, LINEN, WHITE_HAIR = "#efd2b0", "#ece2cc", "#e6e0d2"
+
+
+def soft(x, y, rx, ry, o=0.35, color="#000000"):
+    """Une ombre sans bord : le graveur en fait des hachures plus serrées."""
+    k = "s%x" % (abs(hash_of((x, y, rx, ry, o, color))) % 10 ** 9)
+    return '<defs><radialGradient id="%s" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="%s" stop-opacity="%s"/><stop offset="1" stop-color="%s" stop-opacity="0"/></radialGradient></defs><ellipse cx="%s" cy="%s" rx="%s" ry="%s" fill="url(#%s)"/>' % (k, color, o, color, x, y, rx, ry, k)
+
+
+def hash_of(values):
+    out = 7
+    for c in repr(values):
+        out = (out * 31 + ord(c)) % (2 ** 31)
+    return out
+
+
+def inside(path, content):
+    """`content`, sans rien qui dépasse de `path`."""
+    k = "c%d" % hash_of(path)
+    return '<defs><clipPath id="%s"><path d="%s"/></clipPath></defs><g clip-path="url(#%s)">%s</g>' % (k, path, k, content)
+
+
+def fine(*paths, w=1.1, color=INK):
+    return "".join(P(d, w=w, color=color) for d in paths)
+
+
+def mirror(content):
+    return '<g transform="scale(-1 1)">%s</g>' % content
+
+
+MOUTHS = {
+    "flat": lambda: fine("M-13 31Q-6 28.5 0 30.4Q6 28.5 14 31", w=1.7) + fine("M-7 36Q0 38.5 8 36", w=0.9),
+    "sad": lambda: fine("M-13 34Q-6 28 0 29.4Q7 28 14 35", w=1.8) + fine("M-6 37Q0 39 7 37", w=0.9),
+    "smirk": lambda: fine("M-12 32Q0 33 15 26", w=1.8) + fine("M-5 37Q2 39 9 35M16 23Q19 26 17 30", w=0.9),
+    "grin": lambda: P("M-17 26Q0 32 18 25Q14 41 0 41Q-13 41 -17 26Z", "#efe6cc", 1.6) + fine("M-15 32Q0 38 16 31", "M-11 28V37M-6 29.5V40M0 30V41M6 29.5V40M11 28V37", w=0.8),
+    "fangs": lambda: P("M-19 25Q0 32 20 24Q14 42 0 42Q-14 42 -19 25Z", "#2a1412", 1.6) + "".join(P("M%s %sl2.4 7 2.4 -7Z" % (x, 27.5 - abs(x) * 0.06), "#efe6cc", 0.8) for x in (-15, -9, -3, 4, 10)) + "".join(P("M%s 40l2.2 -6 2.2 6Z" % x, "#efe6cc", 0.8) for x in (-9, -2, 5)),
+    "shout": lambda: P("M-13 27Q0 20 14 27Q17 46 0 47Q-16 46 -13 27Z", "#2a1412", 1.7) + P("M-10 27Q0 23 11 27L9 31H-8Z", "#efe6cc", 0.7) + E(1, 42, 8, 3.5, "#9a4a42", 0),
+    "none": lambda: "",
+}
+
+
+def head(skin, mouth="flat", look=(1, 0), tilt=0, lid=None, old=False, kid=False, pointy=False, nose=1.0, closed=False):
+    """Une tête d'environ 100 de haut, centrée sur les yeux."""
+    ear = P("M-29 -8Q-60 -38 -88 -34Q-70 4 -27 16Z", skin, 2.6) + fine("M-34 -2Q-56 -20 -76 -28M-34 6Q-50 -4 -62 -14") + soft(-50, -12, 20, 9, 0.35) if pointy else P("M-29 -8Q-41 -15 -40 2Q-37 18 -27 16Z", skin, 2.4) + fine("M-32 -3Q-38 -6 -36 4Q-33 7 -34 11")
+    face = "M-32 -4C-34 -42 -17 -49 0 -49C18 -49 34 -42 32 -4C32 14 25 24 17 32Q9 39 0 39Q-9 39 -17 32C-25 24 -32 14 -32 -4Z" if kid else "M-30 -8C-33 -44 -16 -53 0 -53C17 -53 33 -44 30 -8C31 8 27 24 19 36Q10 47 0 47Q-10 47 -19 36C-27 24 -31 8 -30 -8Z"
+    out = ear + mirror(ear) + P(face, skin, 2.8)
+    if kid:  # un visage lisse : à peine une ombre sur le côté
+        out += inside(face, soft(27, 6, 13, 38, 0.4) + soft(-8, 14, 24, 20, 0.45, "#ffffff"))
+    else:
+        out += inside(face, soft(22, 8, 17, 42, 0.42) + soft(-19, 22, 10, 17, 0.24) + soft(17, 24, 10, 15, 0.26) + soft(0, -5, 27, 9, 0.24) + soft(-8, -22, 16, 16, 0.4, "#ffffff"))
+    if closed:
+        out += fine("M-20 -1Q-13 4 -6 0M7 0Q14 4 21 -1", w=2) + fine("M-19 2l-2 3M-14 4l-1 3M-9 3v3M10 3v3M15 4l1 3M20 2l2 3", "M-21 -11Q-13 -15 -6 -11M7 -11Q14 -15 22 -11", w=1.1)
+    else:
+        out += eyes(0, -1 if kid else -3, 13.5, 10.4 if kid else 8.8, look, lid, tilt)
+    if kid:
+        out += '<g transform="translate(0 -5) scale(0.82)">%s</g>' % (fine("M-6 17Q-7 22 -2 21Q2 24 6 21Q9 20 7 16", w=1.4) + MOUTHS[mouth]())
+        out += "".join(C(x, y, 0.8, "#8a5a40", 0) for x, y in ((-17, 10), (-13, 13), (-20, 14), (15, 11), (19, 13), (12, 14)))
+    else:
+        bridge = "M-3 -4Q-5 9 -10 16Q-12 23 -4 23Q3 27 9 22Q14 20 10 14" if nose <= 1 else "M-4 -5Q-9 6 -14 15Q-17 27 -4 26Q4 31 13 26Q20 20 12 12"
+        out += (P(bridge + "Q5 4 3 -4", skin, 1.5) + soft(6, 14, 8, 12, 0.35) if nose > 1 else fine(bridge, w=1.4)) + E(-6 * nose, 21 * nose, 2.2, 1.3, INK, 0) + E(6 * nose, 21 * nose, 2.2, 1.3, INK, 0)
+        out += fine("M-14 18Q-21 25 -19 34M15 18Q22 25 20 33", w=0.9) + MOUTHS[mouth]()
+    if old:
+        out += fine("M-18 -33Q0 -38 19 -33M-20 -27Q0 -31 21 -27M-15 -39Q0 -43 16 -39", "M-25 -1l-5 -3M-25 2l-5 1M26 -1l4 -3M26 2l4 1", "M-21 9Q-14 13 -7 9M8 9Q15 13 22 9", "M-24 16Q-25 26 -20 33M25 16Q26 26 21 33", w=0.9)
+    return out
+
+
+def bust(coat, shirt=LINEN, skin=PALE, broad=1.0, lapels=True):
+    shape = "M%.0f 124C%.0f 86 %.0f 76 -34 67L-14 56H14L34 67C%.0f 76 %.0f 86 %.0f 124Z" % (-94 * broad, -92 * broad, -66 * broad, 66 * broad, 92 * broad, 94 * broad)
+    out = P(shape, coat, 3) + inside(shape, soft(58 * broad, 104, 40, 34, 0.45) + soft(-50, 92, 26, 12, 0.25, "#ffffff") + fine("M-60 90Q-52 104 -58 124M-70 98Q-64 110 -68 124M62 92Q54 106 60 124M72 100Q66 112 70 124"))
+    neck = "M-14 30V60Q0 74 14 60V30Z"
+    out += P(neck, skin, 2.2) + inside(neck, soft(0, 48, 18, 14, 0.6))
+    if lapels:
+        out += P("M-15 57L0 100L15 57Q0 70 -15 57Z", shirt, 2) + P("M-15 56L0 100L-10 124H-30L-26 92L-38 88L-32 66Z", coat, 2.2) + P("M15 56L0 100L10 124H30L26 92L38 88L32 66Z", coat, 2.2) + C(0, 114, 2.4, "#c9b27a", 1.2)
+    return out
+
+
+def hand(x, y, skin=PALE, rot=0):
+    """Un poing fermé, vu de face."""
+    return G(P("M-10 -9Q-12 10 -8 14H9Q13 8 11 -9Q8 -13 0 -12Q-8 -13 -10 -9Z", skin, 2.4) + fine("M-10 -3H8M-10 3H9M-10 9H8", w=1.3) + P("M10 -8Q15 0 6 5Q0 6 -1 2Q4 0 6 -6Z", skin, 1.6) + soft(5, 6, 8, 9, 0.3), (x, y), rot, (0, 0))
+
+
+def raised(coat, prop, x=236, y=112, skin=PALE):
+    """L'avant-bras droit levé, qui serre `prop` (dessiné autour du poing)."""
+    return P("M196 204Q204 160 %d %dL%d %dQ%d 170 %d 204Z" % (x - 14, y + 22, x + 15, y + 22, x + 26, x + 22), coat, 2.8) + soft(x + 5, y + 64, 14, 34, 0.4) + fine("M%d %dQ%d %d %d %d" % (x - 10, y + 40, x, y + 47, x + 14, y + 38), "M%d %dQ%d %d %d %d" % (x - 14, y + 62, x - 2, y + 70, x + 10, y + 60)) + G(prop, (x, y), 0, (0, 0)) + hand(x, y + 2, skin) + P("M%d %dq15 5 30 0v9q-15 5 -30 0Z" % (x - 15, y + 16), coat, 2.4)
+
+
+HAIR = {
+    "short": lambda c: P("M-32 -6Q-42 -62 2 -62Q43 -61 32 -6Q30 -24 22 -34Q2 -27 -19 -36Q-29 -24 -32 -6Z", c, 2.4) + fine("M-24 -38Q-20 -54 -4 -59M-12 -34Q-8 -48 6 -57M4 -32Q12 -46 20 -51M17 -34Q25 -42 27 -46M-30 -22Q-32 -38 -24 -50", w=1.2),
+    "sides": lambda c: P("M-30 -26Q-44 -26 -42 -2Q-37 2 -30 -4ZM30 -26Q44 -26 42 -2Q37 2 30 -4Z", c, 2) + fine("M-39 -4Q-40 -18 -33 -24M39 -4Q40 -18 33 -24M-35 -3Q-36 -14 -31 -20M35 -3Q36 -14 31 -20"),
+    "messy": lambda c: P("M-33 0Q-46 -30 -36 -44L-42 -56L-26 -54L-22 -68L-8 -60L6 -72L12 -60L30 -64L30 -52L44 -46Q46 -24 33 0Q32 -18 24 -28L14 -20L6 -32L-6 -20L-14 -32L-24 -22Q-31 -14 -33 0Z", c, 2.4) + fine("M-26 -28Q-28 -44 -20 -56M-10 -28Q-10 -46 -2 -58M8 -36Q12 -50 22 -56M24 -32Q30 -40 34 -46", w=1.2),
+    "long": lambda c: P("M-32 -6Q-46 -62 0 -63Q46 -62 32 -6Q42 30 40 66Q30 72 26 58Q34 20 27 -24Q12 -40 -4 -38Q-20 -36 -27 -24Q-34 20 -26 58Q-30 72 -40 66Q-42 30 -32 -6Z", c, 2.4) + fine("M-37 60Q-38 20 -32 -10M-33 62Q-34 26 -29 0M37 60Q38 20 32 -10M33 62Q34 26 29 0M-4 -40Q-14 -58 0 -62M-14 -36Q-26 -48 -24 -52M6 -39Q22 -50 24 -54", w=1.2),
+}
+
+
+def beard(c, long=0):
+    d = "M-30 4Q-34 44 -16 %dQ0 %d 16 %dQ34 44 30 4Q25 20 15 24Q0 17 -15 24Q-25 20 -30 4Z" % (56 + long, 68 + long * 1.5, 56 + long)
+    return P(d, c, 2.4) + fine(*["M%d %dQ%d %d %.0f %.0f" % (x, 28 + abs(x) * -0.3, x * 1.15, 44 + long * 0.4, x * 0.6, 56 + long * (1.25 - abs(x) / 40)) for x in (-24, -17, -10, -4, 4, 10, 17, 24)], w=1.1) + P("M-9 30Q0 25 10 30Q4 36 -9 30Z", "#4a2420", 1.4)
+
+
+def moustache(c, big=1.0):
+    return G(P("M0 24Q-12 18 -26 33Q-12 37 0 29Q12 37 26 33Q12 18 0 24Z", c, 1.8) + fine("M-3 26Q-12 24 -21 32M3 26Q12 24 21 32M-5 29Q-12 29 -16 33M5 29Q12 29 16 33", w=0.9), at=(0, 26), scale=big)
+
+
+def flat_cap(c, side=1):
+    return G(P("M-35 -20Q-40 -60 0 -62Q40 -60 35 -20Q0 -32 -35 -20Z", c, 2.6) + P("M-34 -22Q0 -34 34 -22Q54 -20 58 -10Q20 -20 -34 -14Z", c, 2.4) + fine("M0 -62Q-3 -44 -2 -28M-18 -57Q-24 -40 -21 -25M18 -57Q24 -40 21 -25") + C(0, -62, 2.6, c, 1.4) + soft(18, -36, 18, 20, 0.4)) if side > 0 else mirror(flat_cap(c))
+
+
+def top_hat(c, band):
+    return P("M-29 -30L-33 -92Q0 -101 33 -92L29 -30Z", c, 2.6) + P("M-30 -44Q0 -35 30 -44L29 -30Q0 -22 -29 -30Z", band, 2) + E(0, -29, 52, 9, c, 2.6) + fine("M-24 -86Q-22 -64 -23 -46M-16 -88Q-14 -66 -15 -44", w=1.2, color="#cfc6b4")
+
+
+def person(place, *layers, at=(142, 84), k=1.0, front=""):
+    """`place` : le fond ; `layers` : buste, tête, cheveux… centrés sur les yeux ; `front` : devant."""
+    return place + G("".join(layers), at, 0, (0, 0), k) + front
+
+
+@art("goblin")
+def goblin():
+    g, l = "#8fbc62", "#7a5232"
+    blade = P("M-5 -12L-7 -62L1 -80L7 -62L5 -12Z", STEEL, 2.4) + fine("M0 -74V-14") + R(-15, -16, 30, 6, "#b08a3e", 2, 2)
+    return person(scene("#f7d774", "#f0a24e", "#a8713a"), bust(l, "#5a3a22", g), head(g, "fangs", (2, 1), 3, old=True, pointy=True, nose=1.25), P("M-22 -46Q-8 -70 -14 -78Q2 -70 0 -52Z", "#4a3524", 1.8), front=raised(l, blade, 238, 122, g) + "".join(C(x, 178 + abs(x - 142) * 0.1, 2.6, "#c9b27a", 1.2) for x in (96, 112, 172)))
+
+
+@art("pan_knight")
+def pan_knight():
+    mail = "".join(fine("M%d %dq4 5 8 0" % (x, y), w=1.1) for y in range(150, 200, 7) for x in range(62 + (y % 2) * 4, 220, 8))
+    pan = P("M-4 -8V-34H4V-8Z", "#3b3438", 2) + C(0, -62, 31, "#6a6462", 3) + C(0, -62, 23, "#8a837e", 1.8) + soft(8, -54, 20, 20, 0.5) + soft(-9, -72, 11, 9, 0.5, "#ffffff")
+    pot = P("M-37 -20Q-40 -64 0 -66Q40 -64 37 -20Q0 -30 -37 -20Z", "#a9adac", 2.8) + E(0, -20, 47, 8, "#b9bdbb", 2.4) + soft(18, -40, 17, 24, 0.5) + soft(-16, -48, 9, 12, 0.5, "#ffffff") + P("M-46 -21h-14v-7h14M46 -21h14v-7h-14", "#8a8a88", 2) + C(0, -68, 5, "#8a8a88", 2) + fine("M-34 -10Q-30 30 -16 44M34 -10Q30 30 16 44", w=2)
+    return person(scene("#9fd3e6", "#5b9fc4", "#5f8a4a"), bust("#a3a6a4", lapels=False), head(PALE, "flat", (2, -1), 2), pot, front=mail + P("M100 140L186 200H160L88 150Z", "#a8392f", 2.4) + raised("#a3a6a4", pan, 240, 128))
+
+
+@art("little_mage")
+def little_mage():
+    b = "#46507e"
+    hat = P("M-50 -24Q-20 -40 -14 -58Q-6 -86 26 -98Q18 -84 22 -62Q26 -42 50 -24Q0 -6 -50 -24Z", b, 2.8) + P("M-26 -37Q0 -26 28 -38L31 -28Q0 -14 -31 -28Z", "#a8742f", 2) + soft(14, -50, 16, 26, 0.45) + fine("M-4 -66Q6 -60 18 -64M2 -80Q10 -76 18 -80")
+    staff = P("M-4 90L-5 -40Q-16 -52 -13 -66M5 90L4 -40Q16 -50 13 -66", WOOD, 2.6) + R(-4, -40, 8, 130, WOOD, 2, 2.2) + C(0, -62, 15, "#9ec4c0", 2.4) + soft(5, -56, 12, 12, 0.45) + soft(-5, -68, 6, 6, 0.8, "#ffffff")
+    stars = "".join(P("M%d %dl2.4 6 6 .8-4.4 4 1 6.2-5-3-5 3 1-6.2-4.4-4 6-.8z" % (x, y), "#d8b45a", 1.2) for x, y in ((92, 164), (112, 184), (182, 168), (76, 188)))
+    return person(scene("#3d2f73", "#8156a8", "#4a3570", "stars", 4), bust(b, lapels=False), head(PALE, "none", (3, -1), old=True), beard(WHITE_HAIR, 46), moustache(WHITE_HAIR, 1.1), hat, front=stars + raised(b, staff, 238, 116))
+
+
+@art("clumsy_archer")
+def clumsy_archer():
+    g = "#66804a"
+    cap = P("M-38 -18Q-44 -52 -8 -62Q30 -66 54 -30Q30 -34 20 -26Q-8 -34 -38 -18Z", g, 2.6) + P("M-38 -18Q-6 -36 34 -24L30 -16Q-6 -26 -36 -9Z", "#4d6338", 2) + P("M-20 -52Q-46 -76 -58 -98Q-24 -92 -8 -60Z", "#a8482f", 2) + fine("M-52 -92Q-32 -74 -14 -56M-44 -84l0 9M-36 -77l0 9M-38 -87l9 2")
+    arrow = P("M-72 -34L64 -52", w=4.4) + P("M-72 -34L64 -52", w=1.8, color="#c9a36a") + P("M62 -58L80 -54L64 -46Z", STEEL, 2) + P("M-72 -34l-14 -6 6 8 -4 8z", "#d8c8a8", 1.6)
+    bow = P("M4 -96Q44 -10 4 84", w=8) + P("M4 -96Q44 -10 4 84", w=4.4, color=WOOD) + fine("M4 -96L4 84", w=1.4)
+    return person(scene("#cfe8a0", "#8fc47a", "#5f8a4a", "dots"), bust(g, "#8a6a42"), head(PALE, "sad", (-1, -3), -3), HAIR["sides"]("#7a5232"), arrow, cap, front=raised(g, bow, 226, 116))
+
+
+@art("thief")
+def thief():
+    d = "#4a4858"
+    mask = P("M-32 -14Q0 -6 32 -14L31 8Q16 16 4 6Q0 3 -4 6Q-16 16 -31 8Z", "#2c2830", 2) + eyes(0, -2, 13.5, 8.6, (3, 1))
+    cap = P("M-34 -14Q-40 -62 0 -64Q40 -62 34 -14Q0 -26 -34 -14Z", d, 2.6) + P("M-35 -22Q0 -34 35 -22L34 -10Q0 -22 -34 -10Z", "#5c596c", 2) + fine(*["M%d -%dv11" % (x, 27 - abs(x) // 5) for x in range(-30, 32, 5)], w=1)
+    sack = P("M196 200Q176 130 214 104Q206 92 216 84Q228 92 240 84Q248 94 238 104Q290 130 282 200Z", "#a88a5c", 3) + P("M211 105Q226 112 241 104", w=4, color="#5e4425") + soft(248, 160, 24, 42, 0.45) + fine("M218 112Q204 140 208 180M234 112Q250 140 250 184M226 114V150")
+    spoon = R(-2.5, -46, 5, 50, "#c9ccca", 2, 1.8) + E(0, -56, 8, 12, "#c9ccca", 2) + soft(2, -54, 6, 9, 0.45)
+    stripes = "".join(P("M%d %dQ142 %d %d %d" % (142 - w, y + 10, y - 4, 142 + w, y + 10), w=6, color="#e4dcc6") for y, w in ((158, 50), (176, 62), (194, 66)))
+    return person(scene("#5a6284", "#7d86a6", "#4a4858", "bricks", 3) + C(258, 34, 19, "#f2e6bf", 0), bust(d, lapels=False), head(PALE, "smirk", (3, 1)), mask, cap, at=(136, 84), front=G(stripes, (-6, 0)) + sack + G(raised(d, spoon, 236, 124), (-166, 4)))
+
+
+@art("trainee_healer")
+def trainee_healer():
+    w = "#ece6d8"
+    cap = P("M-31 -34Q-34 -62 0 -64Q34 -62 31 -34Q0 -44 -31 -34Z", w, 2.4) + P("M-4 -58h8v5h5v7h-5v5h-8v-5h-5v-7h5z", "#a8322d", 1.2)
+    syringe = R(-8, -52, 16, 42, "#d6e0de", 2, 2.2) + R(-8, -30, 16, 20, "#86a878", 1, 1.4) + R(-13, -12, 26, 5, "#9a9a98", 2, 1.8) + P("M0 -52V-84", w=2.2) + fine("M-8 -44h7M-8 -38h7M-8 -32h7M-8 -26h7M-8 -20h7")
+    cross = P("M-6 84h12v10h10v12h-10v10h-12v-10h-10v-12h10z", "#a8322d", 1.8)
+    return person(scene("#f7c6cf", "#ee9aa8", "#c98f7a", "dots"), bust(w, lapels=False), P("M-15 57Q0 74 15 57L22 64Q0 86 -22 64Z", w, 2), head(PALE, "sad", (1, 0), -4), HAIR["short"]("#7a4428"), cap, cross, front=raised(w, syringe, 236, 116) + P("M214 60q-4 7 0 9q4 -2 0 -9z", "#9ec4c0", 1.4))
+
+
+@art("ice_cream_seller")
+def ice_cream_seller():
+    v = "#b0707a"
+    curls = "".join(C(s * (30 + 5 * math.sin(i * 2)), -22 + i * 11, 9.5, "#5a3524", 2) + fine("M%.0f %dq4 -5 7 1" % (s * 32 - 3, -21 + i * 11), color="#c9a36a") for s in (-1, 1) for i in range(5)) + "".join(C(-24 + i * 12, -42 - 6 * math.sin(i * 0.78), 10, "#5a3524", 2) for i in range(5))
+    hat = P("M-27 -46L-31 -72Q0 -82 31 -72L27 -46Q0 -56 -27 -46Z", LINEN, 2.4) + "".join(P("M%d -%dL%d -%d" % (x * 1.12, 74 - abs(x) // 9, x, 51 - abs(x) // 9), w=4, color=v) for x in (-20, -7, 7, 20))
+    cone = P("M-14 -34L0 22L14 -34Z", "#c08a4a", 2.4) + fine("M-9 -18L6 -4M-5 -4L10 -20M-12 -30L8 -12M12 -30L-7 -10") + C(-9, -42, 14, "#e9ddc4", 2.2) + C(10, -43, 14, "#c98a86", 2.2) + C(1, -62, 14, "#efe6d2", 2.2) + soft(8, -44, 18, 18, 0.35) + P("M-18 -36q-3 16 2 17q4 -1 3 -13z", "#e9ddc4", 1.6) + C(3, -78, 5, "#a8322d", 1.6)
+    apron = P("M-26 70L-20 124H20L26 70Q0 92 -26 70Z", LINEN, 2.2) + fine("M-14 84V124M0 88V124M14 84V124", w=3, color=v)
+    return person(scene("#bfe6e0", "#f3c9d0", "#d8a878", "dots"), bust(v, lapels=False), apron, curls, head(PALE, "grin", (2, 0)), "".join(C(-20 + i * 10, -41 - 5 * math.sin(i * 0.78), 8, "#5a3524", 1.8) for i in range(5)), hat, front=raised(v, cone, 238, 128))
+
+
+@art("playground_boss")
+def playground_boss():
+    r = "#a5392f"
+    crown = P("M-22 -56L-26 -84L-12 -70L0 -90L12 -70L26 -84L22 -56Q0 -64 -22 -56Z", "#c99a3e", 2.2) + soft(10, -66, 12, 12, 0.35)
+    marks = soft(-14, 3, 13, 9, 0.5, "#3a1c3c") + G(R(-9, -3, 18, 6, "#e4d2ae", 2, 1.2) + fine("M-3 -3V3M3 -3V3"), (20, 12), 24, (0, 0))
+    strings = fine("M130 150Q128 172 130 190M156 150Q158 170 155 188", w=2.4, color=LINEN)
+    return person(scene("#f7d774", "#ef9f5a", "#9a8a7a", "bricks", 2), bust(r, "#3a4a5a"), head(PALE, "smirk", (2, 1), 4, kid=True), marks, HAIR["messy"]("#8a5a34"), P("M-34 -22Q-40 -58 0 -60Q40 -58 34 -22Q0 -36 -34 -22Z", "#3a4a5e", 2.4), crown, front=strings + hand(84, 176, PALE, -14) + hand(202, 176, PALE, 14))
+
+
+@art("grumpy_grandpa")
+def grumpy_grandpa():
+    v = "#7d6a48"
+    cane = R(-4, -40, 8, 130, WOOD, 3, 2.2) + P("M0 -38Q0 -72 -20 -72Q-36 -70 -34 -52", w=11) + P("M0 -38Q0 -72 -20 -72Q-36 -70 -34 -52", w=6.5, color=WOOD)
+    brows = P("M-26 -12Q-16 -22 -5 -9Q-14 -12 -26 -12ZM26 -12Q16 -22 5 -9Q14 -12 26 -12Z", WHITE_HAIR, 1.4)
+    glasses = C(-13.5, -2, 11, "none", 1.6) + C(13.5, -2, 11, "none", 1.6) + fine("M-3 -4Q0 -7 3 -4M-24 -4L-33 -7M24 -4L33 -7", w=1.6)
+    return person(scene("#e9d6a8", "#c9a878", "#8a6a4a", "rays"), bust(v), head(PALE, "sad", (0, 1), 5, old=True, nose=1.2), HAIR["sides"](WHITE_HAIR), glasses, brows, moustache(WHITE_HAIR, 1.15), front=raised(v, cane, 236, 120))
+
+
+@art("big_brother")
+def big_brother():
+    b = "#4c5c74"
+    arms = "".join('<g transform="translate(142 0) scale(%d 1) translate(-142 0)">%s</g>' % (s, P("M52 204Q44 160 40 122L62 120Q86 140 92 176L88 204Z", PALE, 2.8) + soft(76, 172, 22, 26, 0.4) + fine("M56 134Q66 148 62 164M80 156Q74 170 80 186") + hand(50, 110, PALE)) for s in (1, -1))
+    return person(scene("#a8c8e6", "#7f9cc4", "#7a8a5a", "rays"), bust(b, broad=0.86, lapels=False), P("M-24 62Q0 96 24 62L16 57Q0 72 -16 57Z", PALE, 2), P("M-14 100L-4 112L18 86", w=6, color="#c98a3a"), head(PALE, "smirk", (0, 1), 5), HAIR["short"]("#4a3020"), fine(*["M%d %dl1 5" % (x, 34 + abs(x) * -0.4) for x in (-16, -11, -6, 0, 6, 11, 16)], w=1), front=arms)
+
+
+@art("birthday_magician")
+def birthday_magician():
+    d = "#3a3640"
+    cape = P("M44 204Q50 130 100 128L142 150L184 128Q234 130 240 204Z", "#8f2f2c", 3) + fine("M66 200Q70 160 92 140M84 200Q88 168 104 146M200 200Q196 168 182 146")
+    wand = R(-3, -66, 6, 74, "#2c2830", 2, 1.8) + R(-3, -66, 6, 13, LINEN, 1, 1.8) + "".join(fine("M%.0f %.0fL%.0f %.0f" % (14 * math.cos(a), -66 + 14 * math.sin(a), 25 * math.cos(a), -66 + 25 * math.sin(a)), w=1.8) for a in [math.pi + i * math.pi / 6 for i in range(7)])
+    stache = P("M0 26Q-10 22 -18 28Q-26 32 -28 22Q-30 36 -16 34Q-6 34 0 29Q6 34 16 34Q30 36 28 22Q26 32 18 28Q10 22 0 26Z", "#2b2226", 1)
+    goatee = P("M-5 38Q0 36 5 38L0 54Z", "#2b2226", 1)
+    tie = P("M-2 62L-16 54V72ZM2 62L16 54V72Z", "#8f2f2c", 2) + C(0, 63, 4, "#8f2f2c", 1.6)
+    return person(scene("#8a5aa8", "#c98ac0", "#6a4a7a", "stars", 6) + cape, bust(d, broad=0.8), head(PALE, "smirk", (2, 0), 1), HAIR["sides"]("#2b2226"), stache, goatee, tie, top_hat(d, "#8f2f2c"), at=(142, 100), front=raised(d, wand, 240, 124))
+
+
+@art("camp_leader")
+def camp_leader():
+    g = "#8a8a52"
+    flag = R(-3, -92, 6, 104, WOOD, 2, 2) + P("M3 -90Q18 -98 30 -88Q40 -82 50 -88L48 -56Q36 -50 28 -56Q16 -64 3 -56Z", "#b0702f", 2.2) + fine("M18 -92Q14 -74 18 -60M34 -84Q30 -68 34 -54")
+    scarf = P("M-24 60Q0 80 24 60L30 68Q10 86 4 88L10 120L0 112L-10 120L-4 88Q-12 86 -30 68Z", "#a5392f", 2.2) + C(0, 86, 5, "#c99a3e", 1.8)
+    hat = E(0, -30, 58, 10, "#a08a5a", 2.6) + P("M-28 -32Q-30 -66 -10 -66Q0 -58 10 -66Q30 -66 28 -32Q0 -24 -28 -32Z", "#a08a5a", 2.6) + P("M-28 -41Q0 -33 28 -41L28 -32Q0 -24 -28 -32Z", "#5a4424", 1.8) + soft(14, -48, 14, 18, 0.4)
+    return person(scene("#bfe0a8", "#8fbf8a", "#6a8a4a") + P("M-4 166L34 92L72 166Z", "#7a8a5a", 2.4) + P("M34 92L30 166H42Z", "#4a4a34", 1.6), bust(g, lapels=False), HAIR["long"]("#c9a45a"), head(PALE, "grin", (0, -1), -2), P("M-31 -6Q-34 -34 -16 -40Q4 -34 28 -40Q33 -30 31 -6Q26 -24 14 -28Q-14 -22 -31 -6Z", "#c9a45a", 2), hat, scarf, front=raised(g, flag, 230, 124))
+
+
+def bathrobe(robe):
+    return bust(robe, "#d9c9ae") + "".join(fine("M%d %dv124" % (x, 74 + abs(x) // 5 + 4), w=2.2, color="#efe6d0") for x in (-78, -62, -46, 46, 62, 78))
+
+
+@art("neighbor")
+def neighbor():
+    r = "#7d8c86"
+    torch = R(-9, -34, 18, 50, "#4a4540", 3, 2.4) + P("M-9 -34L-18 -52H18L9 -34Z", "#8a837a", 2.4) + E(0, -52, 18, 5, "#f4ecd0", 2) + fine("M-9 -24H9M-9 -18H9") + P("M-19 -56L-46 -124H46L19 -56Z", "#fff6d0", 0).replace("/>", ' opacity="0.7"/>')
+    bags = fine("M-22 7Q-14 13 -6 7M7 7Q14 13 22 7M-20 10Q-14 15 -8 10M9 10Q14 15 20 10")
+    return person(scene("#5a6284", "#8f98b8", "#6a6a5a", "stars", 5), bathrobe(r), head(PALE, "flat", (2, 0), 1, lid=SKIN2, old=True, nose=1.15), bags, HAIR["sides"]("#6a4a32"), fine("M-14 -52Q0 -64 16 -50M-10 -53Q4 -60 18 -46", w=1.6), moustache("#6a4a32", 1.2), front=raised(r, torch, 236, 126))
+
+
+@art("neighbor_son")
+def neighbor_son():
+    r = "#7d8c86"
+    lolly = R(-2, -44, 4, 54, LINEN, 1, 1.6) + C(0, -56, 17, "#7f9a5a", 2.4) + fine("M0 -56Q6 -60 7 -53Q4 -45 -5 -49Q-13 -58 -3 -66Q12 -68 13 -54", w=2, color=LINEN) + soft(5, -52, 13, 13, 0.35)
+    return person(scene("#8a94b8", "#c0c4d8", "#8fa07a", "dots"), bathrobe(r), head(PALE, "sad", (0, -3), -2, lid=SKIN2, kid=True), HAIR["messy"]("#6a4a32"), k=0.9, at=(140, 98), front=raised(r, lolly, 226, 134))
+
+
+def spanner():
+    return R(-6, -58, 12, 70, "#b4b8b6", 3, 2.2) + P("M-9 -56Q-24 -68 -17 -90L-7 -78H7L17 -90Q24 -68 9 -56Z", "#b4b8b6", 2.4) + soft(5, -60, 9, 26, 0.45) + fine("M0 -50V-4")
+
+
+def overalls(c):
+    return P("M-30 124L-26 82H26L30 124Z", c, 2.4) + P("M-26 84L-44 70L-34 66L-18 82ZM26 84L44 70L34 66L18 82Z", c, 2) + C(-22, 88, 3, "#c9b27a", 1.4) + C(22, 88, 3, "#c9b27a", 1.4) + R(-14, 98, 28, 22, c, 2, 1.6) + soft(6, 112, 24, 18, 0.35)
+
+
+@art("mechanic")
+def mechanic():
+    w = "#d8cdb4"
+    grease = soft(-18, 14, 8, 5, 0.8) + soft(14, -26, 9, 4, 0.7) + soft(38, 96, 12, 6, 0.6)
+    return person(scene("#b9c0c4", "#8d979d", "#6a6460", "tools"), bust(w, lapels=False), overalls("#4c5c74"), head(PALE, "none", (2, 0), 1, lid=SKIN2), beard("#5a3b26"), moustache("#5a3b26"), flat_cap("#4c5c74"), grease, front=raised(w, spanner(), 238, 122))
+
+
+@art("furious_mechanic")
+def furious_mechanic():
+    w, red = "#d8cdb4", "#dc9a7c"
+    hammer = R(-5, -46, 10, 58, WOOD, 2, 2.2) + P("M-26 -66H14Q26 -64 28 -54L14 -46H-26Z", "#8a8a88", 2.4) + soft(0, -52, 24, 7, 0.4)
+    steam = "".join(E(x, y, a, b, "#efe6d2", 1.8) for x, y, a, b in ((88, 58, 13, 8), (74, 46, 11, 8), (62, 30, 13, 9), (196, 58, 13, 8), (206, 42, 11, 8)))
+    veins = fine("M-24 -28l6 5 -2 6 6 4M22 -30l-5 6 3 5 -5 5", w=1.5)
+    return person(scene("#c98a7a", "#a8584a", "#6a4440", "tools"), bust(w, "#fff", red, lapels=False), overalls("#4c5c74"), head(red, "none", (0, 0), 7, old=True), beard("#5a3b26"), P("M-13 27Q0 21 14 27Q18 47 0 48Q-17 47 -13 27Z", "#2a1412", 1.7), P("M-10 28Q0 24 11 28L9 32H-8Z", "#efe6cc", 0.8), P("M-9 45Q0 41 10 45L7 41H-6Z", "#efe6cc", 0.8), flat_cap("#4c5c74", -1), veins, front=steam + raised(w, spanner(), 240, 130, red) + '<g transform="translate(284 0) scale(-1 1)">%s</g>' % raised(w, hammer, 240, 130, red))
+
+
+@art("clingy_brother")
+def clingy_brother():
+    o = "#a8743f"
+    plush = P("M-14 6Q-22 40 -8 52Q8 56 16 44Q20 20 8 6Z", "#8a6a4a", 2.2) + C(0, 0, 14, "#8a6a4a", 2.2) + C(-11, -12, 6, "#8a6a4a", 1.8) + C(11, -12, 6, "#8a6a4a", 1.8) + C(-5, -1, 1.8, INK, 0) + fine("M3 -4l5 5M8 -4l-5 5M-4 6Q0 3 5 7M-10 22l12 4M-8 34l10 -3", w=1.2)
+    tears = "".join(P("M%d %dq-4 8 0 10q4 -2 0 -10z" % (x, y), "#c6dcd8", 1.3) for x, y in ((-21, 6), (-23, 22), (22, 6), (24, 24), (-34, 34), (36, 38)))
+    return person(scene("#f3d9a0", "#e6b070", "#a8804a"), bust(o, lapels=False), P("M-20 58Q0 78 20 58L25 66Q0 90 -25 66Z", "#8a5a30", 2), head(PALE, "shout", (0, -2), -6, kid=True), tears, HAIR["messy"]("#7a4a28"), front=raised(o, "", 236, 132) + '<g transform="translate(58 128)">%s</g>' % plush + hand(60, 172, PALE, 70))
+
+
+@art("ermine")
+def ermine():
+    w = "#f3ecdc"
+    tail = P("M166 170Q222 178 232 140Q236 118 228 96Q230 80 246 60Q262 82 266 112Q270 164 230 186Q204 200 164 194Z", w, 2.6) + P("M229 98Q228 78 248 50Q266 78 266 114Q250 100 229 98Z", "#2b2226", 1.6)
+    body = P("M98 196Q92 158 108 132Q120 112 118 88L162 90Q166 116 178 138Q194 166 186 196Z", w, 2.8) + soft(164, 168, 16, 34, 0.36) + soft(116, 172, 14, 28, 0.2) + fine("M132 118Q138 142 132 164M146 116Q148 136 144 156M120 146Q124 158 122 168M160 142Q164 156 160 170M110 176Q114 184 112 192M172 172Q176 182 172 192")
+    paws = "".join(P("M%d 140Q%d 156 %d 170Q%d 180 %d 176Q%d 160 %d 142Z" % (x, x - s * 4, x + s * 8, x + s * 14, x + s * 18, x + s * 13, x + s * 12), w, 2.2) + fine("M%d 172v5M%d 171v6" % (x + s * 11, x + s * 15)) for x, s in ((120, 1), (166, -1)))
+    ears = P("M112 46Q100 24 114 20Q128 20 132 36Z", w, 2.4) + P("M158 34Q164 18 176 22Q186 32 172 48Z", w, 2.4) + soft(116, 32, 8, 10, 0.6, "#6a3a34") + soft(170, 33, 7, 10, 0.6, "#6a3a34")
+    skull = P("M104 66Q100 36 134 30Q166 26 180 48Q188 60 206 70Q216 77 210 84Q198 96 172 98Q140 108 116 94Q104 84 104 66Z", w, 2.8) + soft(150, 92, 40, 11, 0.35) + soft(180, 66, 16, 10, 0.25) + soft(128, 44, 16, 9, 0.5, "#ffffff")
+    muzzle = P("M203 69Q214 68 215 76Q210 82 203 78Z", "#4a2c2c", 1.2) + fine("M206 81Q190 91 172 88", w=1.6) + fine("M196 82Q216 88 232 84M194 85Q212 96 226 98M196 79Q216 78 234 70", w=0.9)
+    look = "".join(E(x, y, a, b, "#1c1414", 1.4) + C(x + 2, y - 2.4, 1.7, "#ffffff", 0) + fine("M%s %sQ%s %s %s %s" % (x - a - 3, y - 1, x, y - b - 5, x + a + 3, y - 2)) for x, y, a, b in ((172, 61, 6.4, 5.8), (136, 62, 6, 5.8)))
+    collar = P("M114 96Q138 114 166 98L170 108Q140 126 112 107Z", "#a5392f", 2.2) + C(140, 121, 6.5, "#c99a3e", 2) + fine("M136 122h8M140 122v5")
+    return scene("#34506b", "#7fa3b8", "#e8eef0", "stars", 9) + tail + body + paws + collar + G(ears + skull + look + muzzle, (0, 0), -4, (138, 96), 1).replace("scale(1)", "translate(138 98) scale(0.8 0.84) translate(-138 -98)")
+
+
+def beads(points):
+    """Des yeux d'animal, noirs et brillants. En version étrange : une braise au fond d'un trou."""
+    if HAUNTED:
+        return "".join(E(x, y, r * 1.8, r * 2.2, "#050204", 0) + fine("M%s %sv%s" % (x, y, r * 7), w=2, color="#050204") + C(x, y, r * 0.7, "#ff4a2e", 0) for x, y, r in points)
+    return "".join(C(x, y, r, "#1c1414", 1.2) + C(x + r * 0.3, y - r * 0.4, r * 0.28, "#ffffff", 0) + fine("M%s %sQ%s %s %s %s" % (x - r * 1.6, y + r * 0.3, x, y - r * 2, x + r * 1.6, y)) for x, y, r in points)
+
+
+@art("rabbit")
+def rabbit():
+    w = "#ece2cc"
+    far = P("M150 60Q150 8 172 -2Q184 22 168 66Z", w, 2.6)
+    near = P("M128 62Q112 14 130 -2Q152 16 152 62Z", w, 2.6) + soft(133, 32, 8, 28, 0.5, "#7a3a34")
+    skull = P("M112 86Q108 54 140 50Q172 50 188 72Q208 86 206 98Q198 114 170 116Q124 122 112 86Z", w, 2.8) + soft(150, 112, 40, 12, 0.35) + soft(176, 96, 20, 12, 0.2)
+    chest = P("M92 158Q90 116 122 102L166 114Q186 126 184 158Z", w, 2.8) + soft(170, 146, 20, 22, 0.4) + fine("M118 122Q124 136 118 148M134 124Q138 138 134 152M150 128Q154 140 150 152")
+    paws = P("M108 158Q104 138 120 138Q132 142 128 160ZM152 160Q150 140 164 140Q178 144 172 160Z", w, 2.4) + fine("M114 150v9M120 150v9M159 151v8M165 151v8", w=1.3)
+    hat = P("M84 158L100 214H186L200 158Z", "#3a3640", 2.8) + P("M85 164Q142 178 199 164L196 178Q142 192 89 178Z", "#8f2f2c", 2) + E(142, 158, 72, 9, "#3a3640", 2.8)
+    return scene("#c9a8e0", "#e6c0d8", "#8a6a9a", "stars", 7) + far + chest + near + skull + beads([(160, 80, 7)]) + P("M200 92Q208 90 208 97Q203 101 199 97Z", "#7a3a34", 1) + fine("M203 100Q196 108 186 106", w=1.5) + fine("M192 102Q214 108 232 104M190 105Q208 116 224 120M194 98Q216 98 234 90", w=0.9) + hat + paws
+
+
+@art("neighbors_cat")
+def neighbors_cat():
+    f = "#a8763f"
+    tail = P("M182 186Q236 190 234 146Q232 122 216 118Q206 122 214 130Q220 164 180 164Z", f, 2.6) + fine("M226 134l-10 6M232 150l-14 2M226 170l-10 -8M208 184l-4 -12", w=2.6)
+    body = P("M104 196Q98 140 124 104H176Q202 140 196 196Z", f, 2.8) + soft(182, 162, 22, 40, 0.42) + P("M134 112Q150 124 166 112Q168 150 160 168H140Q132 150 134 112Z", "#e6d8bc", 0) + fine("M106 150Q114 152 120 160M104 166Q112 168 118 174M194 150Q186 152 180 160M196 166Q188 168 182 174", w=2.4) + fine("M142 124Q146 138 142 150M156 124Q154 138 158 152")
+    paws = P("M126 196Q122 160 134 158Q146 160 146 196ZM154 196Q154 160 166 158Q178 160 174 196Z", "#c08a50", 2.4) + fine("M132 189v7M139 189v7M161 189v7M168 189v7", w=1.4)
+    ears = P("M110 54Q106 20 114 10Q130 22 142 36ZM190 54Q194 20 186 10Q170 22 158 36Z", f, 2.6) + soft(120, 32, 8, 16, 0.6, "#5a2a24") + soft(180, 32, 8, 16, 0.6, "#5a2a24")
+    skull = P("M106 66Q106 34 150 34Q194 34 194 66Q194 84 178 92Q168 108 150 108Q132 108 122 92Q106 84 106 66Z", f, 2.8) + soft(182, 74, 14, 24, 0.4) + P("M136 86Q150 78 164 86Q170 100 150 106Q130 100 136 86Z", "#e6d8bc", 0) + fine("M150 36V52M140 37Q140 46 143 54M160 37Q160 46 157 54M108 66Q116 66 122 70M109 76Q116 75 122 77M192 66Q184 66 178 70M191 76Q184 75 178 77", w=2.4)
+    look = "".join(P("M%s 69Q%s 53 %s 66Q%s 79 %s 69Z" % (x - 10, x, x + 10, x, x - 10), "#efe6b4", 1.8) + E(x, 66.5, 2.6, 6.4, "#1c1414", 0) + fine("M%s 62Q%s 54 %s 62" % (x - 12, x, x + 12), w=2) for x in (131, 169))
+    nose = P("M145 83H155L150 89Z", "#7a3a34", 1) + fine("M150 89V93Q144 99 138 95M150 93Q156 99 162 95", w=1.4) + fine("M136 90Q116 88 98 80M136 93Q116 96 98 96M164 90Q184 88 202 80M164 93Q184 96 202 96", w=0.9)
+    return scene("#d8c8e0", "#a89ab8", "#7a6a7a", "bricks", 5) + tail + body + paws + ears + skull + look + nose
+
+
+@art("bird")
+def bird():
+    b, c = "#5f7484", "#d9b58a"
+    leaves = "".join(G(P("M0 0Q10 -14 28 -10Q20 6 0 0Z", "#5f7a4a", 1.8) + fine("M2 -1Q14 -6 24 -9"), (x, y), r, (0, 0)) for x, y, r in ((40, 166, -20), (66, 170, 150), (238, 158, 10), (262, 152, -30), (228, 164, 130)))
+    branch = P("M-4 176Q80 160 150 166T304 146V158Q220 170 150 178T-4 190Z", "#6b4a30", 2.6) + fine("M20 176Q70 166 120 170M170 172Q230 166 280 154")
+    tail = P("M96 128L18 150L22 162L104 150Z", b, 2.4) + fine("M92 134L24 154M96 142L26 160")
+    body = P("M86 132Q92 84 146 74Q152 40 184 38Q214 40 216 66Q218 80 208 92Q212 130 180 152Q140 172 104 154Q86 146 86 132Z", b, 2.8)
+    breast = P("M206 88Q212 130 180 151Q160 160 142 158Q172 134 176 96Q190 98 206 88Z", c, 1.2) + soft(192, 136, 20, 26, 0.35) + fine("M192 104l3 5M184 116l3 5M196 120l2 5M178 132l3 5M188 134l2 5M172 146l3 4")
+    wing = P("M100 134Q112 96 158 96Q168 118 142 138Q108 154 58 152Q82 148 100 134Z", "#46586a", 2.4) + fine("M150 102Q144 122 112 136M156 108Q148 130 110 142M142 98Q132 116 106 130M132 144Q100 152 70 151", w=1.6) + soft(130, 134, 30, 12, 0.4)
+    face = soft(196, 72, 18, 12, 0.35) + P("M214 58L246 66L214 74Q210 66 214 58Z", "#b98a3e", 2) + fine("M214 66H240", w=1.4) + beads([(198, 60, 5.4)])
+    feet = "".join(P("M%d 156L%d 168M%d 168q-8 0 -10 5M%d 168q2 3 0 7M%d 168q8 0 11 4" % (x, x + 3, x + 3, x + 3, x + 3), w=2.6) for x in (140, 164))
+    return scene("#d7ecc0", "#a5cf9a", "#7a9a5a", "dots") + leaves + branch + tail + body + breast + wing + face + feet
 
 
 @art("old_man")
 def old_man():
-    k, h, coat, felt = "#d6bda6", "#ece8e0", "#3a3348", "#221c28"
-    return blank(22) + E(150, 190, 90, 9, "#a9b2c1", 0) + P("M78 192Q82 138 120 128H180Q218 138 222 192Z", coat) + P("M126 128L150 176L174 128", w=4) + E(150, 88, 38, 42, k) + P("M112 96Q104 150 150 168Q196 150 188 96Q176 116 150 112Q124 116 112 96Z", h) + P("M118 106Q134 98 150 106Q166 98 182 106Q168 118 150 112Q132 118 118 106Z", "#ffffff", 3.5) + E(150, 52, 66, 11, felt) + P("M112 50L116 8H184L188 50Z", felt) + P("M113 42H187", w=9, color="#7d2430") + R(164, 26, 15, 21, "#fff4da", 2, 3, 10) \
-        + (eyes(150, 80, 16, 9) if HAUNTED else eyes(150, 80, 16, 8, (0, 2), "#c2a68e")) + P("M124 66L142 71M176 66L158 71", w=5, color="#d8d2c6") + C(150, 184, 4, "#d0a050", 2.5)
+    d = "#3a3640"
+    card = G(R(-9, -14, 18, 28, "#efe6cc", 2, 1.8) + fine("M-5 -8H5M-4 8H4") + C(0, 0, 3, "#a5392f", 1), (22, -54), 14, (0, 0))
+    brows = P("M-27 -9Q-16 -21 -4 -8Q-14 -12 -27 -9ZM27 -9Q16 -21 4 -8Q14 -12 27 -9Z", WHITE_HAIR, 1.2)
+    locks = P("M-29 -26Q-50 -10 -46 34Q-40 44 -32 30Q-34 6 -28 -6ZM29 -26Q50 -10 46 34Q40 44 32 30Q34 6 28 -6Z", WHITE_HAIR, 2) + fine("M-42 30Q-44 0 -32 -18M-37 32Q-38 6 -30 -10M42 30Q44 0 32 -18M37 32Q38 6 30 -10")
+    return blank() + G(bust(d, "#5a2a2c", broad=1.05) + locks + head(PALE, "none", (0, 1), 2, old=True, nose=1.2) + brows + beard(WHITE_HAIR, 40) + moustache(WHITE_HAIR, 1.2) + top_hat(d, "#6e2a28") + card, (150, 98), 0, (0, 0), 1.0)
 
 
-# --- Les souvenirs projetés au mur de la zone 6 (320 × 210) ------------------------------
-# Du vieux film : peu de couleurs, des silhouettes, jamais un visage. Personne n'explique.
+@art("lost_child")
+def lost_child():
+    pet = P("M-34 26Q-40 2 -14 0Q-2 -22 14 -22Q28 -20 36 -10Q36 -3 24 -2Q18 2 20 26Z", "#f6f0e2", 2.4) + C(22, -11, 2.2, INK, 0) + E(36, -8, 2.6, 2, "#4a2c2c", 0) + P("M8 -20Q4 -32 12 -30Q18 -28 18 -21Z", "#f6f0e2", 1.8) + fine("M-24 24Q-24 10 -12 8M-6 0Q0 8 -2 18M26 -5Q34 -4 42 -6", w=1)
+    return blank() + G(bust("#cfc6b2", "#e6dcc8", lapels=False) + P("M-20 58Q0 76 20 58L24 65Q0 88 -24 65Z", "#b8ae98", 1.8) + head(PALE, "flat", kid=True, closed=True) + HAIR["messy"]("#7a5a40"), (150, 76), 0, (0, 0), 0.96) + G(pet, (150, 168), 0, (0, 0)) + hand(118, 184, PALE, 70) + hand(174, 188, PALE, -60)
+
 
 def film(content, tint="#e9cf9c", seed=1):
     rnd = random.Random(seed)
@@ -1060,7 +1186,7 @@ def frame(paper, paper2, border, line, seed, cracked=False, patches=False):
     if cracked:
         s += '<path d="M0 120L40 150L30 190L70 230M320 300L286 316L296 350L250 372M200 0L212 30L196 56" fill="none" stroke="#c07af0" stroke-width="3" opacity="0.65"/>'
     if patches:
-        for x, y, a, c in ((272, 34, 14, "#d86a5a"), (40, 330, -10, "#5a9ac0")):
+        for x, y, a, c in ((272, 34, 14, "#8f4a3a"), (40, 330, -10, "#5a6f78")):
             s += '<g transform="rotate(%d %d %d)"><rect x="%d" y="%d" width="46" height="34" rx="4" fill="%s" opacity="0.75"/><rect x="%d" y="%d" width="38" height="26" rx="3" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="6 5"/></g>' % (a, x, y, x - 23, y - 17, c, x - 19, y - 13)
     return s
 
@@ -1077,25 +1203,26 @@ def back(base, dark, gold, eye=True):
     for y in (172, 190, 208):
         s += '<rect x="90" y="%d" width="140" height="15" rx="2" fill="%s"/>' % (y, gold)
     if eye:
-        s += '<ellipse cx="160" cy="268" rx="42" ry="25" fill="#fff6d8"/><circle cx="160" cy="268" r="18" fill="%s"/><circle cx="160" cy="268" r="9" fill="#08060a"/><circle cx="153" cy="261" r="4.5" fill="#fff"/>' % base
+        s += '<path d="M116 270Q158 232 204 266Q160 298 116 270Z" fill="#d8ccac"/><circle cx="162" cy="265" r="17" fill="%s"/><circle cx="162" cy="265" r="8.5" fill="#08060a"/><circle cx="156" cy="258" r="3.4" fill="#f4ecd8"/>' % base
+        s += '<path d="M116 270Q158 232 204 266" fill="none" stroke="#000" stroke-width="7"/><path d="M112 250Q158 214 208 246M120 280Q160 306 200 276" fill="none" stroke="#5a4a38" stroke-width="2.5"/>'
     for y in (58, 392):
         s += '<path d="M160 %dl9 -17 9 17 -9 17zM142 %dl9 -11 9 11 -9 11zM178 %dl9 -11 9 11 -9 11z" transform="translate(-9 0)" fill="%s"/>' % (y, y, y, gold)
     return s
 
 
 FRAMES = {
-    "player": lambda: frame("#fdf1d2", "#ecd3a0", "#2f6f73", "#7a4f2a", 1),
-    "enemy": lambda: frame("#f3d2bd", "#d79f8a", "#7d2430", "#5e1c22", 2),
-    "trash": lambda: frame("#cfcdb2", "#a5a585", "#4a5140", "#3f4030", 3),
-    "weak": lambda: frame("#e3e6ee", "#b9bfd0", "#5b6484", "#4a5270", 4),
+    "player": lambda: frame("#ead9b2", "#cdb07a", "#27413f", "#7a4f2a", 1),
+    "enemy": lambda: frame("#dcb99c", "#b98468", "#54191d", "#5e1c22", 2),
+    "trash": lambda: frame("#bdb998", "#8e8b6c", "#4a5140", "#3f4030", 3),
+    "weak": lambda: frame("#cfcdc4", "#a09f9c", "#43485a", "#4a5270", 4),
     "strange": lambda: frame("#3d2b4c", "#1e1428", "#0d0812", "#a766d8", 5, cracked=True),
-    "created": lambda: frame("#fff3cf", "#f2d28a", "#8a4fa0", "#8a4f2a", 6, patches=True),
-    "back": lambda: back("#2f6f73", "#173a42", "#e6b75a"),
-    "back_enemy": lambda: back("#7d2430", "#3c0f1a", "#d8a05a"),
-    "back_trash": lambda: back("#6d7355", "#343828", "#b9b98a"),
-    "pile": lambda: back("#2f6f73", "#173a42", "#e6b75a", False),
-    "pile_discard": lambda: back("#7a5a4a", "#3a2620", "#cfa06a", False),
-    "pile_trash": lambda: back("#6d7355", "#343828", "#b9b98a", False),
+    "created": lambda: frame("#ead9ae", "#cfa865", "#573a5c", "#8a4f2a", 6, patches=True),
+    "back": lambda: back("#27413f", "#14211f", "#a98442"),
+    "back_enemy": lambda: back("#54191d", "#250a0d", "#a07840"),
+    "back_trash": lambda: back("#6d7355", "#343828", "#8f8c64"),
+    "pile": lambda: back("#27413f", "#14211f", "#a98442", False),
+    "pile_discard": lambda: back("#7a5a4a", "#3a2620", "#96764c", False),
+    "pile_trash": lambda: back("#6d7355", "#343828", "#8f8c64", False),
 }
 
 
@@ -1128,20 +1255,33 @@ def chalk_card(w=320, h=430, r=34, m=16):
     return chalk(fine + [points[0]], 5)
 
 
+LAST_SCENE = [""]
+_scene = scene
+
+
+def scene(*args, **kwargs):  # garde le fond à part : le graveur le traite autrement
+    LAST_SCENE[0] = _scene(*args, **kwargs)
+    return LAST_SCENE[0]
+
+
 def save(folder, name, content, w, h, scale):
-    os.makedirs(os.path.join(ROOT, folder), exist_ok=True)
-    with open(os.path.join(ROOT, folder, name + ".svg"), "w", encoding="utf-8", newline="\n") as f:
+    place = os.path.join(ROOT, folder)
+    os.makedirs(place, exist_ok=True)
+    with open(os.path.join(place, name + ".svg"), "w", encoding="utf-8", newline="\n") as f:
         f.write('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">%s</svg>\n' % (w * scale, h * scale, w, h, content))
 
 
 if __name__ == "__main__":
     for name, draw in ART.items():
-        save("cards", name, draw(), 300, 200, 2)
-        save("cards/strange", name, haunt(name, draw), 300, 200, 2)
+        LAST_SCENE[0] = ""
+        save("drawings/cards", name, draw(), 300, 200, 5)
+        save("drawings/cards", name + ".bg", LAST_SCENE[0], 300, 200, 5)
+        save("drawings/cards/strange", name, haunt(name, draw), 300, 200, 5)
+        save("drawings/cards/strange", name + ".bg", rot_colors(LAST_SCENE[0]) + DARK, 300, 200, 5)
     for name, draw in FRAMES.items():
-        save("frames", name, draw(), 320, 450, 2)
+        save("drawings/frames", name, draw(), 320, 450, 2)
     for i, draw in enumerate(MEMORIES):
-        save("memories", "memory_%d" % i, draw(), 320, 210, 2)
+        save("drawings/memories", "memory_%d" % i, draw(), 320, 210, 5)
     save("table", "chalk_ring", chalk_ring(), 400, 400, 1)
     save("table", "chalk_card", chalk_card(), 320, 430, 1)
-    print("%d dessins et %d cadres dans art/." % (len(ART), len(FRAMES)))
+    print("%d dessins et %d cadres dans art/drawings." % (len(ART), len(FRAMES)))

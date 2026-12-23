@@ -13,6 +13,7 @@ const PAGES: Array[Array] = [
 	["{ending}", ""],
 	["{title}", "Un jeu de Mathis"],
 	["Fabriqué avec Godot Engine", "godotengine.org/license"],
+	["Photos de matières : Poly Haven", "polyhaven.com, domaine public (CC0)"],
 	["Merci d'avoir joué.", "Et si tu vois un stand devant un garage…"],
 ]
 

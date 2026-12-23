@@ -195,6 +195,21 @@ func test_upgraded_gained_card_still_leaves() -> void:
 	check(not run.deck.has(upgraded), "une carte gagnée dans la zone part, même améliorée")
 
 
+func test_four_upgrades_at_most_per_card() -> void:
+	var run := new_hard_run(0)
+	finish_current(run, true)
+	var forced: Array[int] = [ZoneRun.EventType.UPGRADE]
+	run.event_choices = forced
+	run.choose_event(ZoneRun.EventType.UPGRADE)
+	for i: int in ZoneRun.MAX_UPGRADES:
+		run.upgraded_this_visit = false
+		check(run.upgrade(0, ZoneRun.UpgradeStat.ATTACK if i % 2 == 0 else ZoneRun.UpgradeStat.HEALTH), "amélioration n° %d" % (i + 1))
+	run.upgraded_this_visit = false
+	check(run.is_fully_upgraded(0) and not run.upgrade(0, ZoneRun.UpgradeStat.ATTACK), "la 5e est refusée")
+	check(run.deck[0].attack_bonus == 2 and run.deck[0].health_bonus == 2, "attaque et vie comptent ensemble")
+	check(run.upgrade(1, ZoneRun.UpgradeStat.HEALTH), "une autre carte, si")
+
+
 func test_defeat_refills_deck_to_ten_with_starter_cards() -> void:
 	var run := new_hard_run(0)
 	var small: Array[CardData] = [run.starter_cards[0], run.starter_cards[1], run.starter_cards[2]]

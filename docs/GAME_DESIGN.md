@@ -144,7 +144,7 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 
 - **5 combats puis un mini-boss** (Mathis, après test : 7 combats, c'était trop long).
 - Entre deux combats : **choix entre 2 événements** (coffre, boutique, autel, amélioration). Au moins **un autel et une amélioration garantis avant le boss**.
-- Ce choix se fait **sur la table, sans texte ni menu** et sans bouger la caméra (Mathis, 2e partie) : un chemin de pierres se sépare en deux, avec au bout l'objet de chaque événement en miniature (stand, coffre, autel, établi). L'objet choisi grandit et prend sa place. Petits sapins en zone 1, cartons du garage ensuite.
+- Ce choix se fait **sur la table, sans texte ni menu** et sans bouger la caméra (Mathis, 2e partie) : la **maquette en relief** d'un petit terrain aux couleurs de la zone sort de la table (Mathis, 9e partie) ; un sentier pavé s'y sépare en deux, avec au bout l'objet de chaque événement en miniature (stand, coffre, autel, établi). Les lanternes du chemin survolé s'allument. L'objet choisi grandit et prend sa place.
 - Indicateur de progression : **une lumière par combat, soit 5** (pas de plan de la zone). Elles sont **au mur derrière l'adversaire, une version différente par zone** (Mathis, 7e partie ; avant : sur la table) : lampions pendus sous le toit au stand, phares de voiture au garage, fleurs qui s'ouvrent sur une liane dans la serre, thermomètre qui remonte dans la chambre froide, maison de poupées dont les fenêtres s'allument au grenier, pellicule dont les images se développent dans la salle des souvenirs. Après une victoire, la caméra lève les yeux et la lumière s'allume ; après une défaite, elles s'éteignent une par une.
 - **Voir son deck** (Mathis, 7e partie : on ne pouvait pas l'ouvrir, le clic piochait) : bouton « Voir mon deck » ou touche **D**, à tout moment du combat ; clic droit sur le deck aussi. Un clic gauche pioche si c'est le moment, sinon ouvre le deck.
 - **Un allié par zone**, libéré après le combat 4, unique.
@@ -190,11 +190,11 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 ### Amélioration : détails (propositions de Claude validées par Mathis, étape 5)
 - Le joueur choisit **une carte** de son deck et lui donne **+1 ATK ou +1 PV** (au choix).
 - **Gratuit**, **une seule amélioration par visite**. Le joueur peut aussi partir sans rien améliorer.
-- **Pas de limite** par carte pour l'instant (à revoir si une carte devient trop forte).
+- **4 améliorations au plus par carte** (Mathis, 10e partie), ATK et PV comptés ensemble. Les greffes de l'autel ne comptent pas. Une carte au maximum ne peut plus être posée sur l'établi.
 - **Toutes les cartes** peuvent être améliorées, hermine comprise. L'amélioration ne vaut que pour **l'exemplaire choisi** (pas pour les autres exemplaires de la même carte, Mathis).
 - Une **version étrange** d'une carte améliorée garde l'amélioration.
 - Affichage : un **établi de garage** sur la table ; la carte s'y pose, un marteau la frappe, le chiffre amélioré grossit.
-- Une carte améliorée ou greffée se reconnaît partout (Mathis, après test) : **sigil greffé en doré** sur sa propre ligne, **petite étoile dorée** dans le coin (Mathis, 8e partie), et des **dorures sur le dessin**, de plus en plus riches avec le nombre d'améliorations et de greffes (4 niveaux) ; l'infobulle indique « Améliorée : +1 ATK » et « (greffé) ».
+- Une carte améliorée ou greffée se reconnaît partout (Mathis, après test) : un **encadrement gravé à l'encre** autour du dessin, avec **une encoche par amélioration** (4 au plus), et le **sigil greffé écrit à l'encre rouge et recousu** (Mathis, 10e partie : les étoiles et dorures étaient trop kitsch). Les noms des sigils ont **une ligne chacun** et ne se chevauchent jamais ; l'infobulle indique « Améliorée : +1 ATK » et « (greffé) ».
 - Une stat améliorée à l'établi **reste normale** : le vert est réservé aux bonus reçus **pendant un combat** (Mathis, après partie complète).
 - Sur le plateau, une **attaque augmentée par une carte voisine** (ex. Chef de bande) s'affiche **en vert**, une attaque baissée par une carte adverse (ex. Berceuse) **en rouge** (affichage seulement, Mathis).
 - **Boutique sur la table** (Mathis, après test) : les cartes à vendre et l'Ordure dorée sont posées sur un comptoir, chacune avec une étiquette de prix ; un clic achète. Le deck est étalé devant le stand : on choisit une carte, un clic sur la **poubelle** la jette. **Pas de menu** (ni ici ni à l'établi) : un bouton « Partir » est posé sur la table.
@@ -227,7 +227,7 @@ La zone 1 a la même structure (Mathis, après test : l'ancienne « zone de test
 
 - **Une seule partie** en cours. **Sauvegarde automatique entre les combats** : après une victoire, à chaque étape d'un événement, après une défaite. Pas de bouton « Sauvegarder ».
 - Quitter en plein combat : au retour, **le combat recommence** depuis le début (le combat lui-même n'est pas sauvegardé).
-- Au lancement : un **petit menu** « Continuer » (seulement si une sauvegarde existe), « Nouvelle partie » (efface la sauvegarde, avec confirmation), « Quitter ».
+- Au lancement : un **petit menu** « Continuer » (seulement si une sauvegarde existe), « Nouvelle partie » (efface la sauvegarde, avec confirmation), « Quitter ». Tous les menus (titre, pause, réglages, questions) ont l'air d'une **vieille affiche imprimée** : papier jauni, encre, texte sobre (Mathis, 10e partie).
 
 - **Menu pause** (Mathis, 4e partie) : Échap (s'il n'y a rien à annuler) ou le bouton « Pause ». Reprendre, volume, plein écran (aussi avec F11), menu principal, quitter. Le jeu est arrêté pendant la pause.
 
@@ -396,7 +396,7 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **La platine géante (boss)** : le disque tourne tous les **2 tours**. Elle est du décor, pas une carte.
 
-**Sacrifice du Sergent Boulon** : après le choix de la carte, seulement s'il est dans le deck. La projection du vieux monsieur sort de l'écran et on se bat contre elle **4 tours**. **Impossible de gagner ou de perdre.** Puis elle prend toutes les cartes, le Sergent se sacrifie et les libère. Il quitte le deck **pour toujours**, même amélioré. **Sans lui, pas de scène** : la zone se termine après le choix de la carte. Précisions de Claude, à confirmer : l'aiguille de la balance s'arrête à 6, le disque ne tourne pas pendant ce combat, la projection joue des copies étranges du deck, ni argent ni défaite, et les objets utilisés sont rendus.
+**Sacrifice du Sergent Boulon** : après le choix de la carte, seulement s'il est dans le deck. La projection du vieux monsieur sort de l'écran et on se bat contre elle **4 tours au plus**. **On perd toujours** (Mathis, 10e partie) : ses cartes sont trop fortes pour nous (copies étranges du deck, +5 ATK et +5 PV), et si on tient jusqu'au bout, la balance tombe de son côté. Puis elle prend toutes les cartes, le Sergent se sacrifie et les libère. Il quitte le deck **pour toujours**, même amélioré. **Sans lui, pas de scène** : la zone se termine après le choix de la carte. Précisions de Claude, à confirmer : notre côté de la balance s'arrête à 6, le disque ne tourne pas pendant ce combat, ni argent ni vraie défaite, et les objets utilisés sont rendus.
 
 | Carte | Attaque/PV | Coût | Sigil | Où |
 |---|---|---|---|---|
@@ -417,6 +417,8 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Souvenirs** (images sans explication ; contenu choisi par Claude, à valider) : après chaque combat gagné, un souvenir passe à l'écran et l'hermine le commente, de moins en moins sûre d'elle. 1 : l'enfant et l'homme au chapeau pêchent des canards devant le garage. 2 : l'enfant tient l'hermine, près d'une veilleuse en forme de lapin. 3 : des mains cousent le Sergent. 4 : un lit vide, l'hermine attend dessus. 5 : l'homme tend une carte vers la lumière.
 
+**Le film et le disque ne sont jamais expliqués** (Mathis, 10e partie) : personne ne commente les images, aucun texte ne décrit le disque. Le sens de rotation est **dans le décor** : un ruban de film incrusté dans le tapis, entre les deux rangées, dont les flèches s'allument un tour avant et défilent quand le disque tourne.
+
 **Dialogues** (brouillons de Claude) : `music_box_meeting`, `music_box_return`, `projection_arrival`, `sergeant_sacrifice`, `sergeant_mourning`. La Boîte à musique est une diva fatiguée qui réclame des applaudissements et s'endort au milieu de ses phrases.
 
 **Difficulté** (Mathis, 6e partie : trop simple, surtout après la Naine) : les adversaires de la zone jouent leurs cartes plus tôt, et souvent davantage de cartes.
@@ -435,7 +437,7 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Défaite** : on recommence le même combat, sans rien perdre (les 2 combats et le boss).
 
-**Après la fin** : une scène par fin, un court générique, le menu. La partie est terminée, « Continuer » n'est plus proposé.
+**Après la fin** : une scène par fin, un court générique, le menu. **Enfant libéré** : retour en arrière très rapide, comme un film qu'on rembobine, par toutes les salles vides, puis on ressort du garage au soleil. **Enfant épargné** : tout reste blanc et la scène s'efface lentement (Mathis, 10e partie). La partie est terminée, « Continuer » n'est plus proposé.
 
 **Adversaires** (brouillon de Claude, à équilibrer après test) : « Ceux que tu as laissés », « Ceux que tu as jetés ».
 
@@ -466,9 +468,9 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Balance** (Mathis) : elle ne bouge pas à chaque coup ; elle est mise à jour à la fin de l'attaque du joueur et à la fin du tour de l'adversaire, avec une animation marquée (le fléau oscille, le chiffre grossit, l'écart du tour s'affiche). Les règles ne changent pas : la vérification de victoire se fait toujours à ces deux moments. Après test (Mathis) : la caméra **zoome sur la balance** pendant qu'elle bouge, puis revient ; chaque camp a son plateau (ennemi au fond, joueur devant, sans étiquette) et y reçoit **un bonbon par point marqué** ; on ne retire jamais de bonbon quand l'autre camp marque, et le fléau penche selon l'écart. Les bonbons ont une **vraie physique** (Mathis) : ils tombent, s'entassent, et ceux qui débordent **roulent sur la table** (affichage seulement). Après chaque combat, les plateaux **basculent et se vident**. Le chiffre est remplacé par un **cadran à aiguille** au sommet de la balance : l'aiguille part du centre et s'approche d'une **zone rouge** à chaque bout (±7). **Une balance par zone** (Mathis, 6e partie) : manège au stand, compteur de voiture et roue au garage, fleur et branches dans la serre, glace et couvercles de conserve dans la chambre froide, livres, bobines et soucoupes au grenier, boîtes de film et pellicule dans la salle des souvenirs.
 
-**Rythme** (Mathis) : jeu ralenti pour mettre en valeur les animations et aider à comprendre ; **aucun message** de tour, de victoire ou de défaite (Mathis, 3e partie) : une **flèche** sur la table se tourne vers celui qui joue (dorée : le joueur, rouge : l'adversaire), les cartes qui attaquent s'illuminent, une victoire envoie des confettis et une lumière chaude, une défaite éteint à moitié la lampe, qui devient rouge.
+**Rythme** (Mathis) : jeu ralenti pour mettre en valeur les animations et aider à comprendre ; **aucun message** de tour, de victoire ou de défaite (Mathis, 3e partie) : une **flèche** sur la table se tourne vers celui qui joue (dorée : le joueur, rouge : l'adversaire), les cartes qui attaquent s'illuminent, une victoire reste **sobre** : la balance descend doucement du côté du joueur et l'adversaire ferme les yeux et baisse la tête (Mathis, 10e partie), une défaite éteint à moitié la lampe, qui devient rouge.
 
-**Table et décor** (Mathis, 3e partie ; style de Claude) : zone 1 dehors au crépuscule devant le garage, zone 2 dans le garage, zone 3 dans une serre la nuit, zone 4 dans une chambre froide, zone 5 dans un grenier, zone 6 dans un petit cinéma. L'argent est dans une **bourse** sur la table. Entre deux combats, les couloirs disparaissent et la pièce s'assombrit : seul le chemin est éclairé. Un coup d'**au moins 5 dégâts** fait trembler la table, avec une onde de choc et un son lourd. Une carte soulevée n'a plus d'ombre. Les bonus d'attaque d'une voisine s'affichent dès qu'ils changent.
+**Table et décor** (Mathis, 3e partie ; style de Claude) : zone 1 dehors au crépuscule devant le garage, zone 2 dans le garage, zone 3 dans une **serre en plein jour**, très lumineuse, d'où l'on voit le soleil (Mathis, 10e partie), zone 4 dans une chambre froide, zone 5 dans un grenier, zone 6 dans un petit cinéma. L'argent est dans une **bourse** sur la table. Entre deux combats, les couloirs disparaissent et la pièce s'assombrit : seul le chemin est éclairé. Un coup d'**au moins 5 dégâts** fait trembler la table, avec une onde de choc et un son lourd. Une carte soulevée n'a plus d'ombre. Les bonus d'attaque d'une voisine s'affichent dès qu'ils changent.
 
 **8e partie** (Mathis ; styles et textes : brouillons de Claude) :
 - La **table** change avec la zone : comptoir rayé, établi, planches moussues, inox givré, malle et dentelle, laque et velours, bois délavé qui s'effrite.
@@ -478,7 +480,13 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 - **Fantôme** : le double de la carte traverse celle d'en face. **Attrapeur** : une pince de fête foraine descend et déplace la carte.
 - **La voiture** a l'air d'une vraie voiture ; elle « parle » avec ses phares.
 
-**Dessins des cartes** (Claude, à la demande de Mathis) : `tools/make_art.py` dessine toutes les cartes (`art/cards/`) et leurs cadres (`art/frames/`). Chaque image peut être remplacée.
+**Style visuel** (Mathis, après la 8e partie) : décor et personnages **sombres façon Inscryption** (une lampe au-dessus de la table, beaucoup d'ombre, couleurs éteintes, grain), dès la zone 1 ; cartes en **vieille illustration** (encre sur papier vieilli, une ou deux couleurs passées). Puis, après la 9e partie : **mêmes couleurs, mais des traits lisses, un peu dessin animé** : visages adoucis aux grands yeux, matières comme peintes, trait net et presque plus de hachures sur les cartes. Le vide blanc de la zone 7 reste blanc, **table comprise** (Mathis, 10e partie). Depuis la 10e partie, les **personnages sont dessinés** : contour à l'encre et deux ou trois tons en aplat, mêmes couleurs.
+
+**Personnages vivants** (Mathis, 10e partie) : ils bougent sans arrêt (respiration, balancement, tête qui regarde autour, main qui remue). Chacun a **sa façon d'entrer et de partir** (à pied, en sautant, du sol, du plafond…). Chaque **boss** a une **arrivée d'environ 4 secondes** avec son nom affiché ; un clic la passe, et elle n'est pas rejouée après une défaite.
+
+**Dessins des cartes** (Claude, à la demande de Mathis) : `tools/make_art.py` fait les dessins au trait (`art/drawings/`), puis `tools/engrave/` les transforme en gravures : `art/cards/`, `art/cards/strange/`, `art/frames/`, `art/memories/`. Tout refaire : `bash tools/engrave/engrave.sh <Godot>` (une minute, rien ne s'ouvre). Chaque image peut être remplacée.
+
+**Matières** : photos libres de droits (CC0) de Poly Haven, préparées par `tools/make_textures.gd` puis lissées une fois par `tools/Smoother.cs`, dans `art/textures/`. **Personnages** : décrits dans `scripts/ui/opponent_figure.gd`, puis sculptés d'avance par `tools/sculpt/` dans `art/figures/` ; après avoir changé un personnage, il faut les resculpter (`bash tools/sculpt/sculpt.sh <Godot>`).
 
 **Sons** (Mathis, 2e partie) : un bruitage par action, en combat et hors combat, et des **voix marmonnées** qui suivent le texte, avec un ton par personnage (sons graves plutôt qu'aigus, Mathis, 3e partie ; hermine rapide, Sergent bourru, vieux monsieur lent et très grave…). Le narrateur n'a pas de voix. Volume réglable dans le menu. Les sons sont provisoires : fabriqués par `tools/make_sounds.py`, chaque fichier `.wav` de `audio/` peut être remplacé.
 
@@ -486,7 +494,7 @@ Brouillon de Claude, à équilibrer après test : « Le chat du voisin », « Le
 
 **Annonces** (Mathis, 6e partie) : pas de fenêtre. Tout s'affiche **en bas de l'écran, comme un dialogue** (« L'hermine rejoint ton deck. »).
 
-**Décors vivants** (Mathis, 6e partie ; détails de Claude) : de petites animations permanentes ou de passage. Stand : feuilles, papillons, chat, oiseaux… ; garage : goutte d'eau, ventilateur, souris, yeux qui clignent… ; serre : mare et grenouille, plante qui claque des dents, escargot… ; chambre froide : neige, ventilateur, congélateur qui s'entrouvre, manchot qui glisse…
+**Décors vivants** (Mathis, 6e partie ; détails de Claude) : de petites animations permanentes ou de passage. Stand : feuilles, papillons, chat, oiseaux… ; garage : goutte d'eau, ventilateur, souris, yeux qui clignent… ; serre : mare et grenouille, plante qui claque des dents, escargot… ; chambre froide : neige, ventilateur, congélateur qui s'entrouvre, manchot qui glisse… Ceux qui traversent sortent de derrière une haie, des caisses ou un mur : on ne les voit jamais apparaître ni disparaître (Mathis, 10e partie).
 
 **Cartes en combat** (Mathis, 6e partie) : une carte Planqué se cache sous un **carton**, qui s'envole au moment où elle se montre ; une carte gelée est prise dans la glace. Un soin part de la carte qui soigne jusqu'à la carte soignée. Le nombre de cartes d'une pile est peint sur son dos.
 

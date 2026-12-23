@@ -21,7 +21,7 @@ static func set_air(environment: Environment) -> void:
 
 
 static func build(decor: Node3D, swaying: Array[Node3D]) -> void:
-	Props.box(decor, Vector3(20, 0.2, 18), Vector3(0, FLOOR_Y - 0.1, -1), Props.speckle(Color(0.5, 0.6, 0.68), Color(0.68, 0.78, 0.85), 0.9, 14.0))
+	Props.box(decor, Vector3(20, 0.2, 18), Vector3(0, FLOOR_Y - 0.1, -1), Props.surface(&"wear", Color(0.42, 0.48, 0.52), Color(0.6, 0.67, 0.71), 0.9, 0.4, 1.2))
 	_walls(decor)
 	_shelves(decor)
 	_hooks(decor, swaying)
@@ -29,6 +29,7 @@ static func build(decor: Node3D, swaying: Array[Node3D]) -> void:
 	_snow(decor)
 	_ice_block(decor, Vector3(-3.0, FLOOR_Y, -4.4))
 	_crates(decor, Vector3(3.3, FLOOR_Y, -4.4))
+	_side_piles(decor)
 	# Un néon au fond, un coin bleu, et la lampe rouge de l'alarme.
 	Props.box(decor, Vector3(2.6, 0.08, 0.14), Vector3(0, 3.05, WALL_Z + 0.9), Props.glowing(Color(0.8, 0.95, 1.0), 2.2))
 	Props.light(decor, Vector3(0, 2.4, WALL_Z + 1.7), Color(0.72, 0.9, 1.0), 2.3, 7.5)
@@ -38,7 +39,7 @@ static func build(decor: Node3D, swaying: Array[Node3D]) -> void:
 
 ## Des panneaux de métal blanc, un rail, du givre en bas des murs.
 static func _walls(decor: Node3D) -> void:
-	var panel: Material = Props.speckle(Color(0.6, 0.71, 0.78), Color(0.7, 0.81, 0.87), 0.7, 9.0)
+	var panel: Material = Props.surface(&"plaster", Color(0.5, 0.57, 0.6), Color(0.42, 0.48, 0.5), 0.7, 0.35, 0.9)
 	var joint: Material = Props.plain(Color(0.38, 0.48, 0.56), 0.4, 0.4)
 	Props.box(decor, Vector3(16, 7, 0.3), Vector3(0, FLOOR_Y + 3.5, WALL_Z), panel)
 	for side: float in [-1.0, 1.0]:
@@ -59,7 +60,29 @@ static func _walls(decor: Node3D) -> void:
 		var tick: MeshInstance3D = Props.box(dial, Vector3(0.025, 0.08, 0.01), Vector3(sin(angle) * 0.3, cos(angle) * 0.3, 0.05), Props.plain(Color(0.2, 0.45, 0.8) if i < 5 else Color(0.8, 0.25, 0.2)))
 		tick.rotation.z = -angle
 	Props.rod(dial, Vector3(0, 0, 0.06), Vector3(-0.2, -0.17, 0.06), 0.018, Props.plain(Color(0.1, 0.1, 0.14)))
-	Props.ink(dial, INK)
+
+
+## De chaque côté, un mur de caisses prises dans une congère, assez haut pour qu'un manchot
+## passe derrière sans qu'on le voie arriver.
+static func _side_piles(decor: Node3D) -> void:
+	var node := Node3D.new()
+	decor.add_child(node)
+	var white: Material = Props.speckle(SNOW, Color(0.8, 0.89, 0.96), 1.6, 30.0)
+	var wood: Material = Props.wood(Color(0.42, 0.37, 0.33), 0.2, false, true)
+	for side: float in [-1.0, 1.0]:
+		var size: Array[Vector3] = [Vector3(0.95, 0.85, 0.7), Vector3(0.8, 0.95, 0.7), Vector3(0.9, 0.75, 0.65), Vector3(0.7, 0.62, 0.6), Vector3(0.8, 0.7, 0.6)]
+		var at: Array[Vector3] = [Vector3(5.35, 0.42, -2.75), Vector3(6.3, 0.47, -2.8), Vector3(7.05, 0.37, -2.7), Vector3(5.75, 1.16, -2.78), Vector3(6.65, 1.27, -2.75)]
+		for i: int in size.size():
+			var crate: Node3D = Node3D.new()
+			crate.position = Vector3(side * at[i].x, FLOOR_Y + at[i].y, at[i].z)
+			crate.rotation.y = side * 0.13 * sin(i * 2.3)
+			node.add_child(crate)
+			Props.box(crate, size[i], Vector3.ZERO, wood)
+			for y: float in [-0.3, 0.3]:
+				Props.box(crate, Vector3(size[i].x + 0.03, 0.08, size[i].z + 0.03), Vector3(0, y * size[i].y, 0), Props.plain(Color(0.45, 0.5, 0.55), 0.5, 0.4))
+			Props.ball(crate, 0.4, Vector3(0, size[i].y * 0.5, 0), white, Vector3(size[i].x * 1.2, 0.3, 0.9))
+		for i: int in 5:  # la congère, au pied
+			Props.ball(node, 0.62, Vector3(side * (4.95 + 0.6 * i), FLOOR_Y, -2.45 + 0.12 * sin(i * 2.0)), white, Vector3(1.0, 0.5 + 0.2 * (i % 2), 0.6))
 
 
 ## Deux étagères de fer pleines de boîtes que personne n'a rouvertes.
@@ -89,7 +112,6 @@ static func _shelves(decor: Node3D) -> void:
 					Props.box(node, Vector3(0.3, tall * 0.4, 0.02), center + Vector3(x, y + 0.08 + tall / 2.0, 0.3), Props.plain(SNOW))
 				Props.ball(node, 0.2, center + Vector3(x, y + 0.09 + tall, 0.08), Props.plain(SNOW), Vector3(1.1, 0.25, 0.9))
 				x += 0.67
-	Props.ink(node, INK)
 
 
 ## Un rail au plafond, des crochets, des jambons sous leur filet. Ils se balancent.
@@ -113,7 +135,6 @@ static func _hooks(decor: Node3D, swaying: Array[Node3D]) -> void:
 			for k: int in 4:  # le filet
 				Props.ring(pivot, 0.235, 0.255, Vector3(0, low - 0.42 - 0.17 * k, 0), Props.plain(Color(0.95, 0.9, 0.78))).scale = Vector3(1.0 + 0.12 * sin(k * 1.1), 1, 0.92)
 			Props.ball(pivot, 0.24, Vector3(0, low - 0.5, 0), Props.plain(SNOW), Vector3(0.95, 0.4, 0.8))
-		Props.ink(pivot, 0.009)
 
 
 static func _icicles(decor: Node3D) -> void:
@@ -129,7 +150,6 @@ static func _icicles(decor: Node3D) -> void:
 	for i: int in 12:  # au bord du rail
 		var long: float = rng.randf_range(0.12, 0.4)
 		Props.tube(node, 0.035, 0.0, long, Vector3(-6.6 + 1.2 * i, 3.7 - long / 2.0, -4.6), ice, 6)
-	Props.ink(node, 0.009)
 
 
 ## Des congères au pied des murs.
@@ -152,7 +172,6 @@ static func _ice_block(decor: Node3D, at: Vector3) -> void:
 	Props.tube(node, 0.0, 0.2, 0.3, Vector3(0.42, 0.62, 0.0), Props.plain(Color(0.9, 0.48, 0.28)), 4).rotation.z = PI / 2.0
 	Props.ball(node, 0.07, Vector3(-0.24, 0.68, 0.12), Props.plain(SNOW))
 	Props.ball(node, 0.032, Vector3(-0.25, 0.68, 0.18), Props.plain(Color.BLACK))
-	Props.ink(node, 0.009)
 	var glass := StandardMaterial3D.new()
 	glass.albedo_color = Color(0.62, 0.86, 1.0, 0.42)
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -184,4 +203,3 @@ static func _crates(decor: Node3D, at: Vector3) -> void:
 		Props.ball(crate, 0.4, Vector3(0, 0.29, 0), Props.plain(SNOW), Vector3(1.0, 0.24, 0.78))
 	Props.rod(node, Vector3(1.75, 0.0, 0.25), Vector3(1.95, 1.6, -0.1), 0.03, Props.wood(Color(0.7, 0.5, 0.3), 0.1))
 	Props.box(node, Vector3(0.42, 0.5, 0.05), Vector3(1.72, 0.16, 0.28), Props.plain(Color(0.8, 0.25, 0.2), 0.4))
-	Props.ink(node, INK)

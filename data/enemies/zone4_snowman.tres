@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://data/cards/hedgehog.tres" id="3_hedgehog"]
 [ext_resource type="Resource" path="res://data/cards/lobster.tres" id="3_lobster"]
 [ext_resource type="Resource" path="res://data/cards/mole.tres" id="3_mole"]
+[ext_resource type="Resource" path="res://data/cards/mechanic.tres" id="3_mechanic"]
 
 [sub_resource type="Resource" id="placement_0"]
 script = ExtResource("2_placement")
@@ -78,6 +79,37 @@ turn = 8
 lane = 3
 card = ExtResource("3_lobster")
 
+[sub_resource type="Resource" id="placement_11"]
+script = ExtResource("2_placement")
+turn = 0
+lane = 0
+card = ExtResource("3_egg")
+
+[sub_resource type="Resource" id="placement_12"]
+script = ExtResource("2_placement")
+turn = 2
+lane = 0
+card = ExtResource("3_frozen_chicken")
+
+[sub_resource type="Resource" id="placement_13"]
+script = ExtResource("2_placement")
+turn = 3
+lane = 3
+card = ExtResource("3_frozen_chicken")
+
+[sub_resource type="Resource" id="placement_14"]
+script = ExtResource("2_placement")
+turn = 5
+lane = 1
+card = ExtResource("3_lobster")
+
+[sub_resource type="Resource" id="placement_15"]
+script = ExtResource("2_placement")
+turn = 5
+lane = 2
+card = ExtResource("3_mechanic")
+corrupted = true
+
 [resource]
 script = ExtResource("1_plan")
 opponent_name = "Le bonhomme de neige"
@@ -86,4 +118,4 @@ opening_lines = Array[String](["« … (Un bouton tombe de son manteau. Personne
 beaten_lines = Array[String](["« … (Il fond un peu. On dirait qu'il sourit.) »"])
 winning_lines = Array[String](["« … (Il te met son écharpe. Elle est glacée.) »"])
 frost_per_side = 1
-placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9"), SubResource("placement_10")])
+placements = Array[ExtResource("2_placement")]([SubResource("placement_0"), SubResource("placement_1"), SubResource("placement_2"), SubResource("placement_3"), SubResource("placement_4"), SubResource("placement_5"), SubResource("placement_6"), SubResource("placement_7"), SubResource("placement_8"), SubResource("placement_9"), SubResource("placement_10"), SubResource("placement_11"), SubResource("placement_12"), SubResource("placement_13"), SubResource("placement_14"), SubResource("placement_15")])

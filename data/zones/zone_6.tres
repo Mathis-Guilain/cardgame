@@ -32,12 +32,12 @@
 [ext_resource type="Resource" path="res://data/dialogues/projection_arrival.tres" id="projection_arrival"]
 [ext_resource type="Resource" path="res://data/dialogues/sergeant_sacrifice.tres" id="sergeant_sacrifice"]
 [ext_resource type="Resource" path="res://data/dialogues/sergeant_mourning.tres" id="sergeant_mourning"]
-[ext_resource type="Texture2D" path="res://art/memories/memory_0.svg" id="memory_0"]
-[ext_resource type="Texture2D" path="res://art/memories/memory_1.svg" id="memory_1"]
-[ext_resource type="Texture2D" path="res://art/memories/memory_2.svg" id="memory_2"]
-[ext_resource type="Texture2D" path="res://art/memories/memory_3.svg" id="memory_3"]
-[ext_resource type="Texture2D" path="res://art/memories/memory_4.svg" id="memory_4"]
-[ext_resource type="Texture2D" path="res://art/memories/memory_5.svg" id="memory_5"]
+[ext_resource type="Texture2D" path="res://art/memories/memory_0.jpg" id="memory_0"]
+[ext_resource type="Texture2D" path="res://art/memories/memory_1.jpg" id="memory_1"]
+[ext_resource type="Texture2D" path="res://art/memories/memory_2.jpg" id="memory_2"]
+[ext_resource type="Texture2D" path="res://art/memories/memory_3.jpg" id="memory_3"]
+[ext_resource type="Texture2D" path="res://art/memories/memory_4.jpg" id="memory_4"]
+[ext_resource type="Texture2D" path="res://art/memories/memory_5.jpg" id="memory_5"]
 [ext_resource type="Resource" path="res://data/zones/zone_7.tres" id="9_next"]
 
 [resource]
@@ -64,7 +64,6 @@ projection_dialogue = ExtResource("projection_arrival")
 sacrifice_dialogue = ExtResource("sergeant_sacrifice")
 mourning_dialogue = ExtResource("sergeant_mourning")
 memories = Array[Texture2D]([ExtResource("memory_0"), ExtResource("memory_1"), ExtResource("memory_2"), ExtResource("memory_3"), ExtResource("memory_4"), ExtResource("memory_5")])
-memory_lines = Array[String](["Des vacances et des canards en plastique. Passionnant.", "La petite bête, là ? Aucun rapport. Je suis bien plus élégante.", "Je ne connais pas ces mains. Avance.", "Elle attend quoi, sur ce lit ? … Rien. Je n'ai rien dit.", "Je n'aime plus ce film."])
 darkness = 0.9
 place = &"memories"
 intro_text = "Derrière le miroir, quelqu'un t'a gardé une place assise.
